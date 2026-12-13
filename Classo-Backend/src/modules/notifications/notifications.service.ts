@@ -1,0 +1,571 @@
+import { InjectQueue } from '@nestjs/bullmq';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { Role } from '@prisma/client';
+import { Queue } from 'bullmq';
+import { PrismaService } from '../../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
+import {
+  CreateNotificationDto,
+  NotificationCategory,
+  NotificationPriority,
+  NotificationTargetScope,
+} from './dto/create-notification.dto';
+
+export const NOTIFICATION_DISPATCH_QUEUE = 'notification-dispatch';
+
+export interface NotificationMetadata {
+  targetScope: NotificationTargetScope;
+  targetGrade?: number;
+  targetClassId?: string;
+  targetClassName?: string;
+  targetUserId?: string;
+  targetUserName?: string;
+  priority: NotificationPriority;
+  readBy: string[];
+}
+
+export interface NotificationDispatchJobData {
+  notificationId: string;
+  schoolId: string;
+  title: string;
+  content: string;
+  category: string;
+  senderName: string;
+  metadata: NotificationMetadata;
+  createdAt: string;
+}
+
+const META_MARKER = '\n<!--CLASSO_META:';
+const META_END = '-->';
+
+export function encodeNotificationContent(plainContent: string, meta: NotificationMetadata): string {
+  return `${plainContent}${META_MARKER}${JSON.stringify(meta)}${META_END}`;
+}
+
+export function decodeNotificationContent(rawContent: string): {
+  content: string;
+  metadata: NotificationMetadata;
+} {
+  const idx = rawContent.lastIndexOf(META_MARKER);
+  if (idx !== -1 && rawContent.endsWith(META_END)) {
+    const plain = rawContent.slice(0, idx);
+    const jsonStr = rawContent.slice(idx + META_MARKER.length, -META_END.length);
+    try {
+      const parsed = JSON.parse(jsonStr) as Partial<NotificationMetadata>;
+      return {
+        content: plain,
+        metadata: {
+          targetScope: parsed.targetScope ?? NotificationTargetScope.ALL_SCHOOL,
+          targetGrade: parsed.targetGrade,
+          targetClassId: parsed.targetClassId,
+          targetClassName: parsed.targetClassName,
+          targetUserId: parsed.targetUserId,
+          targetUserName: parsed.targetUserName,
+          priority: parsed.priority ?? NotificationPriority.NORMAL,
+          readBy: Array.isArray(parsed.readBy) ? parsed.readBy : [],
+        },
+      };
+    } catch {
+      // fall through to default metadata
+    }
+  }
+
+  return {
+    content: rawContent,
+    metadata: {
+      targetScope: NotificationTargetScope.ALL_SCHOOL,
+      priority: NotificationPriority.NORMAL,
+      readBy: [],
+    },
+  };
+}
+
+@Injectable()
+export class NotificationsService {
+  private readonly logger = new Logger(NotificationsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditService: AuditService,
+    private readonly realtimeGateway: RealtimeGateway,
+    @InjectQueue(NOTIFICATION_DISPATCH_QUEUE)
+    private readonly dispatchQueue: Queue<NotificationDispatchJobData>,
+  ) {}
+
+  async create(
+    user: { userId: string; schoolId: string; role: Role },
+    dto: CreateNotificationDto,
+    ipAddress?: string,
+  ) {
+    const isAdmin = user.role === Role.SCHOOL_ADMIN || user.role === Role.SUPER_ADMIN;
+    if (!isAdmin && user.role !== Role.TEACHER) {
+      throw new ForbiddenException('Chỉ Ban Giám Hiệu hoặc Giáo viên mới được gửi thông báo.');
+    }
+
+    if (
+      !isAdmin &&
+      (dto.targetScope === NotificationTargetScope.ALL_SCHOOL ||
+        dto.targetScope === NotificationTargetScope.GRADE)
+    ) {
+      throw new ForbiddenException(
+        'Giáo viên chỉ được gửi thông báo trong phạm vi Lớp phụ trách hoặc Cá nhân.',
+      );
+    }
+
+    let targetClassName: string | undefined;
+    let targetUserName: string | undefined;
+
+    if (dto.targetScope === NotificationTargetScope.GRADE) {
+      if (!dto.targetGrade) {
+        throw new BadRequestException('Vui lòng chọn Khối lớp (targetGrade).');
+      }
+    }
+
+    if (dto.targetScope === NotificationTargetScope.CLASS) {
+      if (!dto.targetClassId) {
+        throw new BadRequestException('Vui lòng chọn Lớp học (targetClassId).');
+      }
+      const cls = await this.prisma.class.findFirst({
+        where: { id: dto.targetClassId, schoolId: user.schoolId },
+        select: { id: true, name: true, homeroomTeacherId: true },
+      });
+      if (!cls) {
+        throw new NotFoundException('Không tìm thấy lớp học trong trường.');
+      }
+
+      if (!isAdmin) {
+        await this.verifyTeacherClassAccess(user.userId, user.schoolId, cls.id, cls.homeroomTeacherId);
+      }
+      targetClassName = cls.name;
+    }
+
+    if (dto.targetScope === NotificationTargetScope.USER) {
+      if (!dto.targetUserId) {
+        throw new BadRequestException('Vui lòng chọn Người nhận (targetUserId).');
+      }
+      const recipient = await this.prisma.user.findFirst({
+        where: {
+          id: dto.targetUserId,
+          schoolRoles: { some: { schoolId: user.schoolId } },
+        },
+        select: { id: true, fullName: true },
+      });
+      if (!recipient) {
+        throw new NotFoundException('Không tìm thấy người nhận trong trường.');
+      }
+      targetUserName = recipient.fullName;
+    }
+
+    const metadata: NotificationMetadata = {
+      targetScope: dto.targetScope,
+      targetGrade: dto.targetScope === NotificationTargetScope.GRADE ? dto.targetGrade : undefined,
+      targetClassId: dto.targetScope === NotificationTargetScope.CLASS ? dto.targetClassId : undefined,
+      targetClassName,
+      targetUserId: dto.targetScope === NotificationTargetScope.USER ? dto.targetUserId : undefined,
+      targetUserName,
+      priority: dto.priority ?? NotificationPriority.NORMAL,
+      readBy: [user.userId],
+    };
+
+    const category = dto.category ?? NotificationCategory.GENERAL;
+    const encodedContent = encodeNotificationContent(dto.content.trim(), metadata);
+
+    const created = await this.prisma.notification.create({
+      data: {
+        schoolId: user.schoolId,
+        senderId: user.userId,
+        title: dto.title.trim(),
+        content: encodedContent,
+        category,
+      },
+      include: {
+        sender: { select: { id: true, fullName: true } },
+      },
+    });
+
+    // Ghi AuditLog với thông báo Toàn trường hoặc Khẩn cấp
+    if (
+      dto.targetScope === NotificationTargetScope.ALL_SCHOOL ||
+      metadata.priority === NotificationPriority.URGENT
+    ) {
+      await this.auditService.log({
+        schoolId: user.schoolId,
+        userId: user.userId,
+        action: 'SEND_NOTIFICATION',
+        entityName: 'Notification',
+        entityId: created.id,
+        newValue: {
+          title: created.title,
+          category,
+          targetScope: metadata.targetScope,
+          targetGrade: metadata.targetGrade,
+          targetClassId: metadata.targetClassId,
+          priority: metadata.priority,
+        },
+        ipAddress,
+      });
+    }
+
+    const jobData: NotificationDispatchJobData = {
+      notificationId: created.id,
+      schoolId: user.schoolId,
+      title: created.title,
+      content: dto.content.trim(),
+      category: created.category,
+      senderName: created.sender?.fullName ?? 'Nhà trường',
+      metadata,
+      createdAt: created.createdAt.toISOString(),
+    };
+
+    // Đẩy vào BullMQ để fan-out không chặn HTTP response
+    try {
+      await this.dispatchQueue.add('dispatch', jobData, {
+        removeOnComplete: true,
+        attempts: 3,
+      });
+    } catch (err) {
+      this.logger.warn(`BullMQ unavailable, falling back to direct WS emit: ${err}`);
+      await this.dispatchRealtimeNotification(jobData);
+    }
+
+    return this.formatNotification(created, user.userId);
+  }
+
+  async dispatchRealtimeNotification(job: NotificationDispatchJobData) {
+    const payload = {
+      id: job.notificationId,
+      title: job.title,
+      content: job.content,
+      category: job.category,
+      priority: job.metadata.priority,
+      targetScope: job.metadata.targetScope,
+      targetGrade: job.metadata.targetGrade,
+      targetClassId: job.metadata.targetClassId,
+      targetClassName: job.metadata.targetClassName,
+      senderName: job.senderName,
+      createdAt: job.createdAt,
+    };
+
+    if (job.metadata.targetScope === NotificationTargetScope.ALL_SCHOOL) {
+      this.realtimeGateway.emitToSchool(job.schoolId, 'notification:new', payload);
+      return { deliveredTo: 'ALL_SCHOOL' };
+    }
+
+    if (job.metadata.targetScope === NotificationTargetScope.USER && job.metadata.targetUserId) {
+      this.realtimeGateway.emitToUser(job.metadata.targetUserId, 'notification:new', payload);
+      return { deliveredTo: job.metadata.targetUserId };
+    }
+
+    if (job.metadata.targetScope === NotificationTargetScope.CLASS && job.metadata.targetClassId) {
+      this.realtimeGateway.emitToClass(job.schoolId, job.metadata.targetClassId, 'notification:new', payload);
+      const userIds = await this.resolveClassRecipientUserIds(job.schoolId, [job.metadata.targetClassId]);
+      for (const uid of userIds) {
+        this.realtimeGateway.emitToUser(uid, 'notification:new', payload);
+      }
+      return { deliveredCount: userIds.length };
+    }
+
+    if (job.metadata.targetScope === NotificationTargetScope.GRADE && job.metadata.targetGrade) {
+      const classes = await this.prisma.class.findMany({
+        where: { schoolId: job.schoolId, gradeLevel: job.metadata.targetGrade },
+        select: { id: true },
+      });
+      const classIds = classes.map((c) => c.id);
+      for (const cid of classIds) {
+        this.realtimeGateway.emitToClass(job.schoolId, cid, 'notification:new', payload);
+      }
+      const userIds = await this.resolveClassRecipientUserIds(job.schoolId, classIds);
+      for (const uid of userIds) {
+        this.realtimeGateway.emitToUser(uid, 'notification:new', payload);
+      }
+      return { deliveredCount: userIds.length };
+    }
+
+    return { deliveredCount: 0 };
+  }
+
+  async getInbox(
+    user: { userId: string; schoolId: string; role: Role },
+    query: { category?: string; unreadOnly?: boolean; page?: number; limit?: number },
+  ) {
+    const page = Math.max(1, Number(query.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
+
+    const where: any = { schoolId: user.schoolId };
+    if (query.category && query.category !== 'ALL') {
+      where.category = query.category;
+    }
+
+    const [rows, scopeContext] = await Promise.all([
+      this.prisma.notification.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+        include: {
+          sender: { select: { id: true, fullName: true } },
+        },
+      }),
+      this.resolveUserScopeContext(user),
+    ]);
+
+    const visible = rows
+      .map((row) => this.formatNotification(row, user.userId))
+      .filter((item) => this.isVisibleToUser(item, user, scopeContext));
+
+    const unreadCount = visible.filter((item) => !item.isRead).length;
+    const filtered = query.unreadOnly ? visible.filter((item) => !item.isRead) : visible;
+    const paginated = filtered.slice((page - 1) * limit, page * limit);
+
+    return {
+      items: paginated,
+      total: filtered.length,
+      unreadCount,
+      page,
+      limit,
+    };
+  }
+
+  async getSentHistory(
+    user: { userId: string; schoolId: string; role: Role },
+    query: { page?: number; limit?: number },
+  ) {
+    const page = Math.max(1, Number(query.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
+    const isAdmin = user.role === Role.SCHOOL_ADMIN || user.role === Role.SUPER_ADMIN;
+
+    const where: any = { schoolId: user.schoolId };
+    if (!isAdmin) {
+      where.senderId = user.userId;
+    }
+
+    const [rows, total] = await Promise.all([
+      this.prisma.notification.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+        include: {
+          sender: { select: { id: true, fullName: true } },
+        },
+      }),
+      this.prisma.notification.count({ where }),
+    ]);
+
+    return {
+      items: rows.map((row) => this.formatNotification(row, user.userId)),
+      total,
+      page,
+      limit,
+    };
+  }
+
+  async markAsRead(user: { userId: string; schoolId: string }, notificationId: string) {
+    const existing = await this.prisma.notification.findFirst({
+      where: { id: notificationId, schoolId: user.schoolId },
+    });
+    if (!existing) {
+      throw new NotFoundException('Không tìm thấy thông báo.');
+    }
+
+    const decoded = decodeNotificationContent(existing.content);
+    if (!decoded.metadata.readBy.includes(user.userId)) {
+      decoded.metadata.readBy.push(user.userId);
+      await this.prisma.notification.update({
+        where: { id: existing.id },
+        data: {
+          content: encodeNotificationContent(decoded.content, decoded.metadata),
+        },
+      });
+    }
+
+    return { id: existing.id, isRead: true };
+  }
+
+  async markAllAsRead(user: { userId: string; schoolId: string; role: Role }) {
+    const inbox = await this.getInbox(user, { unreadOnly: true, page: 1, limit: 100 });
+    for (const item of inbox.items) {
+      await this.markAsRead(user, item.id);
+    }
+    return { markedCount: inbox.items.length };
+  }
+
+  private async verifyTeacherClassAccess(
+    userId: string,
+    schoolId: string,
+    classId: string,
+    homeroomTeacherId: string | null,
+  ) {
+    const teacher = await this.prisma.teacher.findFirst({
+      where: { userId, schoolId },
+      select: { id: true },
+    });
+    if (!teacher) {
+      throw new ForbiddenException('Không tìm thấy hồ sơ giáo viên.');
+    }
+    if (homeroomTeacherId === teacher.id) {
+      return;
+    }
+    const assigned = await this.prisma.teacherAssignment.findFirst({
+      where: { teacherId: teacher.id, classId, class: { schoolId } },
+      select: { id: true },
+    });
+    if (!assigned) {
+      throw new ForbiddenException('Bạn không có quyền gửi thông báo tới lớp này.');
+    }
+  }
+
+  private async resolveUserScopeContext(user: {
+    userId: string;
+    schoolId: string;
+    role: Role;
+  }): Promise<{ classIds: Set<string>; gradeLevels: Set<number> }> {
+    const classIds = new Set<string>();
+    const gradeLevels = new Set<number>();
+
+    if (user.role === Role.PARENT) {
+      const relations = await this.prisma.parentStudentRelation.findMany({
+        where: { parentId: user.userId, student: { schoolId: user.schoolId } },
+        select: { studentId: true },
+      });
+      const studentIds = relations.map((r) => r.studentId);
+      if (studentIds.length > 0) {
+        const enrollments = await this.prisma.classStudent.findMany({
+          where: { studentId: { in: studentIds }, class: { schoolId: user.schoolId } },
+          include: { class: { select: { id: true, gradeLevel: true } } },
+        });
+        for (const e of enrollments) {
+          classIds.add(e.class.id);
+          gradeLevels.add(e.class.gradeLevel);
+        }
+      }
+    } else if (user.role === Role.STUDENT) {
+      const student = await this.prisma.student.findFirst({
+        where: { schoolId: user.schoolId, userId: user.userId },
+        select: { id: true },
+      });
+      if (student) {
+        const enrollments = await this.prisma.classStudent.findMany({
+          where: { studentId: student.id, class: { schoolId: user.schoolId } },
+          include: { class: { select: { id: true, gradeLevel: true } } },
+        });
+        for (const e of enrollments) {
+          classIds.add(e.class.id);
+          gradeLevels.add(e.class.gradeLevel);
+        }
+      }
+    } else if (user.role === Role.TEACHER) {
+      const teacher = await this.prisma.teacher.findFirst({
+        where: { schoolId: user.schoolId, userId: user.userId },
+        select: { id: true },
+      });
+      if (teacher) {
+        const [homerooms, assignments] = await Promise.all([
+          this.prisma.class.findMany({
+            where: { schoolId: user.schoolId, homeroomTeacherId: teacher.id },
+            select: { id: true, gradeLevel: true },
+          }),
+          this.prisma.teacherAssignment.findMany({
+            where: { teacherId: teacher.id, class: { schoolId: user.schoolId } },
+            include: { class: { select: { id: true, gradeLevel: true } } },
+          }),
+        ]);
+        for (const c of homerooms) {
+          classIds.add(c.id);
+          gradeLevels.add(c.gradeLevel);
+        }
+        for (const a of assignments) {
+          classIds.add(a.class.id);
+          gradeLevels.add(a.class.gradeLevel);
+        }
+      }
+    }
+
+    return { classIds, gradeLevels };
+  }
+
+  private async resolveClassRecipientUserIds(
+    schoolId: string,
+    classIds: string[],
+  ): Promise<string[]> {
+    if (classIds.length === 0) return [];
+    const enrollments = await this.prisma.classStudent.findMany({
+      where: { classId: { in: classIds }, class: { schoolId } },
+      select: { studentId: true, student: { select: { userId: true } } },
+    });
+
+    const userIdSet = new Set<string>();
+    const studentIds: string[] = [];
+    for (const e of enrollments) {
+      studentIds.push(e.studentId);
+      if (e.student?.userId) userIdSet.add(e.student.userId);
+    }
+
+    if (studentIds.length > 0) {
+      const parentRels = await this.prisma.parentStudentRelation.findMany({
+        where: { studentId: { in: studentIds }, student: { schoolId } },
+        select: { parentId: true },
+      });
+      for (const rel of parentRels) {
+        userIdSet.add(rel.parentId);
+      }
+    }
+
+    return Array.from(userIdSet);
+  }
+
+  private isVisibleToUser(
+    item: ReturnType<NotificationsService['formatNotification']>,
+    user: { userId: string; role: Role },
+    scopeContext: { classIds: Set<string>; gradeLevels: Set<number> },
+  ): boolean {
+    if (user.role === Role.SCHOOL_ADMIN || user.role === Role.SUPER_ADMIN) {
+      return true;
+    }
+    if (item.senderId === user.userId) {
+      return true;
+    }
+    switch (item.targetScope) {
+      case NotificationTargetScope.ALL_SCHOOL:
+        return true;
+      case NotificationTargetScope.GRADE:
+        return item.targetGrade !== undefined && scopeContext.gradeLevels.has(item.targetGrade);
+      case NotificationTargetScope.CLASS:
+        return item.targetClassId !== undefined && scopeContext.classIds.has(item.targetClassId);
+      case NotificationTargetScope.USER:
+        return item.targetUserId === user.userId;
+      default:
+        return false;
+    }
+  }
+
+  private formatNotification(row: any, currentUserId: string) {
+    const { content, metadata } = decodeNotificationContent(row.content ?? '');
+    return {
+      id: row.id,
+      schoolId: row.schoolId,
+      title: row.title,
+      content,
+      category: row.category,
+      priority: metadata.priority,
+      targetScope: metadata.targetScope,
+      targetGrade: metadata.targetGrade,
+      targetClassId: metadata.targetClassId,
+      targetClassName: metadata.targetClassName,
+      targetUserId: metadata.targetUserId,
+      targetUserName: metadata.targetUserName,
+      senderId: row.senderId,
+      senderName: row.sender?.fullName ?? 'Nhà trường',
+      senderRole: row.sender?.role ?? Role.SCHOOL_ADMIN,
+      isRead: metadata.readBy.includes(currentUserId),
+      readCount: metadata.readBy.length,
+      createdAt: row.createdAt,
+    };
+  }
+}

@@ -1,0 +1,56 @@
+services:
+  classo-postgres:
+    image: postgres:16-alpine
+    container_name: classo-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: classo_admin
+      POSTGRES_PASSWORD: classo_secure_password_2026
+      POSTGRES_DB: classo_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - classo_postgres_data:/var/lib/postgresql/data
+    networks:
+      - classo-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U classo_admin -d classo_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  classo-redis:
+    image: redis:7-alpine
+    container_name: classo-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - classo_redis_data:/data
+    networks:
+      - classo-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  classo-adminer:
+    image: adminer:latest
+    container_name: classo-adminer
+    restart: unless-stopped
+    ports:
+      - "8082:8080"
+    networks:
+      - classo-network
+    depends_on:
+      - classo-postgres
+
+networks:
+  classo-network:
+    driver: bridge
+
+volumes:
+  classo_postgres_data:
+  classo_redis_data:

@@ -1,0 +1,360 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  SCHOOL_ADMIN
+  TEACHER
+  PARENT
+  STUDENT
+}
+
+enum AttendanceStatus {
+  PRESENT
+  EXCUSED_ABSENCE
+  UNEXCUSED_ABSENCE
+  LATE
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AssessmentType {
+  ORAL
+  MINUTE_15
+  MINUTE_45
+  MID_TERM
+  FINAL_TERM
+}
+
+enum SchoolStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+// 1. Trường học (Tenant)
+model School {
+  id          String       @id @default(uuid())
+  code        String       @unique
+  name        String
+  address     String?
+  phone       String?
+  email       String?
+  logoUrl     String?      @map("logo_url")
+  settings    Json?        @default("{}")
+  status      SchoolStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  academicYears AcademicYear[]
+  users         UserSchoolRole[]
+  students      Student[]
+  teachers      Teacher[]
+  classes       Class[]
+  subjects      Subject[]
+  attendances   AttendanceRecord[]
+  leaveRequests LeaveRequest[]
+  gradeEntries  GradeEntry[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+
+  @@map("schools")
+}
+
+// 2. Người dùng & Phân quyền
+model User {
+  id           String    @id @default(uuid())
+  phone        String    @unique
+  email        String?   @unique
+  passwordHash String    @map("password_hash")
+  fullName     String    @map("full_name")
+  avatarUrl    String?   @map("avatar_url")
+  gender       String?
+  dateOfBirth  DateTime? @map("date_of_birth")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  schoolRoles     UserSchoolRole[]
+  teacherProfile  Teacher?
+  studentProfile  Student?
+  parentRelations ParentStudentRelation[] @relation("ParentUser")
+  recordedAttendances AttendanceRecord[] @relation("AttendanceRecorder")
+  reviewedLeaves  LeaveRequest[]          @relation("LeaveReviewer")
+  enteredGrades   GradeEntry[]            @relation("GradeEnterer")
+  sentNotifications Notification[]        @relation("NotificationSender")
+  auditLogs       AuditLog[]
+
+  @@map("users")
+}
+
+model UserSchoolRole {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  schoolId  String   @map("school_id")
+  role      Role
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, schoolId, role])
+  @@map("user_school_roles")
+}
+
+// 3. Niên khóa & Học kỳ
+model AcademicYear {
+  id        String   @id @default(uuid())
+  schoolId  String   @map("school_id")
+  name      String   // vd: 2026-2027
+  startDate DateTime @map("start_date")
+  endDate   DateTime @map("end_date")
+  isCurrent Boolean  @default(false) @map("is_current")
+
+  school    School     @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  semesters Semester[]
+  classes   Class[]
+
+  @@map("academic_years")
+}
+
+model Semester {
+  id             String   @id @default(uuid())
+  academicYearId String   @map("academic_year_id")
+  name           String   // Học kỳ 1, Học kỳ 2
+  startDate      DateTime @map("start_date")
+  endDate        DateTime @map("end_date")
+  isCurrent      Boolean  @default(false) @map("is_current")
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  gradeEntries GradeEntry[]
+
+  @@map("semesters")
+}
+
+// 4. Giáo viên & Học sinh
+model Teacher {
+  id               String   @id @default(uuid())
+  userId           String   @unique @map("user_id")
+  schoolId         String   @map("school_id")
+  teacherCode      String   @map("teacher_code")
+  specialtySubject String?  @map("specialty_subject")
+  qualification    String?
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  school          School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  homeroomClasses Class[]             @relation("HomeroomTeacher")
+  assignments     TeacherAssignment[]
+
+  @@unique([schoolId, teacherCode])
+  @@map("teachers")
+}
+
+model Student {
+  id          String    @id @default(uuid())
+  userId      String?   @unique @map("user_id")
+  schoolId    String    @map("school_id")
+  studentCode String    @map("student_code")
+  fullName    String    @map("full_name")
+  dateOfBirth DateTime  @map("date_of_birth")
+  gender      String
+  address     String?
+  status      String    @default("STUDYING")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  user          User?                   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  school        School                  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  parents       ParentStudentRelation[]
+  classes       ClassStudent[]
+  attendances   AttendanceRecord[]
+  leaveRequests LeaveRequest[]
+  gradeEntries  GradeEntry[]
+
+  @@unique([schoolId, studentCode])
+  @@map("students")
+}
+
+model ParentStudentRelation {
+  id               String  @id @default(uuid())
+  parentId         String  @map("parent_id")
+  studentId        String  @map("student_id")
+  relationship     String  // Bố, Mẹ, Người giám hộ
+  isPrimaryContact Boolean @default(true) @map("is_primary_contact")
+
+  parent  User    @relation("ParentUser", fields: [parentId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([parentId, studentId])
+  @@map("parent_student_relations")
+}
+
+// 5. Lớp học, Môn học & Phân công
+model Class {
+  id                String   @id @default(uuid())
+  schoolId          String   @map("school_id")
+  academicYearId    String   @map("academic_year_id")
+  gradeLevel        Int      @map("grade_level")
+  name              String   // 10A1, 10A2
+  roomNumber        String?  @map("room_number")
+  homeroomTeacherId String?  @map("homeroom_teacher_id")
+
+  school          School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  academicYear    AcademicYear        @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  homeroomTeacher Teacher?            @relation("HomeroomTeacher", fields: [homeroomTeacherId], references: [id])
+  students        ClassStudent[]
+  assignments     TeacherAssignment[]
+  attendances     AttendanceRecord[]
+
+  @@map("classes")
+}
+
+model ClassStudent {
+  id         String @id @default(uuid())
+  classId    String @map("class_id")
+  studentId  String @map("student_id")
+  rollNumber Int?   @map("roll_number")
+
+  class   Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, studentId])
+  @@map("class_students")
+}
+
+model Subject {
+  id         String  @id @default(uuid())
+  schoolId   String  @map("school_id")
+  name       String  // Toán, Ngữ Văn, Tiếng Anh
+  code       String
+  gradeLevel Int     @map("grade_level")
+
+  school       School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  assignments  TeacherAssignment[]
+  gradeEntries GradeEntry[]
+
+  @@unique([schoolId, code, gradeLevel])
+  @@map("subjects")
+}
+
+model TeacherAssignment {
+  id        String @id @default(uuid())
+  teacherId String @map("teacher_id")
+  classId   String @map("class_id")
+  subjectId String @map("subject_id")
+
+  teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  class   Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([teacherId, classId, subjectId])
+  @@map("teacher_assignments")
+}
+
+// 6. Điểm danh & Đơn xin nghỉ
+model AttendanceRecord {
+  id         String           @id @default(uuid())
+  schoolId   String           @map("school_id")
+  classId    String           @map("class_id")
+  studentId  String           @map("student_id")
+  date       DateTime         @db.Date
+  status     AttendanceStatus @default(PRESENT)
+  reason     String?
+  recordedBy String           @map("recorded_by")
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  school   School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  class    Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
+  student  Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  recorder User    @relation("AttendanceRecorder", fields: [recordedBy], references: [id])
+
+  @@unique([classId, studentId, date])
+  @@map("attendance_records")
+}
+
+model LeaveRequest {
+  id           String      @id @default(uuid())
+  schoolId     String      @map("school_id")
+  studentId    String      @map("student_id")
+  fromDate     DateTime    @map("from_date") @db.Date
+  toDate       DateTime    @map("to_date") @db.Date
+  reason       String
+  attachments  Json?       @default("[]")
+  status       LeaveStatus @default(PENDING)
+  reviewedBy   String?     @map("reviewed_by")
+  reviewedAt   DateTime?   @map("reviewed_at")
+  reviewNote   String?     @map("review_note")
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  school   School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student  Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  reviewer User?   @relation("LeaveReviewer", fields: [reviewedBy], references: [id])
+
+  @@map("leave_requests")
+}
+
+// 7. Bảng điểm
+model GradeEntry {
+  id             String         @id @default(uuid())
+  schoolId       String         @map("school_id")
+  studentId      String         @map("student_id")
+  subjectId      String         @map("subject_id")
+  semesterId     String         @map("semester_id")
+  assessmentType AssessmentType @map("assessment_type")
+  score          Decimal?       @db.Decimal(4, 2)
+  comment        String?
+  enteredBy      String         @map("entered_by")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  school   School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject  Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  semester Semester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  enterer  User     @relation("GradeEnterer", fields: [enteredBy], references: [id])
+
+  @@map("grade_entries")
+}
+
+// 8. Thông báo & Audit Log
+model Notification {
+  id        String   @id @default(uuid())
+  schoolId  String   @map("school_id")
+  title     String
+  content   String
+  category  String   @default("GENERAL")
+  senderId  String   @map("sender_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  sender User   @relation("NotificationSender", fields: [senderId], references: [id])
+
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  schoolId   String   @map("school_id")
+  userId     String   @map("user_id")
+  action     String   // UPDATE_GRADE, EXPORT_EXCEL, APPROVE_LEAVE
+  entityName String   @map("entity_name")
+  entityId   String?  @map("entity_id")
+  oldValue   Json?    @map("old_value")
+  newValue   Json?    @map("new_value")
+  ipAddress  String?  @map("ip_address")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("audit_logs")
+}

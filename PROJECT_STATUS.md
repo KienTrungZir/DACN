@@ -1,0 +1,216 @@
+# TRẠNG THÁI HIỆN TẠI CỦA DỰ ÁN CLASSO (PROJECT STATUS & ROADMAP)
+
+> **Cập nhật lần cuối:** 07/12/2026  
+> **Vai trò của AI:** Lead Fullstack Developer phụ trách toàn bộ hệ thống Classo (Web, Backend, Infra, Mobile Flutter & UI Figma).  
+> **🎨 Figma Design File:** [Classo — Web & Mobile UI Design System](https://www.figma.com/design/1WaGMz9J8fCIQ5k6dsoX5S) (`fileKey: 1WaGMz9J8fCIQ5k6dsoX5S`)  
+> **🌐 Cloudflare Tunnel (`testserver`):** Web `https://classo.localexplorerai.site` (`localhost:3100`) | API `https://api-classo.localexplorerai.site` (`localhost:4100`) | Adminer `localhost:8082`  
+> **🚩 CỘT MỐC ĐANG CẮM CỜ HIỆN TẠI:** **GIAI ĐOẠN 4 - SPRINT 14 (Push Notifications FCM, Offline Caching `shared_preferences` & Build test Android Studio / iOS)**
+
+---
+
+## 1. TỔNG QUAN DỰ ÁN
+- **Tên dự án:** Classo - Nền tảng quản lý trường học & Sổ liên lạc điện tử thông minh đa trường (Multi-tenant SaaS).
+- **4 nhóm người dùng:** Ban Giám Hiệu/Admin, Giáo viên (CN & Bộ môn), Phụ huynh, Học sinh.
+- **Thứ tự ưu tiên:** Thiết kế UI trên Figma ➔ Web (Next.js) trước ➔ Mobile App (Flutter / Android Studio) sau.
+- **Kiến trúc cốt lõi:**
+  - `Figma`: Design System (`Classo Tokens`), Web BGH/GV screens, Mobile Flutter screens.
+  - `Classo-Backend`: NestJS + PostgreSQL (Prisma ORM multi-tenant `schoolId`) + Redis (Queue/Cache) + WebSocket.
+  - `Classo-Frontend`: Next.js 14+ (App Router, Tailwind CSS, Shadcn UI, TanStack Query/Table).
+  - `Classo-Mobile`: **Flutter & Dart (Android Studio / iOS)** - Dùng chung REST/WebSocket API từ Backend (Phase 4).
+  - `Classo-Infra`: Docker Compose (`classo-postgres:16`, `classo-redis:7`, `classo-adminer`).
+  - `.agents/`: Hệ thống Rules & Skills tự động hóa cho Antigravity (+ Plugin Figma & Dart/Flutter).
+
+---
+
+## 2. TIẾN ĐỘ THỰC HIỆN & BẢNG CẮM CỜ CHI TIẾT
+
+### ✅ Giai đoạn 0: Khởi tạo kiến trúc & Thiết kế kỹ thuật (ĐÃ HOÀN THÀNH)
+- [x] Cấu trúc Monorepo chuẩn Antigravity (`Classo-Backend`, `Classo-Frontend`, `Classo-Mobile`, `Classo-Infra`, `docs`, `.agents`).
+- [x] Lập Lộ trình phát triển tổng thể chi tiết 16 Sprint trong [docs/ROADMAP.md](docs/ROADMAP.md).
+- [x] Thiết lập Rule mở rộng CSDL an toàn [.agents/rules/database-evolution-extensibility.md](.agents/rules/database-evolution-extensibility.md).
+- [x] Thiết kế CSDL PostgreSQL 19 bảng Multi-tenant (`prisma/schema.prisma`).
+- [x] Cấu hình Docker Compose: PostgreSQL 16 + Redis 7 + Adminer.
+- [x] Bộ quy chuẩn Antigravity (`.agents/rules/` & `.agents/skills/`).
+- [x] Tài liệu PRD, Thiết kế CSDL, Kiến trúc, Bảo mật & phân quyền trong `docs/`.
+
+---
+
+### ✅ Giai đoạn 1: Hệ thống Nền tảng & Quản trị Trường học (ĐÃ HOÀN THÀNH)
+- [x] **Sprint 1: CSDL & Xác thực Đa trường (HOÀN THÀNH ✅)**:
+  - [x] Bật container Docker (PostgreSQL 16 port 5433, Redis 7 port 6379, Adminer port 8080).
+  - [x] Chạy Prisma Migration khởi tạo 19 bảng CSDL đầu tiên (`20261116025058_init_multi_tenant_schema`).
+  - [x] Seed Data mẫu hoàn tất (Trường THPT Chu Văn An, Niên khóa 2026-2027, Lớp 10A1, 4 tài khoản BGH, GVCN, Phụ huynh, Học sinh).
+  - [x] Xây dựng NestJS Core & Auth Module (JWT mang `{userId, schoolId, role}`, Swagger docs, Password Argon2, Guard phân quyền).
+  - [x] Kiểm thử tự động E2E Login thành công 100%.
+- [x] **Sprint 2: Quản lý Trường học, Niên khóa, Khối & Lớp học (HOÀN THÀNH ✅)**:
+  - [x] Backend API: CRUD Niên khóa (`academic-years`), Danh mục Môn học (`subjects`), Lớp học (`classes`), Thống kê (`classes/stats`).
+  - [x] Ràng buộc Multi-tenant chặt chẽ: `@Roles(Role.SCHOOL_ADMIN)` kết hợp tự động trích xuất `schoolId`.
+  - [x] Kiểm thử E2E API: Tạo thành công các lớp `10A2`, `10A3`, `11A1`, bộ lọc theo khối hoạt động hoàn hảo.
+  - [x] Frontend Web BGH: Shell Layout chuẩn UI-UX-Pro-Max (Sidebar, Header thông tin trường, Bộ lọc khối 10/11/12, Bảng dữ liệu TanStack, Modal thêm lớp mới).
+  - [x] Next.js 14 Production Build thành công 100%.
+- [x] **Sprint 3: Hồ sơ Học sinh, Giáo viên & Ma trận Phân công Giảng dạy (HOÀN THÀNH ✅)**:
+  - [x] Backend API Giáo viên (`/teachers` GET/POST) & Ma trận Phân công Giảng dạy (`/assignments` GET/POST/DELETE) cách ly `schoolId`.
+  - [x] Backend API Hồ sơ Học sinh & Phụ huynh (`/students`, `/students/my-children`, xếp lớp `ClassStudent`, tự tạo/liên kết `ParentStudentRelation`, bảo vệ dữ liệu trẻ em Nghị định 13/2023/NĐ-CP).
+  - [x] Frontend Web BGH: Dynamic active Sidebar (`AdminSidebarNav`), trang `/admin/teachers` (Danh sách GV + Ma trận Phân công + Modal thêm GV) và trang `/admin/students` (Lọc lớp + Liên kết Phụ huynh + Modal thêm HS).
+  - [x] Biên dịch production `Classo-Backend` (NestJS) & `Classo-Frontend` (Next.js 14) thành công 100% không lỗi.
+- [x] **Sprint 4: Import / Export Excel Hàng loạt chuẩn Bộ GD&ĐT (HOÀN THÀNH ✅)**:
+  - [x] Backend `AuditModule` (`AuditService`) ghi nhật ký kiểm toán (`EXPORT_STUDENTS`, `IMPORT_STUDENTS`, `IMPORT_STUDENTS_QUEUED`) theo Nghị định 13/2023/NĐ-CP.
+  - [x] Backend `StudentsExcelService` + `StudentsImportProcessor` (`exceljs`, `zod`, `@nestjs/bullmq` + `bullmq`): Tải file mẫu `.xlsx`, Preview & kiểm tra lỗi từng dòng, Import batch nhỏ trực tiếp hoặc >100 HS qua Redis BullMQ (`GET /students/import/jobs/:jobId`), Export `.xlsx` danh sách học sinh.
+  - [x] Frontend Web BGH: API client (`src/lib/api.ts`), trang `/admin/students/import` (tải file mẫu, kéo thả upload, Preview & tô đỏ lỗi từng dòng, theo dõi tiến trình BullMQ, nút nạp dữ liệu mẫu demo), nút `Export Excel` & `Import Excel` trên `/admin/students`.
+  - [x] Kiểm thử & Build: `Classo-Backend` build + 5/5 Jest unit tests PASS (`students-excel.service.spec.ts`), `Classo-Frontend` Next.js 14 build PASS.
+
+---
+
+### ✅ Giai đoạn 2: Nghiệp vụ Học tập & Đánh giá (ĐÃ HOÀN THÀNH)
+- [x] **Sprint 5: Điểm danh thông minh 1-chạm & Báo vắng realtime (HOÀN THÀNH ✅)**:
+  - [x] Backend `RealtimeModule` (`RealtimeGateway` namespace `/realtime`, JWT auth, rooms `school:{schoolId}`, `user:{userId}`, `class:{classId}`).
+  - [x] Backend `AttendanceModule` (`AttendanceService`, `AttendanceController`, `AttendanceAlertProcessor`): kiểm tra quyền GVCN/GVBM (`verifyClassAccess`), tự động merge đơn nghỉ học đã duyệt, upsert điểm danh hàng loạt, đẩy alert vào BullMQ (`attendance-alert`) + phát WebSocket `attendance:alert`, endpoints `/attendance/my-children`, `/attendance/my-records`, `/attendance/stats`.
+  - [x] Frontend Web: Teacher Workspace `/teacher/attendance` (1-chạm 4 trạng thái, 1-click "Đánh dấu tất cả Có mặt", 4 KPI strip, ghi chú phụ huynh), Parent Portal `/parent` (Widget chuyên cần hôm nay, lịch sử chuyên cần, chuyển phân hệ Demo nhanh).
+  - [x] Kiểm thử & Build: `nest build` PASS, 2/2 Jest test suites PASS (9/9 tests), `next build` PASS (11/11 pages).
+- [x] **Sprint 6: Quy trình Đơn xin Nghỉ học Trực tuyến (HOÀN THÀNH ✅)**:
+  - [x] Backend `LeaveRequestsModule` (`LeaveRequestsService`, `LeaveRequestsController`): Phụ huynh nộp đơn (`POST /leave-requests`), xem lịch sử con mình (`GET /leave-requests/my-children`), GVCN/BGH xem hộp thư (`GET /leave-requests/inbox`), phê duyệt/từ chối (`PATCH /leave-requests/:id/review`) tự động upsert `AttendanceRecord` (`EXCUSED_ABSENCE`) cho từng ngày nghỉ, ghi `AuditLog` (`APPROVE_LEAVE`/`REJECT_LEAVE`) và phát WebSocket `leave:submitted` / `leave:reviewed`.
+  - [x] Frontend Web: `TeacherSidebarNav` kèm badge đếm đơn chờ duyệt, hộp thư GVCN `/teacher/leave-requests` (duyệt 1-click tự đồng bộ sang Điểm danh, từ chối kèm lý do), trang Phụ huynh `/parent/leave-requests` (form chọn ngày/lý do nhanh/đính kèm + lịch sử duyệt) và liên kết từ `/parent`.
+  - [x] Kiểm thử & Build: `nest build` PASS, 3/3 Jest test suites PASS (13/13 tests), `next build` PASS (13/13 pages).
+- [x] **Sprint 7: Sổ điểm Điện tử Zero-Lag (HOÀN THÀNH ✅)**:
+  - [x] Backend `GradesModule` (`GradesService`, `GradesController`): kiểm tra quyền GV Bộ môn theo `TeacherAssignment`, kiểm tra khóa sổ điểm theo `School.settings.lockedSemesters`, tính điểm trung bình trọng số (`computeSubjectAverage`: Miệng/15p HS1, 45p/Giữa kỳ HS2, Cuối kỳ HS3) & xếp loại (`Giỏi/Khá/Trung bình/Yếu`), lưu hàng loạt kèm ghi `AuditLog` (`UPDATE_GRADE`) khi sửa điểm cũ, endpoints `/grades/sheet`, `/grades/bulk`, `/grades/my-children`, `/grades/my-grades`.
+  - [x] Frontend Web: Bảng điểm Excel-like `/teacher/grades` (điều hướng phím mũi tên `↑ ↓ ← →` + `Enter` lưu ô & nhảy dòng, validate `0–10` tức thì, tự tính ĐTB/Xếp loại real-time), màn hình `/parent/grades` xem bảng điểm chi tiết của con (liên kết từ `/parent`), cập nhật `TeacherSidebarNav`.
+  - [x] Kiểm thử & Build: `nest build` PASS, 4/4 Jest test suites PASS (17/17 tests), `next build` PASS (15/15 pages).
+- [x] **Sprint 8: Khóa Sổ điểm theo kỳ, Thống kê học lực toàn trường & Nhật ký Kiểm toán (HOÀN THÀNH ✅)**:
+  - [x] Backend `GradesModule` & `AuditModule`: Bắt buộc nhập lý do (`reason`) khi sửa điểm đã lưu (`BadRequestException`), API khóa/mở khóa sổ điểm theo kỳ (`PATCH /grades/semesters/:semesterId/lock` lưu trong `School.settings.lockedSemesters` JSONB + ghi `AuditLog` `LOCK_GRADEBOOK`/`UNLOCK_GRADEBOOK`), API thống kê học lực toàn trường & từng lớp (`GET /grades/analytics`), API tra cứu Nhật ký Kiểm toán đa trường có lọc & phân trang (`GET /audit-logs`).
+  - [x] Frontend Web: Thêm trang `/admin/audit` ("Khóa sổ & Kiểm toán" trong `AdminSidebarNav`) với thẻ khóa/mở khóa HK1/HK2, biểu đồ thanh xếp chồng tỷ lệ Giỏi/Khá/TB/Yếu theo lớp và bảng tra cứu Audit Trail lọc theo hành động/tìm kiếm; cập nhật `/teacher/grades` tự khóa nhập điểm & nhận xét khi kỳ học bị khóa, thêm ô lý do sửa điểm & đồng bộ nhật ký kiểm toán sang `/admin/audit`.
+  - [x] Kiểm thử & Build: `nest build` PASS, 5/5 Jest test suites PASS (20/20 tests, gồm `audit.service.spec.ts` & `grades.service.spec.ts`), `next build` PASS (16/16 pages).
+
+---
+
+### ✅ Giai đoạn 3: Giao tiếp & Nội dung Realtime (ĐÃ HOÀN THÀNH)
+- [x] **Sprint 9: Hộp thư thông báo đẩy — toàn trường, khối, lớp, cá nhân (HOÀN THÀNH ✅)**:
+  - [x] Backend `NotificationsModule` (`NotificationsService`, `NotificationsController`, `NotificationsProcessor`) + `RealtimeGateway.emitToClass`: hỗ trợ gửi thông báo phân cấp (`ALL_SCHOOL`, `GRADE`, `CLASS`, `USER`), phân quyền chặt chẽ (BGH gửi toàn trường/khối/lớp/cá nhân, GV chỉ gửi lớp phụ trách hoặc cá nhân), fan-out qua Redis BullMQ (`notification-dispatch`) + WebSocket `notification:new`, ghi `AuditLog` (`SEND_NOTIFICATION`) với tin toàn trường/khẩn cấp, lọc hộp thư theo phạm vi người dùng và đánh dấu đã đọc (`/notifications`, `/notifications/inbox`, `/notifications/sent`, `/notifications/:id/read`, `/notifications/read-all`).
+  - [x] Frontend Web: Trung tâm phát thông báo BGH `/admin/notifications` (gắn vào `AdminSidebarNav`), trang GV `/teacher/notifications` (gửi cho Lớp/PH + hộp thư từ BGH, gắn badge chưa đọc vào `TeacherSidebarNav`), hộp thư Phụ huynh `/parent/notifications` có bộ lọc & nút đọc tất cả, đồng bộ realtime widget thông báo trên `/parent`.
+  - [x] Kiểm thử & Build: `nest build` PASS, 6/6 Jest test suites PASS (25/25 tests, gồm `notifications.service.spec.ts`), `next build` PASS (19/19 pages).
+- [x] **Sprint 10: Bảng tin trường học (School Feed) & Thời khóa biểu cá nhân (HOÀN THÀNH ✅)**:
+  - [x] Backend `FeedModule` (`/feed`, `/feed/:id/like`, `/feed/:id/comments`) phát sự kiện WebSocket `feed:new`, ghim bài, ghi `AuditLog` (`CREATE_FEED_POST`) và `TimetableModule` (`/timetable/class/:classId`, `/timetable/my-schedule` tự giải mã lịch dạy của GV hoặc lịch học của HS/con PH, kiểm tra trùng tiết & ghi `AuditLog` `UPDATE_TIMETABLE`).
+  - [x] Frontend Web: Tạo trang Bảng tin trường học `/feed` (đăng bài, ghim, lọc chủ đề, thích & bình luận dùng chung cho cả 4 cổng), trang BGH `/admin/timetable` (lưới TKB tuần chỉnh sửa trực tiếp từng tiết học, tự đồng bộ sang `/student`), gắn liên kết vào `AdminSidebarNav`, `TeacherSidebarNav`, `/parent` và `/student`.
+  - [x] Kiểm thử & Build: `nest build` PASS, 8/8 Jest test suites PASS (31/31 tests, gồm `feed.service.spec.ts` & `timetable.service.spec.ts`), `next build` PASS (22/22 pages).
+- [x] **Sprint 11: Realtime WebSocket Chat — Chat lớp học & Chat 1-1 GV - Phụ huynh (HOÀN THÀNH ✅)**:
+  - [x] Backend `ChatModule` (`ChatService`, `ChatController`, `SendChatMessageDto`) + `RealtimeGateway` (`joinChatRoom`, `typing`, `emitToChatRoom`): hỗ trợ phòng Chat lớp (`class:<id>`) và Chat 1-1 riêng tư (`dm:<u1>_<u2>`), chặn truy cập trái phép từ người thứ 3 (`ForbiddenException`), phát realtime `chat:message` & `chat:typing`, đánh dấu đã đọc (`/chat/rooms`, `/chat/rooms/:roomKey/messages`, `/chat/rooms/:roomKey/read`).
+  - [x] Frontend Web: Tạo giao diện Messenger `/chat` chia 2 cột (danh sách phòng Chat lớp + Chat 1-1, tìm kiếm, chuyển nhanh vai trò gửi thử GV/PH/HS, trả lời nhanh, đồng bộ `localStorage`), gắn link vào cả 4 cổng (`AdminSidebarNav`, `TeacherSidebarNav`, `/parent`, `/student`).
+  - [x] Kiểm thử & Build: `nest build` PASS, 9/9 Jest test suites PASS (34/34 tests, gồm `chat.service.spec.ts`), `next build` PASS (23/23 pages).
+
+---
+
+### 🚩 Giai đoạn 4: Mobile App với Flutter & Dart (Android Studio / iOS) (ĐANG THỰC HIỆN)
+- [x] **Sprint 12: Khởi tạo dự án Flutter (`Classo-Mobile`), Layered Architecture, `go_router` & kết nối API Backend (HOÀN THÀNH ✅)**:
+  - [x] Khởi tạo `Classo-Mobile/pubspec.yaml`, `analysis_options.yaml`, `README.md` theo chuẩn Layered Architecture (`lib/domain/models`, `lib/data/{services,repositories}`, `lib/ui/{core,features}`).
+  - [x] Thiết lập `ClassoTheme` (đồng bộ 1:1 `Classo Tokens` từ Figma) và `go_router` (`StatefulShellRoute.indexedStack` với 4 tab `Trang chủ`, `Điểm số`, `Thông báo`, `Tài khoản` + auth redirect).
+  - [x] Xây dựng `ClassoApiClient` (`package:http`, Bearer JWT, mặc định trỏ `https://api-classo.localexplorerai.site/api/v1` + fallback Demo/Offline), `AuthRepository`, `PortalRepository`, màn hình `LoginView`, `HomeShellView` (Phụ huynh & Học sinh), `GradesView`, `NotificationsView`, `ProfileView` và bộ test (`auth_repository_test.dart`, `app_smoke_test.dart`). *(Lưu ý: Máy hiện chưa cài Flutter SDK vào PATH — cần mở trong Android Studio chạy `flutter create . --platforms=android,ios && flutter pub get && flutter test` để biên dịch APK/iOS).*
+- [x] **Sprint 13: Dựng UI Native cho Phụ huynh & Học sinh đồng bộ 1:1 từ Figma (HOÀN THÀNH ✅)**:
+  - [x] Mở rộng `portal_models.dart` & `portal_repository.dart` cho `LeaveRequestItem`, `FeedPostItem`, `ChatMessageItem`.
+  - [x] Xây dựng 3 màn hình Native Material 3: `LeaveRequestsView` (chọn ngày, lý do nhanh, lịch sử duyệt), `FeedView` (bảng tin trường học, bài ghim, thích bài viết), `ChatView` (Chat 1-1 GVCN & Nhóm Lớp 10A1).
+  - [x] Gắn routes `/leave-requests`, `/feed`, `/chat` vào `go_router`, thêm cụm 3 nút Tiện ích nhanh 1-chạm trên `HomeShellView`, và bổ sung unit test `test/portal_repository_test.dart`.
+- [ ] **Sprint 14 (Current Flag 🚩)**: Push Notifications (FCM), Offline Cache & Build test trên Android Studio / iOS.
+
+---
+
+### ⏳ Giai đoạn 5: Kiểm thử Toàn diện & Chạy Thử nghiệm (Pilot)
+- [ ] **Sprint 15**: Security Audit, Tenant Isolation Test, E2E Test (Playwright).
+- [ ] **Sprint 16**: Đóng gói Docker Production & Triển khai chạy thử tại 1-2 trường.
+
+---
+
+## 3. 🚀 KHO TÍNH NĂNG MỞ RỘNG (POST-MVP BACKLOG)
+*(Các tính năng nâng cao sau khi hoàn thành sản phẩm cốt lõi. Sẽ được kích hoạt cắm cờ khi người dùng yêu cầu)*:
+
+- [ ] **Module Mở rộng 1**: Thu học phí & Thanh toán trực tuyến (VietQR động, VNPay, MoMo, tự động gạch nợ).
+- [ ] **Module Mở rộng 2**: Quản lý Xe buýt đưa đón học sinh & Định vị GPS realtime trên bản đồ app.
+- [ ] **Module Mở rộng 3**: Điểm danh tự động qua Camera AI FaceID tại cổng trường & Thẻ từ RFID.
+- [ ] **Module Mở rộng 4**: Y tế học đường & Quản lý thực đơn dinh dưỡng bán trú, dặn thuốc trực tuyến.
+- [ ] **Module Mở rộng 5**: Trợ lý AI Giáo dục (Classo AI Copilot: tự soạn nhận xét học bạ, AI gia sư học tập).
+- [ ] **Module Mở rộng 6**: Học tập trực tuyến (LMS), giao bài tập về nhà & chấm trắc nghiệm tự động.
+- [ ] **Module Mở rộng 7**: Cổng thông tin Tuyển sinh đầu cấp trực tuyến & Đăng ký Câu lạc bộ ngoại khóa.
+- [ ] **Module Mở rộng 8**: Cổng API Đồng bộ 2 chiều với CSDL Ngành của Bộ GD&ĐT (EMIS / SMAS / vnEdu).
+
+---
+
+## 4. QUY TẮC CẮM CỜ DÀNH CHO DEV AGENT
+1. Khi bắt đầu phiên làm việc: Nhìn vào dòng **`🚩 CỘT MỐC ĐANG CẮM CỜ HIỆN TẠI`** để thực thi ngay.
+2. Khi hoàn thành bất kỳ task nào: Đánh dấu `[x]` và cập nhật cờ `🚩` dịch chuyển sang task kế tiếp.
+3. Tuyệt đối không nhảy cóc qua tính năng mở rộng khi các task cốt lõi trong Sprint chưa hoàn thành (trừ khi người dùng chỉ định rõ).
+
+---
+
+## 5. NHẬT KÝ PHIÊN LÀM VIỆC (SESSION LOG)
+
+### 📅 Ngày 28/11/2026
+1. **Cài đặt & kích hoạt bộ Plugin mở rộng**:
+   - **Figma** (`antigravity-plugins-partners/plugin/figma`) — kết nối tài khoản Kiên Trung (`team::1319689254929731126`).
+   - **Dart and Flutter** (`antigravity-plugins-official/plugin/flutter`) — chuyển đổi định hướng `Classo-Mobile` sang **Flutter & Android Studio**.
+   - **Cloudflare** (`antigravity-plugins-partners/plugin/cloudflare`) — kết nối trực tiếp Cloudflare API (`accountId: 280d71516f1997ce612e41604876311f`).
+2. **Thiết kế UI trên Figma**:
+   - Tạo mới file [Classo — Web & Mobile UI Design System](https://www.figma.com/design/1WaGMz9J8fCIQ5k6dsoX5S) (`fileKey: 1WaGMz9J8fCIQ5k6dsoX5S`).
+   - Xây dựng 3 trang hoàn chỉnh (Auto Layout, chỉnh sửa được 100%, đã kiểm tra screenshot):
+     - `01 — Design System`: Bộ 10 biến `Classo Tokens` + bảng Overview & 4 nhóm người dùng.
+     - `02 — Web App (BGH & Giáo viên)`: Màn hình `Web — BGH Quản lý Khối & Lớp (1440×900)`.
+     - `03 — Mobile App (Flutter)`: 2 màn hình `Flutter — Phụ huynh · Trang chủ` & `Flutter — Học sinh · Lịch học & Điểm` (`390×844`).
+3. **Hoàn thành Sprint 3 (Backend + Frontend)**:
+   - Backend NestJS: CRUD Giáo viên (`/teachers`), Ma trận Phân công (`/assignments`), Hồ sơ Học sinh & Phụ huynh (`/students`, `/students/my-children`, bảo vệ dữ liệu trẻ em Nghị định 13/2023/NĐ-CP).
+   - Frontend Next.js: Dynamic active Sidebar (`AdminSidebarNav`), trang `/admin/teachers` và `/admin/students`. Biên dịch cả 2 app thành công `0` lỗi.
+4. **Cấu hình Hạ tầng & Deploy Public qua Cloudflare Tunnel (`testserver`)**:
+   - Đổi cổng `classo-adminer` từ `8080` ➔ `8082` để tránh xung đột với `www.localexplorerai.site` (`8080`).
+   - Dữ liệu lưu bền vững trong Docker Named Volumes (`classo-infra_classo_postgres_data`, `classo-infra_classo_redis_data`), đã chạy migration 19 bảng + seed dữ liệu mẫu trên PostgreSQL port `5433`.
+   - Tự động cấu hình Cloudflare Tunnel `testserver` (`018a6e30-1825-4122-84d4-3d114427bb08`), tạo 2 bản ghi DNS CNAME proxied và mở CORS trên Backend:
+     - Web BGH: `https://classo.localexplorerai.site` (`localhost:3100`) — `200 OK`.
+     - Backend API & Swagger: `https://api-classo.localexplorerai.site/api/docs` (`localhost:4100`) — `200 OK`.
+   - Cắm cờ chuyển sang **Sprint 4 (Import / Export Excel Hàng loạt)**.
+
+### 📅 Ngày 02/12/2026
+1. **Khôi phục & tiếp tục dự án sau restart**:
+   - Đọc lại toàn bộ bộ nhớ dự án (`PROJECT_STATUS.md`, `ROADMAP.md`) và kiểm tra hạ tầng (phát hiện Docker Desktop chưa bật nên PostgreSQL/Redis tạm dừng, Web server dừng dẫn tới 502).
+   - Khởi động lại Web Frontend (`localhost:3100`) qua Cloudflare Tunnel — xác nhận `https://classo.localexplorerai.site/admin/classes` và `/admin/students/import` trả về `200 OK`.
+2. **Hoàn thành Sprint 4 (Import / Export Excel Hàng loạt & Audit Log)**:
+   - Backend: Tạo `AuditModule` (`AuditService`), `StudentsExcelService`, `StudentsImportProcessor` (`exceljs`, `zod`, `@nestjs/bullmq@10.2.3`, `bullmq@5.81.6`), các route `/students/import/template`, `/students/import/preview`, `/students/import/commit`, `/students/import/jobs/:jobId`, `/students/export`.
+   - Frontend: Tạo `src/lib/api.ts`, `/admin/students/import` (kéo thả file `.xlsx`, preview & highlight lỗi, thanh tiến trình BullMQ), tích hợp nút Export/Import trên `/admin/students`.
+   - Đạt chuẩn: `nest build` thành công, 5/5 Jest unit tests PASS (`students-excel.service.spec.ts`), `next build` thành công.
+3. **Hoàn thành Sprint 5 (Điểm danh 1-chạm & Báo vắng Realtime)**:
+   - Backend: Tạo `RealtimeModule` (Socket.io WebSocket Gateway xác thực JWT) & `AttendanceModule` (CRUD/Bulk điểm danh, merge đơn nghỉ học đã duyệt, phát cảnh báo realtime + BullMQ `attendance-alert`).
+   - Frontend: Tạo `/teacher/attendance` (Điểm danh 1-chạm cho GV) và `/parent` (Cổng Phụ huynh với widget chuyên cần hôm nay & lịch sử), bổ sung nút chuyển phân hệ Demo trong Sidebar.
+   - Đạt chuẩn: `nest build` thành công, 9/9 Jest tests PASS (2 suites), `next build` thành công, khởi động lại Next.js trên `localhost:3100`.
+4. **Hoàn thành Sprint 6 (Đơn xin Nghỉ học Trực tuyến & Tự đồng bộ Điểm danh)**:
+   - Backend: Tạo `LeaveRequestsModule` (nộp đơn, hộp thư GVCN, duyệt/từ chối tự động upsert `EXCUSED_ABSENCE` vào `attendance_records`, ghi `AuditLog`, thông báo realtime WebSocket).
+   - Frontend: Tạo `src/lib/demo-sync.ts`, `TeacherSidebarNav` (badge đếm đơn chờ duyệt), `/teacher/leave-requests` và `/parent/leave-requests`.
+   - Đạt chuẩn: `nest build` PASS, 13/13 Jest tests PASS (3 suites), `next build` PASS (13/13 pages), bật lại Next.js trên `localhost:3100`.
+5. **Hoàn thành Sprint 7 (Sổ điểm Điện tử Zero-Lag & Nhập điểm như Excel)**:
+   - Backend: Tạo `GradesModule` (phân quyền GV Bộ môn theo `TeacherAssignment`, kiểm tra khóa sổ, tính ĐTB có trọng số & xếp loại, ghi `AuditLog` `UPDATE_GRADE` khi thay đổi điểm).
+   - Frontend: Tạo `/teacher/grades` (bảng nhập điểm Excel-like hỗ trợ `↑ ↓ ← →` và `Enter`), `/parent/grades` và gắn link vào `TeacherSidebarNav` & `/parent`.
+   - Đạt chuẩn: `nest build` PASS, 17/17 Jest tests PASS (4 suites), `next build` PASS (15/15 pages), bật lại Next.js trên `localhost:3100`.
+   - Dời cờ sang **Giai đoạn 2 — Sprint 8 (Khóa Sổ điểm theo kỳ & Nhật ký Kiểm toán — Audit Trail)**.
+
+### 📅 Ngày 07/12/2026
+1. **Hoàn thành Sprint 8 (Khóa Sổ điểm theo kỳ, Thống kê học lực toàn trường & Nhật ký Kiểm toán) — Khép lại Giai đoạn 2**:
+   - Backend: Bổ sung bắt buộc lý do sửa điểm đã lưu trong `GradesService`, API khóa/mở khóa sổ điểm theo kỳ (`PATCH /grades/semesters/:semesterId/lock` lưu trong `School.settings.lockedSemesters`), API thống kê học lực toàn trường (`GET /grades/analytics`) và `AuditController` (`GET /audit-logs`) cách ly theo `schoolId`.
+   - Frontend: Tạo trang `/admin/audit` (Khóa/Mở khóa HK1/HK2, KPI & biểu đồ học lực toàn trường/từng lớp, bảng Audit Trail có lọc/tìm kiếm), gắn vào `AdminSidebarNav`, cập nhật `/teacher/grades` tự động khóa nhập điểm & nhận xét khi kỳ bị khóa và ghi log `UPDATE_GRADE` kèm lý do.
+   - Đạt chuẩn: `nest build` PASS, 5/5 Jest test suites PASS (20/20 tests), `next build` PASS (16/16 pages), khởi động lại Next.js trên `localhost:3100` và xác nhận `200 OK` qua `https://classo.localexplorerai.site/admin/audit`.
+   - Dời cờ sang **Giai đoạn 3 — Sprint 9 (Hộp thư thông báo đẩy — toàn trường, khối, lớp, cá nhân)**.
+2. **Hoàn thành Sprint 9 (Hộp thư thông báo đẩy — Toàn trường, Khối, Lớp, Cá nhân)**:
+   - Backend: Tạo `NotificationsModule` + BullMQ `notification-dispatch` worker + `RealtimeGateway.emitToClass`, hỗ trợ gửi phân cấp (`ALL_SCHOOL`, `GRADE`, `CLASS`, `USER`), phân quyền RBAC/ABAC chặt chẽ, ghi `AuditLog` `SEND_NOTIFICATION`, hộp thư lọc theo phạm vi + đánh dấu đã đọc.
+   - Frontend: Tạo `/admin/notifications`, `/teacher/notifications`, `/parent/notifications`, gắn link & badge chưa đọc vào `AdminSidebarNav`, `TeacherSidebarNav` và `/parent`.
+   - Đạt chuẩn: `nest build` PASS, 6/6 Jest test suites PASS (25/25 tests), `next build` PASS (19/19 pages), khởi động lại Next.js trên `localhost:3100` và xác nhận `200 OK` qua Cloudflare Tunnel.
+   - Dời cờ sang **Giai đoạn 3 — Sprint 10 (Bảng tin trường học — School Feed & Thời khóa biểu cá nhân)**.
+3. **Bổ sung Cổng Học Sinh (`/student`) hoàn thiện đủ 4 nhóm người dùng trên Web**:
+   - Tạo trang `/student` gồm Thời khóa biểu tuần (Thứ 2 – Thứ 6), Bảng điểm cá nhân (đồng bộ từ Sổ điểm GV, bảo mật riêng tư chỉ xem điểm bản thân), Bài tập về nhà (có tích hoàn thành lưu trạng thái) & Lịch thi HK1, và Thông báo Trường/Lớp/CLB (đồng bộ từ Sprint 9).
+   - Gắn nút chuyển nhanh sang `Cổng Học Sinh` tại `AdminSidebarNav`, `TeacherSidebarNav` và `/parent`. Build Next.js PASS (20/20 pages) & live `200 OK` tại `https://classo.localexplorerai.site/student`.
+4. **Hoàn thành Sprint 10 (Bảng tin trường học — School Feed & Thời khóa biểu cá nhân)**:
+   - Backend: Tạo `FeedModule` (`/feed`, like, bình luận, ghim, WebSocket `feed:new`, `AuditLog`) và `TimetableModule` (`/timetable/class/:classId`, `/timetable/my-schedule`, kiểm tra trùng tiết, lưu trong `School.settings.timetables`).
+   - Frontend: Tạo `/feed` và `/admin/timetable` (chỉnh sửa trực tiếp lưới TKB tuần, tự đồng bộ sang `/student`), gắn liên kết khắp 4 phân hệ.
+   - Đạt chuẩn: `nest build` PASS, 8/8 Jest test suites PASS (31/31 tests), `next build` PASS (22/22 pages), live `200 OK` qua Cloudflare Tunnel.
+   - Dời cờ sang **Giai đoạn 3 — Sprint 11 (Realtime WebSocket Chat — Chat lớp học & Chat 1-1 GV - Phụ huynh)**.
+5. **Hoàn thành Sprint 11 (Realtime WebSocket Chat) — Khép lại Giai đoạn 3 (Web MVP hoàn chỉnh 4/4 nhóm người dùng)**:
+   - Backend: Tạo `ChatModule` + mở rộng `RealtimeGateway` (`joinChatRoom`, `typing`, `emitToChatRoom`), bảo mật chặt phòng Chat 1-1 và cách ly đa trường `schoolId`.
+   - Frontend: Tạo `/chat` (Nhóm lớp học & Chat 1-1 GV – Phụ huynh), gắn liên kết vào cả 4 cổng người dùng (`AdminSidebarNav`, `TeacherSidebarNav`, `/parent`, `/student`).
+   - Đạt chuẩn: `nest build` PASS, 9/9 Jest test suites PASS (34/34 tests), `next build` PASS (23/23 pages), live `200 OK` tại `https://classo.localexplorerai.site/chat`.
+   - Dời cờ sang **Giai đoạn 4 — Sprint 12 (Khởi tạo dự án Flutter `Classo-Mobile`, Layered Architecture, `go_router` & kết nối API Backend)**.
+6. **Hoàn thành Sprint 12 (Khởi tạo dự án Flutter `Classo-Mobile` — Layered Architecture, `go_router`, API Client)**:
+   - Tạo `pubspec.yaml`, `analysis_options.yaml`, `README.md`, Domain Models (`AuthSession`, `SubjectGrade`, `TimetableSlot`, `AppNotification`), `ClassoApiClient` (`http` + JWT), `AuthRepository`, `PortalRepository`, `ClassoTheme` (Figma `Classo Tokens`), `AppRouter` (`go_router` + `StatefulShellRoute`), 5 màn hình cốt lõi (`LoginView`, `HomeShellView`, `GradesView`, `NotificationsView`, `ProfileView`) và 2 file test (`auth_repository_test.dart`, `app_smoke_test.dart`).
+   - Dời cờ sang **Giai đoạn 4 — Sprint 13 (UI Native mở rộng: Nộp đơn nghỉ học, Chat Realtime & Bảng tin trường học trên Flutter)**.
+7. **Hoàn thành Sprint 13 (UI Native Flutter mở rộng: Đơn nghỉ học, Bảng tin & Chat Realtime)**:
+   - Tạo `LeaveRequestsView`, `FeedView`, `ChatView`, gắn route `go_router` và 3 Tiện ích nhanh 1-chạm trên `HomeShellView`, bổ sung unit test `portal_repository_test.dart`.
+   - Dời cờ sang **Giai đoạn 4 — Sprint 14 (Push Notifications FCM, Offline Cache & Build test Android Studio / iOS)**.

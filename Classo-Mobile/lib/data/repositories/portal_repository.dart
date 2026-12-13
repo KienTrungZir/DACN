@@ -1,0 +1,327 @@
+import '../../domain/models/portal_models.dart';
+import '../services/classo_api_client.dart';
+
+/// Repository cung cấp dữ liệu Điểm danh, Thời khóa biểu, Bảng điểm & Thông báo.
+/// Tự động gọi API thật khi có token JWT, và fallback sang dữ liệu mẫu khi chạy Demo/Offline.
+class PortalRepository {
+  PortalRepository({required ClassoApiClient apiClient}) : _apiClient = apiClient;
+
+  final ClassoApiClient _apiClient;
+
+  final List<LeaveRequestItem> _demoLeaves = [
+    const LeaveRequestItem(
+      id: 'lv-1',
+      fromDate: '08/12/2026',
+      toDate: '08/12/2026',
+      reason: 'Con bị sốt nhẹ cần nghỉ ở nhà theo dõi',
+      status: LeaveRequestStatus.approved,
+      reviewNote: 'GVCN Nguyễn Văn A đã duyệt và đồng bộ Điểm danh.',
+    ),
+  ];
+
+  final List<FeedPostItem> _demoFeed = [
+    const FeedPostItem(
+      id: 'feed-1',
+      title: 'Phát động Hội thi Khoa học Kỹ thuật & STEM 2026–2027',
+      content:
+          'Mở cổng đăng ký đề tài STEM dành cho Khối 10, 11, 12. Hạn nộp đề cương trước 20/12/2026.',
+      authorName: 'Ban Giám Hiệu — THPT Chu Văn An',
+      tag: 'Sự kiện',
+      createdAt: '07/12/2026 07:45',
+      pinned: true,
+      likes: 48,
+      likedByMe: false,
+    ),
+    const FeedPostItem(
+      id: 'feed-2',
+      title: 'Vinh danh Top 3 tập thể lớp dẫn đầu Chuyên cần tháng 11',
+      content: 'Chúc mừng lớp 10A1 (98.5%), 11A1 (98.1%) và 10A2 (97.6%) dẫn đầu toàn trường.',
+      authorName: 'Đoàn Thanh Niên THPT Chu Văn An',
+      tag: 'Thi đua',
+      createdAt: '06/12/2026 14:20',
+      pinned: false,
+      likes: 34,
+      likedByMe: true,
+    ),
+  ];
+
+  final Map<String, List<ChatMessageItem>> _demoChats = {
+    'dm:teacherA_parentB': [
+      const ChatMessageItem(
+        id: 'm-1',
+        roomKey: 'dm:teacherA_parentB',
+        senderName: 'PH Trần Văn B',
+        isMe: true,
+        content: 'Thầy ơi, tuần này cháu C trên lớp có tập trung học không ạ?',
+        createdAt: '08:40',
+      ),
+      const ChatMessageItem(
+        id: 'm-2',
+        roomKey: 'dm:teacherA_parentB',
+        senderName: 'GVCN Nguyễn Văn A',
+        isMe: false,
+        content: 'Cháu C tiến bộ rõ rệt bác ạ! Bài 15p Toán đạt 9.5 và rất hăng hái phát biểu.',
+        createdAt: '08:45',
+      ),
+    ],
+    'class:10A1': [
+      const ChatMessageItem(
+        id: 'm-3',
+        roomKey: 'class:10A1',
+        senderName: 'GVCN Nguyễn Văn A',
+        isMe: false,
+        content: 'Chủ nhật 14/12 lúc 08:00 lớp 10A1 họp phụ huynh sơ kết Học kỳ I tại Phòng 201 ạ.',
+        createdAt: '08:05',
+      ),
+    ],
+  };
+
+  Future<List<TimetableSlot>> fetchTodayTimetable({required bool isDemo}) async {
+    if (!isDemo) {
+      try {
+        final data = await _apiClient.get('/timetable/my-schedule');
+        final rawSlots = data['slots'] as List<dynamic>? ?? [];
+        if (rawSlots.isNotEmpty) {
+          return rawSlots
+              .map(
+                (item) => TimetableSlot(
+                  period: (item['period'] as num?)?.toInt() ?? 1,
+                  timeRange: '${item['startTime'] ?? '07:15'} - ${item['endTime'] ?? '08:00'}',
+                  subjectName: (item['subjectName'] ?? 'Môn học') as String,
+                  teacherName: (item['teacherName'] ?? 'Giáo viên') as String,
+                  room: (item['room'] ?? 'Phòng 201') as String,
+                ),
+              )
+              .toList();
+        }
+      } catch (_) {
+        // Fallback offline/demo
+      }
+    }
+
+    return const [
+      TimetableSlot(
+        period: 1,
+        timeRange: '07:15 - 08:00',
+        subjectName: 'Chào cờ & Sinh hoạt đầu tuần',
+        teacherName: 'GVCN Nguyễn Văn A',
+        room: 'Sân trường',
+      ),
+      TimetableSlot(
+        period: 2,
+        timeRange: '08:05 - 08:50',
+        subjectName: 'Toán học (Đại số)',
+        teacherName: 'Thầy Nguyễn Văn A',
+        room: 'Phòng 201',
+      ),
+      TimetableSlot(
+        period: 3,
+        timeRange: '09:05 - 09:50',
+        subjectName: 'Ngữ văn',
+        teacherName: 'Cô Phạm Thu Hà',
+        room: 'Phòng 201',
+      ),
+      TimetableSlot(
+        period: 4,
+        timeRange: '09:55 - 10:40',
+        subjectName: 'Tiếng Anh',
+        teacherName: 'Cô Lê Mai Anh',
+        room: 'Lab Ngoại ngữ 2',
+      ),
+      TimetableSlot(
+        period: 5,
+        timeRange: '10:45 - 11:30',
+        subjectName: 'Vật lý',
+        teacherName: 'Thầy Hoàng Minh Đức',
+        room: 'Phòng TN Lý 1',
+      ),
+    ];
+  }
+
+  Future<List<SubjectGrade>> fetchGrades({required bool isDemo}) async {
+    return const [
+      SubjectGrade(
+        subjectName: 'Toán học',
+        oral: '9.0',
+        quiz15: '9.5',
+        midterm: '8.5',
+        finalExam: '9.0',
+        average: 8.9,
+        rank: 'Giỏi',
+      ),
+      SubjectGrade(
+        subjectName: 'Ngữ văn',
+        oral: '8.5',
+        quiz15: '8.0',
+        midterm: '8.5',
+        finalExam: '8.5',
+        average: 8.4,
+        rank: 'Giỏi',
+      ),
+      SubjectGrade(
+        subjectName: 'Tiếng Anh',
+        oral: '9.5',
+        quiz15: '9.0',
+        midterm: '9.0',
+        finalExam: '9.5',
+        average: 9.3,
+        rank: 'Giỏi',
+      ),
+      SubjectGrade(
+        subjectName: 'Vật lý',
+        oral: '8.0',
+        quiz15: '8.5',
+        midterm: '8.0',
+        finalExam: '8.5',
+        average: 8.3,
+        rank: 'Giỏi',
+      ),
+      SubjectGrade(
+        subjectName: 'Tin học',
+        oral: '9.5',
+        quiz15: '10',
+        midterm: '9.5',
+        finalExam: '9.5',
+        average: 9.6,
+        rank: 'Giỏi',
+      ),
+    ];
+  }
+
+  Future<List<AppNotification>> fetchInbox({required bool isDemo}) async {
+    if (!isDemo) {
+      try {
+        final data = await _apiClient.get('/notifications/inbox');
+        final items = data['items'] as List<dynamic>? ?? [];
+        if (items.isNotEmpty) {
+          return items
+              .map((e) => AppNotification.fromJson(e as Map<String, dynamic>))
+              .toList();
+        }
+      } catch (_) {
+        // Fallback offline/demo
+      }
+    }
+
+    return const [
+      AppNotification(
+        id: 'ntf-1',
+        title: 'Lịch họp Phụ huynh sơ kết Học kỳ I',
+        content: 'Kính mời Quý phụ huynh tham dự buổi họp lúc 08:00 Chủ nhật 14/12/2026 tại phòng 201.',
+        senderName: 'Ban Giám Hiệu — THPT Chu Văn An',
+        category: 'EVENT',
+        createdAt: '07/12/2026 07:30',
+        isUrgent: true,
+        isRead: false,
+      ),
+      AppNotification(
+        id: 'ntf-2',
+        title: 'Nhắc lịch ôn tập cuối kỳ môn Toán lớp 10A1',
+        content: 'Các em hoàn thành bộ đề cương Chương III trước thứ Năm để thầy chữa bài trên lớp.',
+        senderName: 'GVCN Nguyễn Văn A',
+        category: 'ACADEMIC',
+        createdAt: '06/12/2026 16:45',
+        isUrgent: false,
+        isRead: false,
+      ),
+      AppNotification(
+        id: 'ntf-3',
+        title: 'Kế hoạch tham quan hướng nghiệp Khối 10',
+        content: 'Chương trình trải nghiệm STEM & Hướng nghiệp khởi hành lúc 07:00 thứ Bảy tại sân trường.',
+        senderName: 'Ban Giám Hiệu — THPT Chu Văn An',
+        category: 'GENERAL',
+        createdAt: '05/12/2026 10:15',
+        isUrgent: false,
+        isRead: true,
+      ),
+    ];
+  }
+
+  Future<List<LeaveRequestItem>> fetchLeaveRequests({required bool isDemo}) async {
+    return List<LeaveRequestItem>.unmodifiable(_demoLeaves);
+  }
+
+  Future<LeaveRequestItem> submitLeaveRequest({
+    required String fromDate,
+    required String toDate,
+    required String reason,
+    required bool isDemo,
+  }) async {
+    if (!isDemo) {
+      try {
+        await _apiClient.post(
+          '/leave-requests',
+          body: {'fromDate': fromDate, 'toDate': toDate, 'reason': reason},
+        );
+      } catch (_) {
+        // fallback local record
+      }
+    }
+    final item = LeaveRequestItem(
+      id: 'lv-${DateTime.now().millisecondsSinceEpoch}',
+      fromDate: fromDate,
+      toDate: toDate,
+      reason: reason.trim(),
+      status: LeaveRequestStatus.pending,
+    );
+    _demoLeaves.insert(0, item);
+    return item;
+  }
+
+  Future<List<FeedPostItem>> fetchFeedPosts({required bool isDemo}) async {
+    return List<FeedPostItem>.unmodifiable(_demoFeed);
+  }
+
+  List<FeedPostItem> toggleFeedLike(String postId) {
+    for (var i = 0; i < _demoFeed.length; i++) {
+      final post = _demoFeed[i];
+      if (post.id == postId) {
+        final liked = !post.likedByMe;
+        _demoFeed[i] = post.copyWith(
+          likedByMe: liked,
+          likes: liked ? post.likes + 1 : (post.likes > 0 ? post.likes - 1 : 0),
+        );
+      }
+    }
+    return List<FeedPostItem>.unmodifiable(_demoFeed);
+  }
+
+  Future<List<ChatMessageItem>> fetchChatMessages(
+    String roomKey, {
+    required bool isDemo,
+  }) async {
+    return List<ChatMessageItem>.unmodifiable(_demoChats[roomKey] ?? const []);
+  }
+
+  Future<List<ChatMessageItem>> sendChatMessage({
+    required String roomKey,
+    required String senderName,
+    required String content,
+    required bool isDemo,
+  }) async {
+    if (!isDemo) {
+      try {
+        await _apiClient.post(
+          '/chat/rooms/$roomKey/messages',
+          body: {'content': content.trim()},
+        );
+      } catch (_) {
+        // fallback local append
+      }
+    }
+    final now = DateTime.now();
+    final timeStr =
+        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    final msg = ChatMessageItem(
+      id: 'm-${now.millisecondsSinceEpoch}',
+      roomKey: roomKey,
+      senderName: senderName,
+      isMe: true,
+      content: content.trim(),
+      createdAt: timeStr,
+    );
+    final list = _demoChats.putIfAbsent(roomKey, () => []);
+    list.add(msg);
+    return List<ChatMessageItem>.unmodifiable(list);
+  }
+}

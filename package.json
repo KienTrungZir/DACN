@@ -1,0 +1,17 @@
+{
+  "name": "classo-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Classo - Smart Multi-Tenant School Management & Communication Platform",
+  "scripts": {
+    "infra:up": "docker compose -f Classo-Infra/docker-compose.yml up -d",
+    "infra:down": "docker compose -f Classo-Infra/docker-compose.yml down",
+    "dev:backend": "pnpm --filter classo-backend dev",
+    "dev:frontend": "pnpm --filter classo-frontend dev",
+    "build:all": "pnpm -r run build",
+    "lint:all": "pnpm -r run lint"
+  },
+  "keywords": ["education", "multi-tenant", "school-management", "nextjs", "nestjs", "expo"],
+  "author": "Classo Engineering Team",
+  "license": "UNLICENSED"
+}
