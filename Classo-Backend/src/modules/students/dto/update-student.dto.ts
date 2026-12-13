@@ -31,4 +31,19 @@ export class UpdateStudentDto {
   @IsOptional()
   @IsUUID('all')
   classId?: string;
+
+  @ApiPropertyOptional({ example: 'Trần Văn B' })
+  @IsOptional()
+  @IsString()
+  parentFullName?: string;
+
+  @ApiPropertyOptional({ example: '0900000004' })
+  @IsOptional()
+  @IsString()
+  parentPhone?: string;
+
+  @ApiPropertyOptional({ example: 'Bố' })
+  @IsOptional()
+  @IsString()
+  parentRelationship?: string;
 }

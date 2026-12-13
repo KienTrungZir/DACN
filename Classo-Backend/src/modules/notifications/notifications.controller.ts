@@ -33,6 +33,13 @@ export class NotificationsController {
     return this.notificationsService.create(req.user, dto, ipAddress);
   }
 
+  @Get('recipients')
+  @Roles(Role.SCHOOL_ADMIN, Role.SUPER_ADMIN, Role.TEACHER)
+  @ApiOperation({ summary: 'Lấy danh sách đối tượng & số lượng người nhận thực tế từ CSDL' })
+  getRecipients(@Req() req: any) {
+    return this.notificationsService.getRecipientsSummary(req.user);
+  }
+
   @Get('inbox')
   @Roles(Role.SCHOOL_ADMIN, Role.SUPER_ADMIN, Role.TEACHER, Role.PARENT, Role.STUDENT)
   @ApiOperation({ summary: 'Lấy hộp thư thông báo của người dùng hiện tại' })

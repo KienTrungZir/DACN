@@ -244,6 +244,14 @@ describe('NotificationsService', () => {
 
     expect(inbox.items.map((i) => i.id)).toEqual(['n-all', 'n-class-ok']);
     expect(inbox.unreadCount).toBe(1);
+    expect(prismaMock.notification.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          schoolId: 'school-1',
+          category: { notIn: ['FEED_POST', 'CHAT_MESSAGE'] },
+        }),
+      }),
+    );
   });
 
   it('marks notification as read for user and persists readBy list', async () => {

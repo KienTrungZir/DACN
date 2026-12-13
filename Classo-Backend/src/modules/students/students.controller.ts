@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Ip,
   Param,
@@ -184,5 +185,17 @@ export class StudentsController {
   ) {
     const data = await this.studentsService.update(schoolId, id, dto);
     return { success: true, message: 'Cập nhật hồ sơ học sinh thành công', data };
+  }
+
+  @Delete(':id')
+  @Roles(Role.SCHOOL_ADMIN)
+  @ApiOperation({ summary: 'Xóa hồ sơ học sinh và ghi nhật ký kiểm toán' })
+  async remove(
+    @CurrentUser() user: JwtUserPayload,
+    @Param('id') id: string,
+    @Ip() ip: string,
+  ) {
+    const data = await this.studentsService.delete(user.schoolId, id, user.userId, ip);
+    return { success: true, ...data };
   }
 }

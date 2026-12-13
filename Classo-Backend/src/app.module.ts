@@ -13,6 +13,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { FeedModule } from './modules/feed/feed.module';
 import { TimetableModule } from './modules/timetable/timetable.module';
 import { ChatModule } from './modules/chat/chat.module';
+import { LearningModule } from './modules/learning/learning.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { ChatModule } from './modules/chat/chat.module';
     FeedModule,
     TimetableModule,
     ChatModule,
+    LearningModule,
   ],
   controllers: [],
   providers: [],

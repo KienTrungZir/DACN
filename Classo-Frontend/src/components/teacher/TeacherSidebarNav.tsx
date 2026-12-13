@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Bell,
   CheckSquare,
@@ -10,32 +10,66 @@ import {
   FileCheck2,
   GraduationCap,
   HeartHandshake,
+  Loader2,
   MessageSquare,
   Newspaper,
   Shield,
 } from 'lucide-react';
-import { loadDemoLeaves, loadDemoNotifications } from '@/lib/demo-sync';
+import { apiJson, getStoredToken, switchSeededRoleSession } from '@/lib/api';
+import { connectRealtimeSocket } from '@/lib/realtime';
 
 export function TeacherSidebarNav() {
   const pathname = usePathname();
+  const router = useRouter();
   const [pendingCount, setPendingCount] = useState(0);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+  const [switchingRole, setSwitchingRole] = useState<string | null>(null);
+
+  const refreshBadges = useCallback(async () => {
+    if (!getStoredToken()) return;
+    try {
+      const [leaves, inbox] = await Promise.all([
+        apiJson<{ pendingCount?: number }>('/leave-requests/inbox?status=PENDING').catch(() => ({
+          pendingCount: 0,
+        })),
+        apiJson<{ unreadCount: number }>('/notifications/inbox?limit=5').catch(() => ({
+          unreadCount: 0,
+        })),
+      ]);
+      setPendingCount(leaves?.pendingCount ?? 0);
+      setUnreadNotifCount(inbox?.unreadCount ?? 0);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   useEffect(() => {
-    const refresh = () => {
-      const items = loadDemoLeaves();
-      setPendingCount(items.filter((i) => i.status === 'PENDING').length);
-      const notifs = loadDemoNotifications();
-      setUnreadNotifCount(notifs.filter((n) => !n.readByTeacher && n.senderRole === 'SCHOOL_ADMIN').length);
-    };
-    refresh();
-    window.addEventListener('classo:leaves-updated', refresh);
-    window.addEventListener('classo:notifications-updated', refresh);
+    void refreshBadges();
+    window.addEventListener('classo:leaves-updated', refreshBadges);
+    window.addEventListener('classo:notifications-updated', refreshBadges);
+
+    const socket = connectRealtimeSocket();
+    socket?.on('leave:submitted', refreshBadges);
+    socket?.on('notification:new', refreshBadges);
+
     return () => {
-      window.removeEventListener('classo:leaves-updated', refresh);
-      window.removeEventListener('classo:notifications-updated', refresh);
+      window.removeEventListener('classo:leaves-updated', refreshBadges);
+      window.removeEventListener('classo:notifications-updated', refreshBadges);
+      socket?.disconnect();
     };
-  }, []);
+  }, [refreshBadges]);
+
+  const handleSwitchPortal = async (role: 'SCHOOL_ADMIN' | 'PARENT' | 'STUDENT') => {
+    setSwitchingRole(role);
+    try {
+      const path = await switchSeededRoleSession(role);
+      router.push(path);
+    } catch {
+      router.push('/login');
+    } finally {
+      setSwitchingRole(null);
+    }
+  };
 
   const navClass = (active: boolean) =>
     `flex items-center justify-between px-3 py-2.5 rounded-lg transition text-sm font-medium ${
@@ -43,7 +77,7 @@ export function TeacherSidebarNav() {
     }`;
 
   return (
-    <nav className="flex-1 px-3 space-y-1">
+    <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
       <Link href="/teacher/attendance" className={navClass(pathname.startsWith('/teacher/attendance'))}>
         <span className="flex items-center gap-3">
           <CheckSquare className="w-4 h-4" />
@@ -101,29 +135,47 @@ export function TeacherSidebarNav() {
 
       <div className="pt-4 mt-4 border-t border-slate-800 space-y-1">
         <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-          Chuyển phân hệ (Demo)
+          Chuyển tài khoản DB (JWT thật)
         </div>
-        <Link
-          href="/admin/classes"
-          className="flex items-center gap-3 px-3 py-2 rounded-lg text-blue-300 hover:text-white hover:bg-slate-800 transition text-xs font-semibold"
+        <button
+          type="button"
+          disabled={switchingRole !== null}
+          onClick={() => handleSwitchPortal('SCHOOL_ADMIN')}
+          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-blue-300 hover:text-white hover:bg-slate-800 transition text-xs font-semibold text-left"
         >
-          <Shield className="w-4 h-4" />
+          {switchingRole === 'SCHOOL_ADMIN' ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Shield className="w-4 h-4" />
+          )}
           <span>Cổng BGH / Admin</span>
-        </Link>
-        <Link
-          href="/parent"
-          className="flex items-center gap-3 px-3 py-2 rounded-lg text-amber-300 hover:text-white hover:bg-slate-800 transition text-xs font-semibold"
+        </button>
+        <button
+          type="button"
+          disabled={switchingRole !== null}
+          onClick={() => handleSwitchPortal('PARENT')}
+          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-amber-300 hover:text-white hover:bg-slate-800 transition text-xs font-semibold text-left"
         >
-          <HeartHandshake className="w-4 h-4" />
+          {switchingRole === 'PARENT' ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <HeartHandshake className="w-4 h-4" />
+          )}
           <span>Cổng Phụ Huynh</span>
-        </Link>
-        <Link
-          href="/student"
-          className="flex items-center gap-3 px-3 py-2 rounded-lg text-indigo-300 hover:text-white hover:bg-slate-800 transition text-xs font-semibold"
+        </button>
+        <button
+          type="button"
+          disabled={switchingRole !== null}
+          onClick={() => handleSwitchPortal('STUDENT')}
+          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-indigo-300 hover:text-white hover:bg-slate-800 transition text-xs font-semibold text-left"
         >
-          <GraduationCap className="w-4 h-4" />
+          {switchingRole === 'STUDENT' ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <GraduationCap className="w-4 h-4" />
+          )}
           <span>Cổng Học Sinh</span>
-        </Link>
+        </button>
       </div>
     </nav>
   );

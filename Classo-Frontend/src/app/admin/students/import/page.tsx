@@ -3,15 +3,14 @@
 import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   Download,
   FileSpreadsheet,
   Loader2,
-  Sparkles,
   UploadCloud,
   XCircle,
-  AlertTriangle,
 } from 'lucide-react';
 import { apiFetchWithAuth } from '@/lib/api';
 
@@ -40,104 +39,6 @@ interface PreviewSummary {
   rows: PreviewRow[];
 }
 
-const DEMO_PREVIEW: PreviewSummary = {
-  totalRows: 5,
-  validCount: 3,
-  errorCount: 2,
-  rows: [
-    {
-      rowNumber: 2,
-      data: {
-        studentCode: 'HS2026-101',
-        fullName: 'Nguyễn Minh Khôi',
-        dateOfBirth: '2011-05-15',
-        gender: 'Nam',
-        className: '10A1',
-        classId: null,
-        address: 'Ba Đình, Hà Nội',
-        parentFullName: 'Nguyễn Văn Hùng',
-        parentPhone: '0912345601',
-        parentRelationship: 'Bố',
-      },
-      status: 'VALID',
-      errors: [],
-    },
-    {
-      rowNumber: 3,
-      data: {
-        studentCode: 'HS2026-102',
-        fullName: 'Phạm Thảo Vy',
-        dateOfBirth: '2011-08-20',
-        gender: 'Nữ',
-        className: '10A2',
-        classId: null,
-        address: 'Tây Hồ, Hà Nội',
-        parentFullName: 'Lê Thị Hoa',
-        parentPhone: '0912345602',
-        parentRelationship: 'Mẹ',
-      },
-      status: 'VALID',
-      errors: [],
-    },
-    {
-      rowNumber: 4,
-      data: {
-        studentCode: 'HS2026-001',
-        fullName: 'Trần Gia Hưng',
-        dateOfBirth: '31/02/2011',
-        gender: 'Nam',
-        className: '10A9',
-        classId: null,
-        address: 'Cầu Giấy, Hà Nội',
-        parentFullName: 'Trần Văn K',
-        parentPhone: '09123',
-        parentRelationship: 'Bố',
-      },
-      status: 'ERROR',
-      errors: [
-        'Ngày sinh phải đúng định dạng YYYY-MM-DD hoặc DD/MM/YYYY',
-        'SĐT phụ huynh phải bắt đầu bằng 0 và gồm 9-11 chữ số',
-        'Mã học sinh HS2026-001 đã tồn tại trong trường',
-        'Lớp "10A9" chưa tồn tại trong niên khóa hiện tại',
-      ],
-    },
-    {
-      rowNumber: 5,
-      data: {
-        studentCode: 'HS2026-103',
-        fullName: 'Vũ Bảo Ngọc',
-        dateOfBirth: '2011-11-04',
-        gender: 'Nữ',
-        className: '10A1',
-        classId: null,
-        address: 'Đống Đa, Hà Nội',
-        parentFullName: 'Vũ Mạnh Dũng',
-        parentPhone: '0912345603',
-        parentRelationship: 'Bố',
-      },
-      status: 'VALID',
-      errors: [],
-    },
-    {
-      rowNumber: 6,
-      data: {
-        studentCode: 'HS2026-101',
-        fullName: 'Đỗ Tuấn Kiệt',
-        dateOfBirth: '2011-09-12',
-        gender: 'Nam',
-        className: '10A3',
-        classId: null,
-        address: 'Hoàn Kiếm, Hà Nội',
-        parentFullName: 'Đỗ Minh Hải',
-        parentPhone: '0912345604',
-        parentRelationship: 'Bố',
-      },
-      status: 'ERROR',
-      errors: ['Mã học sinh HS2026-101 bị trùng với dòng 2 trong file'],
-    },
-  ],
-};
-
 export default function ImportStudentsPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFileName, setSelectedFileName] = useState<string>('');
@@ -156,7 +57,10 @@ export default function ImportStudentsPage() {
     setStatusBanner(null);
     try {
       const res = await apiFetchWithAuth('/students/import/template');
-      if (!res.ok) throw new Error('API chưa sẵn sàng');
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        throw new Error(errJson?.message || 'Không thể tải file mẫu từ Backend');
+      }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -164,24 +68,10 @@ export default function ImportStudentsPage() {
       a.download = 'mau_danh_sach_hoc_sinh_classo.xlsx';
       a.click();
       URL.revokeObjectURL(url);
-    } catch {
-      // Fallback tạo file CSV UTF-8 BOM nếu Backend chưa bật
-      const bom = '\uFEFF';
-      const csv =
-        bom +
-        'STT,Mã học sinh (*),Họ và tên (*),Ngày sinh (*),Giới tính (*),Tên lớp,Địa chỉ,Họ tên phụ huynh,SĐT phụ huynh,Quan hệ\n' +
-        '1,HS2026-101,Nguyễn Minh Khôi,15/05/2011,Nam,10A1,"Ba Đình, Hà Nội",Nguyễn Văn Hùng,0912345601,Bố\n' +
-        '2,HS2026-102,Phạm Thảo Vy,20/08/2011,Nữ,10A2,"Tây Hồ, Hà Nội",Lê Thị Hoa,0912345602,Mẹ\n';
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'mau_danh_sach_hoc_sinh_classo.csv';
-      a.click();
-      URL.revokeObjectURL(url);
+    } catch (err) {
       setStatusBanner({
-        type: 'warning',
-        text: 'Backend chưa kết nối nên đã tải tạm file mẫu CSV. Khi bật Backend + Docker, hệ thống sẽ tải file .xlsx định dạng chuẩn Bộ GD&ĐT.',
+        type: 'error',
+        text: (err as Error).message,
       });
     }
   };
@@ -208,7 +98,7 @@ export default function ImportStudentsPage() {
     } catch (err) {
       setStatusBanner({
         type: 'error',
-        text: `${(err as Error).message}. Bạn có thể bấm "Nạp dữ liệu mẫu kiểm thử" để xem trước luồng kiểm tra lỗi.`,
+        text: (err as Error).message,
       });
     } finally {
       setIsLoadingPreview(false);
@@ -237,7 +127,7 @@ export default function ImportStudentsPage() {
         setJobProgress(100);
         setStatusBanner({
           type: 'success',
-          text: `BullMQ hoàn tất: Đã nhập ${job.result?.imported ?? 0} học sinh, bỏ qua ${job.result?.skipped ?? 0} dòng trùng.`,
+          text: `BullMQ hoàn tất: Đã nhập ${job.result?.imported ?? 0} học sinh vào PostgreSQL, bỏ qua ${job.result?.skipped ?? 0} dòng trùng.`,
         });
         return;
       }
@@ -271,7 +161,9 @@ export default function ImportStudentsPage() {
       } else {
         setStatusBanner({
           type: 'success',
-          text: json.message || `Đã nhập thành công ${json.data?.imported ?? validRows.length} học sinh vào CSDL!`,
+          text:
+            json.message ||
+            `Đã nhập thành công ${json.data?.imported ?? validRows.length} học sinh vào PostgreSQL!`,
         });
       }
     } catch (err) {
@@ -303,43 +195,24 @@ export default function ImportStudentsPage() {
             Import Hàng Loạt Học Sinh từ Excel
           </h2>
           <p className="text-sm text-slate-500 mt-0.5">
-            Hỗ trợ file chuẩn Bộ GD&ĐT (.xlsx), tự động kiểm tra trùng mã HS, đối chiếu lớp học và xử lý nền qua Redis BullMQ.
+            Hỗ trợ file chuẩn Bộ GD&amp;ĐT (.xlsx), tự động kiểm tra trùng mã HS, đối chiếu lớp học trong PostgreSQL và xử lý nền qua Redis BullMQ.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedFileName('du_lieu_mau_demo.xlsx');
-              setPreview(DEMO_PREVIEW);
-              setFilterStatus('ALL');
-              setStatusBanner({
-                type: 'warning',
-                text: 'Đang hiển thị dữ liệu mô phỏng (3 dòng hợp lệ, 2 dòng lỗi) để bạn kiểm tra UI đối chiếu lỗi.',
-              });
-            }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition"
-          >
-            <Sparkles className="w-4 h-4 text-indigo-600" />
-            <span>Nạp dữ liệu mẫu kiểm thử</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleDownloadTemplate}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-sm transition"
-          >
-            <Download className="w-4 h-4" />
-            <span>Tải File Mẫu (.xlsx)</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleDownloadTemplate}
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-sm transition w-fit"
+        >
+          <Download className="w-4 h-4" />
+          <span>Tải File Mẫu (.xlsx)</span>
+        </button>
       </div>
 
       {/* Banner notification */}
       {statusBanner && (
         <div
-          className={`p-4 rounded-2xl border text-sm flex items-center gap-3 ${
+          className={`p-4 rounded-2xl border text-sm flex items-center justify-between gap-3 ${
             statusBanner.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
               : statusBanner.type === 'warning'
@@ -347,14 +220,24 @@ export default function ImportStudentsPage() {
               : 'bg-rose-50 border-rose-200 text-rose-800'
           }`}
         >
-          {statusBanner.type === 'success' ? (
-            <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600" />
-          ) : statusBanner.type === 'warning' ? (
-            <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600" />
-          ) : (
-            <XCircle className="w-5 h-5 shrink-0 text-rose-600" />
+          <div className="flex items-center gap-3">
+            {statusBanner.type === 'success' ? (
+              <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600" />
+            ) : statusBanner.type === 'warning' ? (
+              <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600" />
+            ) : (
+              <XCircle className="w-5 h-5 shrink-0 text-rose-600" />
+            )}
+            <span className="font-medium">{statusBanner.text}</span>
+          </div>
+          {statusBanner.type === 'success' && (
+            <Link
+              href="/admin/students"
+              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0"
+            >
+              Xem danh sách HS →
+            </Link>
           )}
-          <span className="font-medium">{statusBanner.text}</span>
         </div>
       )}
 
@@ -401,14 +284,13 @@ export default function ImportStudentsPage() {
           )}
         </div>
         <p className="text-xs text-slate-500 mt-1">
-          Hệ thống sẽ phân tích & tô đỏ các dòng sai định dạng trước khi lưu chính thức vào PostgreSQL.
+          Hệ thống sẽ đối chiếu trực tiếp với danh sách lớp &amp; mã học sinh hiện có trong PostgreSQL.
         </p>
       </div>
 
       {/* Preview Table */}
       {preview && (
         <div className="space-y-4">
-          {/* Summary Bar */}
           <div className="bg-white p-4 rounded-2xl border border-slate-200/80 flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -468,7 +350,6 @@ export default function ImportStudentsPage() {
             </div>
           )}
 
-          {/* Data Rows */}
           <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
@@ -476,7 +357,7 @@ export default function ImportStudentsPage() {
                   <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
                     <th className="py-3 px-4">Dòng</th>
                     <th className="py-3 px-4">Mã HS</th>
-                    <th className="py-3 px-4">Họ & Tên</th>
+                    <th className="py-3 px-4">Họ &amp; Tên</th>
                     <th className="py-3 px-4">Ngày sinh</th>
                     <th className="py-3 px-4">Lớp</th>
                     <th className="py-3 px-4">Phụ huynh</th>
@@ -499,9 +380,13 @@ export default function ImportStudentsPage() {
                         </td>
                         <td className="py-3.5 px-4 font-semibold text-slate-900">
                           {row.data.fullName || '—'}
-                          <div className="text-[11px] text-slate-400 font-normal">{row.data.gender}</div>
+                          <div className="text-[11px] text-slate-400 font-normal">
+                            {row.data.gender}
+                          </div>
                         </td>
-                        <td className="py-3.5 px-4 text-xs text-slate-700">{row.data.dateOfBirth}</td>
+                        <td className="py-3.5 px-4 text-xs text-slate-700">
+                          {row.data.dateOfBirth}
+                        </td>
                         <td className="py-3.5 px-4">
                           <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-xs font-semibold">
                             {row.data.className || 'Chưa xếp'}

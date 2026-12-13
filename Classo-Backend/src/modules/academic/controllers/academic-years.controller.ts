@@ -52,4 +52,15 @@ export class AcademicYearsController {
     const data = await this.academicYearsService.setCurrent(schoolId, id);
     return { success: true, message: 'Đã đặt làm niên khóa hiện tại', data };
   }
+
+  @Patch('semesters/:semesterId/set-current')
+  @Roles(Role.SCHOOL_ADMIN)
+  @ApiOperation({ summary: 'Đặt một học kỳ làm học kỳ hiện tại của trường' })
+  async setCurrentSemester(
+    @CurrentUser('schoolId') schoolId: string,
+    @Param('semesterId') semesterId: string,
+  ) {
+    const data = await this.academicYearsService.setCurrentSemester(schoolId, semesterId);
+    return { success: true, message: `Đã chuyển sang ${data.name}`, data };
+  }
 }

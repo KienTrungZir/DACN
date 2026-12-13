@@ -2,12 +2,16 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { Prisma, Role } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { UpdateStudentDto } from './dto/update-student.dto';
 
 @Injectable()
 export class StudentsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private auditService: AuditService,
+  ) {}
 
   async findAll(schoolId: string, classId?: string, search?: string) {
     const where: any = { schoolId };
@@ -248,7 +252,85 @@ export class StudentsService {
         });
       }
 
+      if (dto.parentPhone && dto.parentFullName) {
+        const defaultPw = await argon2.hash('Password@123');
+        let parentUser = await tx.user.findUnique({ where: { phone: dto.parentPhone } });
+        if (!parentUser) {
+          parentUser = await tx.user.create({
+            data: {
+              phone: dto.parentPhone,
+              fullName: dto.parentFullName,
+              passwordHash: defaultPw,
+            },
+          });
+        } else if (parentUser.fullName !== dto.parentFullName) {
+          parentUser = await tx.user.update({
+            where: { id: parentUser.id },
+            data: { fullName: dto.parentFullName },
+          });
+        }
+
+        await tx.userSchoolRole.upsert({
+          where: {
+            userId_schoolId_role: {
+              userId: parentUser.id,
+              schoolId,
+              role: Role.PARENT,
+            },
+          },
+          update: {},
+          create: { userId: parentUser.id, schoolId, role: Role.PARENT },
+        });
+
+        await tx.parentStudentRelation.deleteMany({ where: { studentId } });
+        await tx.parentStudentRelation.create({
+          data: {
+            parentId: parentUser.id,
+            studentId,
+            relationship: dto.parentRelationship || 'Phụ huynh',
+            isPrimaryContact: true,
+          },
+        });
+      }
+
       return updated;
     });
+  }
+
+  async delete(
+    schoolId: string,
+    studentId: string,
+    actorUserId?: string,
+    ipAddress?: string,
+  ) {
+    const existing = await this.prisma.student.findFirst({
+      where: { id: studentId, schoolId },
+    });
+    if (!existing) {
+      throw new NotFoundException('Không tìm thấy hồ sơ học sinh');
+    }
+
+    await this.prisma.student.delete({ where: { id: studentId } });
+
+    if (actorUserId) {
+      await this.auditService.log({
+        schoolId,
+        userId: actorUserId,
+        action: 'DELETE_STUDENT',
+        entityName: 'Student',
+        entityId: studentId,
+        oldValue: {
+          studentCode: existing.studentCode,
+          fullName: existing.fullName,
+        },
+        ipAddress,
+      });
+    }
+
+    return {
+      deleted: true,
+      id: studentId,
+      message: `Đã xóa hồ sơ học sinh ${existing.fullName} (${existing.studentCode})`,
+    };
   }
 }

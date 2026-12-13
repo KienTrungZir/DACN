@@ -5,6 +5,7 @@
 > 2. Mỗi khi người dùng bắt đầu phiên làm việc mới hoặc yêu cầu tiếp tục, bạn **BẮT BUỘC đọc file [PROJECT_STATUS.md](PROJECT_STATUS.md)** để nắm rõ tiến độ hiện tại, việc đã hoàn thành và việc tiếp theo cần làm.
 > 3. Tuyệt đối giữ vững nguyên tắc: Multi-tenant theo từng trường (`school_id`), Web trước Mobile sau, tuân thủ Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu trẻ em.
 > 4. **KHI TẠO HOẶC MỞ RỘNG CSDL**: Bắt buộc đọc và tuân thủ [.agents/rules/database-evolution-extensibility.md](.agents/rules/database-evolution-extensibility.md) (nguyên tắc Mỏ neo, tương thích ngược, không làm mất dữ liệu cũ).
+> 5. **ĐỒNG BỘ GIT & GHI CHÚ CHI TIẾT BẮT BUỘC**: Mỗi khi hoàn thành bất kỳ tính năng, bản vá lỗi (bugfix), hoặc hạng mục công việc nào, bạn **BẮT BUỘC**: (a) cập nhật tiến độ & mô tả chi tiết vào [PROJECT_STATUS.md](PROJECT_STATUS.md), (b) `git commit` với thông điệp Conventional Commits kèm phần mô tả chi tiết rõ ràng từng phần đã làm/sửa đổi, và (c) `git push` ngay lên GitHub (`https://github.com/KienTrungZir/DACN.git` · nhánh `main`).
 
 ## 1. TỔNG QUAN DỰ ÁN (PROJECT OVERVIEW)
 Classo là hệ thống thông tin giáo dục đa trường (Multi-tenant Education Management & Smart Communication Platform), kết nối chặt chẽ giữa Nhà trường, Giáo viên, Phụ huynh và Học sinh.

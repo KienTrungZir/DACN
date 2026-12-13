@@ -67,7 +67,7 @@ flowchart LR
     end
 
     subgraph Infra["Classo-Infra (Docker Compose)"]
-        PG[("PostgreSQL 16<br/>19 bảng Prisma ORM<br/>(Port 5433)")]
+        PG[("PostgreSQL 16<br/>22 bảng Prisma ORM<br/>(Port 5433)")]
         RD[("Redis 7<br/>Cache · Pub/Sub · Queue<br/>(Port 6379)")]
         ADM["Adminer DB UI<br/>(Port 8082)"]
     end
@@ -101,10 +101,10 @@ flowchart LR
 ```text
 Classo/
 ├── Classo-Backend/          # NestJS REST API, WebSocket Gateway, BullMQ Workers, Prisma Schema & Seed
-│   ├── prisma/              # schema.prisma (19 bảng multi-tenant), migrations/, seed.ts
-│   └── src/                 # auth, academic-years, classes, subjects, teachers, students, attendance,
-│                            # leave-requests, grades, audit, notifications, feed, timetable, chat, realtime
-├── Classo-Frontend/         # Next.js 14 App Router (4 cổng: /admin, /teacher, /parent, /student, /feed, /chat)
+│   ├── prisma/              # schema.prisma (22 bảng multi-tenant), migrations/, seed.ts
+│   └── src/                 # auth, academic (schools/years/classes/subjects/teachers), students, attendance,
+│                            # leave-requests, grades, learning (homeworks/exams), audit, notifications, feed, timetable, chat, realtime
+├── Classo-Frontend/         # Next.js 14 App Router (/login, /admin/*, /teacher/*, /parent/*, /student, /feed, /chat)
 ├── Classo-Mobile/           # Flutter App cho Phụ huynh & Học sinh (Android / iOS)
 ├── Classo-Infra/            # Docker Compose (PostgreSQL 16, Redis 7, Adminer)
 ├── docs/                    # Tài liệu PRD, Thiết kế CSDL, Kiến trúc, Bảo mật & Roadmap 16 Sprint
@@ -186,7 +186,8 @@ Sau khi chạy `npx prisma db seed`, hệ thống tự tạo sẵn dữ liệu m
 
 ### Các đường dẫn Local chính
 - **Frontend Web**: http://localhost:3100
-  - Cổng Ban Giám Hiệu: `/admin/classes`, `/admin/teachers`, `/admin/students`, `/admin/students/import`, `/admin/timetable`, `/admin/notifications`, `/admin/audit`
+  - Đăng nhập hệ thống: `/login`
+  - Cổng Ban Giám Hiệu: `/admin`, `/admin/classes`, `/admin/teachers`, `/admin/students`, `/admin/students/import`, `/admin/timetable`, `/admin/notifications`, `/admin/audit`, `/admin/settings`
   - Cổng Giáo Viên: `/teacher/attendance`, `/teacher/leave-requests`, `/teacher/grades`, `/teacher/notifications`
   - Cổng Phụ Huynh: `/parent`, `/parent/leave-requests`, `/parent/grades`, `/parent/notifications`
   - Cổng Học Sinh: `/student`
@@ -200,7 +201,7 @@ Sau khi chạy `npx prisma db seed`, hệ thống tự tạo sẵn dữ liệu m
 ## 🧪 Kiểm thử & Build
 
 ```bash
-# Chạy toàn bộ Unit Tests Backend (9 suites / 34 tests)
+# Chạy toàn bộ Unit Tests Backend (10 suites / 37 tests)
 pnpm --filter classo-backend test
 
 # Build Production toàn bộ Monorepo (Backend + Frontend)
@@ -230,7 +231,7 @@ cd Classo-Mobile && flutter test
 - [ROADMAP.md](docs/ROADMAP.md) & [PROJECT_STATUS.md](PROJECT_STATUS.md) — Lộ trình 16 Sprint & Trạng thái hiện tại
 
 ### Tiến độ hiện tại
-- [x] **Giai đoạn 0 – 1 (Sprint 1–4)**: Hạ tầng Docker, CSDL 19 bảng, Auth đa trường, Quản trị Khối/Lớp/GV/HS, Import/Export Excel BullMQ.
+- [x] **Giai đoạn 0 – 1 (Sprint 1–4)**: Hạ tầng Docker, CSDL 22 bảng Multi-tenant, Auth đa trường, Quản trị Khối/Lớp/GV/HS, Import/Export Excel BullMQ.
 - [x] **Giai đoạn 2 (Sprint 5–8)**: Điểm danh 1-chạm Realtime, Đơn xin nghỉ học, Sổ điểm điện tử Zero-Lag, Khóa sổ & Audit Trail.
 - [x] **Giai đoạn 3 (Sprint 9–11)**: Hộp thư thông báo phân cấp, Bảng tin trường học, Thời khóa biểu, Chat Realtime & đủ 4 cổng Web.
 - [ ] **Giai đoạn 4 (Sprint 12–14)**: Mobile App Flutter (Đã xong Sprint 12–13; đang triển khai Sprint 14: FCM Push Notifications & Offline Cache).

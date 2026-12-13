@@ -1,20 +1,38 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
+  AlertCircle,
   AlertTriangle,
   ArrowLeft,
   Bell,
   CheckCheck,
   GraduationCap,
+  Loader2,
 } from 'lucide-react';
 import {
-  DemoNotification,
-  loadDemoNotifications,
-  markAllDemoNotificationsRead,
-  markDemoNotificationRead,
-} from '@/lib/demo-sync';
+  apiJson,
+  fetchCurrentProfile,
+  getStoredToken,
+  ProfileData,
+  switchSeededRoleSession,
+} from '@/lib/api';
+
+interface InboxNotification {
+  id: string;
+  title: string;
+  content: string;
+  category: string;
+  priority: 'NORMAL' | 'URGENT';
+  targetScope: 'ALL_SCHOOL' | 'GRADE' | 'CLASS' | 'USER';
+  targetGrade?: number;
+  targetClassName?: string;
+  senderName: string;
+  isRead: boolean;
+  createdAt: string;
+}
 
 const FILTER_TABS = [
   { key: 'ALL', label: 'Tất cả' },
@@ -25,24 +43,71 @@ const FILTER_TABS = [
 ];
 
 export default function ParentNotificationsPage() {
-  const [items, setItems] = useState<DemoNotification[]>([]);
+  const router = useRouter();
+  const [profile, setProfile] = useState<ProfileData | null>(null);
+  const [items, setItems] = useState<InboxNotification[]>([]);
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadInbox = useCallback(async () => {
+    if (!getStoredToken()) {
+      router.replace('/login?next=/parent/notifications');
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      let me = await fetchCurrentProfile();
+      if (me.currentRole !== 'PARENT') {
+        await switchSeededRoleSession('PARENT');
+        me = await fetchCurrentProfile();
+      }
+      setProfile(me);
+
+      const res = await apiJson<{ items: InboxNotification[] }>('/notifications/inbox?limit=50');
+      setItems(res?.items ?? []);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
 
   useEffect(() => {
-    const refresh = () => setItems(loadDemoNotifications());
-    refresh();
-    window.addEventListener('classo:notifications-updated', refresh);
-    return () => window.removeEventListener('classo:notifications-updated', refresh);
-  }, []);
+    void loadInbox();
+  }, [loadInbox]);
 
-  const unreadCount = useMemo(() => items.filter((i) => !i.readByParent).length, [items]);
+  const unreadCount = useMemo(() => items.filter((i) => !i.isRead).length, [items]);
 
   const filtered = useMemo(() => {
     if (activeFilter === 'ALL') return items;
-    if (activeFilter === 'UNREAD') return items.filter((i) => !i.readByParent);
-    if (activeFilter === 'URGENT') return items.filter((i) => i.priority === 'URGENT' || i.category === 'URGENT');
+    if (activeFilter === 'UNREAD') return items.filter((i) => !i.isRead);
+    if (activeFilter === 'URGENT') {
+      return items.filter((i) => i.priority === 'URGENT' || i.category === 'URGENT');
+    }
     return items.filter((i) => i.category === activeFilter);
   }, [items, activeFilter]);
+
+  const handleMarkRead = async (id: string) => {
+    try {
+      await apiJson(`/notifications/${id}/read`, { method: 'PATCH' });
+      setItems((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleMarkAll = async () => {
+    try {
+      await apiJson('/notifications/read-all', { method: 'PATCH' });
+      setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    } catch {
+      // ignore
+    }
+  };
+
+  const firstChild = profile?.children?.[0];
 
   return (
     <div className="min-h-screen bg-slate-100 pb-12">
@@ -71,17 +136,20 @@ export default function ParentNotificationsPage() {
             <div>
               <h1 className="text-2xl font-bold flex items-center gap-2">
                 <Bell className="w-6 h-6 text-amber-400" />
-                Thông báo của con: Trần Văn C
+                Hộp thư của {profile?.fullName || 'Phụ huynh'}
               </h1>
               <p className="text-xs text-slate-400 mt-1">
-                Lớp 10A1 · THPT Chu Văn An · {unreadCount} thông báo chưa đọc
+                {firstChild
+                  ? `Con: ${firstChild.fullName} (Lớp ${firstChild.currentClass?.name || ''}) · `
+                  : ''}
+                {profile?.currentSchool?.name || ''} · {unreadCount} thông báo chưa đọc
               </p>
             </div>
 
             {unreadCount > 0 && (
               <button
                 type="button"
-                onClick={() => setItems(markAllDemoNotificationsRead('PARENT'))}
+                onClick={handleMarkAll}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition shrink-0"
               >
                 <CheckCheck className="w-4 h-4" />
@@ -94,7 +162,6 @@ export default function ParentNotificationsPage() {
 
       {/* Content */}
       <div className="max-w-3xl mx-auto px-4 sm:px-8 -mt-4 space-y-4">
-        {/* Filter Pills */}
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-2 flex items-center gap-1.5 overflow-x-auto">
           {FILTER_TABS.map((t) => (
             <button
@@ -113,26 +180,35 @@ export default function ParentNotificationsPage() {
           ))}
         </div>
 
-        {/* Notification List */}
-        <div className="space-y-3">
-          {filtered.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-10 text-center text-sm text-slate-500">
-              Không có thông báo nào trong mục này.
-            </div>
-          ) : (
-            filtered.map((item) => (
+        {loading ? (
+          <div className="bg-white py-14 rounded-2xl border border-slate-200/80 flex items-center justify-center gap-2 text-slate-500 text-sm">
+            <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+            <span>Đang tải hộp thư thông báo từ PostgreSQL...</span>
+          </div>
+        ) : error ? (
+          <div className="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center gap-3">
+            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+            <span>{error}</span>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-10 text-center text-sm text-slate-500">
+            Không có thông báo nào trong mục này.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filtered.map((item) => (
               <div
                 key={item.id}
-                onClick={() => setItems(markDemoNotificationRead(item.id, 'PARENT'))}
+                onClick={() => !item.isRead && handleMarkRead(item.id)}
                 className={`rounded-2xl border p-5 cursor-pointer transition shadow-xs ${
-                  item.readByParent
+                  item.isRead
                     ? 'bg-white border-slate-200/80 hover:border-slate-300'
                     : 'bg-blue-50/70 border-blue-200 hover:border-blue-300'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 flex-wrap">
-                    {!item.readByParent && (
+                    {!item.isRead && (
                       <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold">
                         MỚI
                       </span>
@@ -147,21 +223,36 @@ export default function ParentNotificationsPage() {
                       {item.senderName}
                     </span>
                   </div>
-                  <span className="text-[11px] text-slate-400">{item.createdAt}</span>
+                  <span className="text-[11px] text-slate-400">
+                    {new Date(item.createdAt).toLocaleString('vi-VN')}
+                  </span>
                 </div>
 
                 <h2 className="text-base font-bold text-slate-900 mt-2">{item.title}</h2>
                 <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">{item.content}</p>
                 <div className="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-500">
-                  <span>Phạm vi: {item.targetLabel}</span>
-                  <span className={item.readByParent ? 'text-emerald-600 font-semibold' : 'text-blue-600 font-semibold'}>
-                    {item.readByParent ? '✓ Đã xem' : 'Chạm để đánh dấu đã đọc'}
+                  <span>
+                    Phạm vi:{' '}
+                    {item.targetScope === 'ALL_SCHOOL'
+                      ? 'Toàn trường'
+                      : item.targetScope === 'GRADE'
+                      ? `Khối ${item.targetGrade}`
+                      : item.targetScope === 'CLASS'
+                      ? `Lớp ${item.targetClassName || ''}`
+                      : 'Gửi riêng gia đình'}
+                  </span>
+                  <span
+                    className={
+                      item.isRead ? 'text-emerald-600 font-semibold' : 'text-blue-600 font-semibold'
+                    }
+                  >
+                    {item.isRead ? '✓ Đã xem' : 'Chạm để đánh dấu đã đọc'}
                   </span>
                 </div>
               </div>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,64 +1,114 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
+  AlertCircle,
   Calendar,
   CheckCircle2,
   Clock,
+  ExternalLink,
   FileCheck2,
+  Loader2,
   Paperclip,
   Phone,
   XCircle,
 } from 'lucide-react';
-import {
-  DemoLeaveRequest,
-  LeaveStatus,
-  loadDemoLeaves,
-  saveDemoLeaves,
-  syncApprovedLeaveToAttendance,
-} from '@/lib/demo-sync';
+import { apiJson } from '@/lib/api';
+import { connectRealtimeSocket } from '@/lib/realtime';
+
+type LeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+interface LeaveInboxItem {
+  id: string;
+  studentId: string;
+  studentCode: string;
+  studentName: string;
+  className: string;
+  parent: {
+    fullName: string;
+    phone: string;
+    relationship: string;
+  } | null;
+  fromDate: string;
+  toDate: string;
+  reason: string;
+  attachments: string[];
+  status: LeaveStatus;
+  reviewNote: string | null;
+  reviewedByName: string | null;
+  createdAt: string;
+}
 
 export default function TeacherLeaveRequestsPage() {
-  const [requests, setRequests] = useState<DemoLeaveRequest[]>([]);
+  const [requests, setRequests] = useState<LeaveInboxItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState<'ALL' | LeaveStatus>('PENDING');
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectNote, setRejectNote] = useState('');
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [previewAttachment, setPreviewAttachment] = useState<string | null>(null);
+  const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  useEffect(() => {
-    setRequests(loadDemoLeaves());
+  const loadInbox = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await apiJson<{ pendingCount: number; items: LeaveInboxItem[] }>(
+        '/leave-requests/inbox',
+      );
+      setRequests(res?.items ?? []);
+    } catch (err) {
+      setBanner({ type: 'err', text: (err as Error).message });
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const handleApprove = (item: DemoLeaveRequest) => {
-    const updated = requests.map((r) =>
-      r.id === item.id
-        ? {
-            ...r,
-            status: 'APPROVED' as LeaveStatus,
-            reviewNote: 'Đã phê duyệt & tự động ghi nhận Vắng phép vào Điểm danh.',
-          }
-        : r,
-    );
-    setRequests(updated);
-    saveDemoLeaves(updated);
-    syncApprovedLeaveToAttendance(item);
-    setToastMsg(
-      `Đã duyệt đơn của ${item.studentName} (${item.className}) và tự động đồng bộ trạng thái Vắng phép sang Bảng điểm danh!`,
-    );
-  };
+  useEffect(() => {
+    void loadInbox();
+    const socket = connectRealtimeSocket();
+    socket?.on('leave:submitted', () => {
+      void loadInbox();
+    });
+    return () => {
+      socket?.disconnect();
+    };
+  }, [loadInbox]);
 
-  const handleReject = (item: DemoLeaveRequest) => {
-    if (!rejectNote.trim()) return;
-    const updated = requests.map((r) =>
-      r.id === item.id
-        ? { ...r, status: 'REJECTED' as LeaveStatus, reviewNote: rejectNote.trim() }
-        : r,
-    );
-    setRequests(updated);
-    saveDemoLeaves(updated);
-    setRejectingId(null);
-    setRejectNote('');
-    setToastMsg(`Đã từ chối đơn của ${item.studentName} và gửi phản hồi tới phụ huynh.`);
+  const handleReview = async (
+    item: LeaveInboxItem,
+    status: 'APPROVED' | 'REJECTED',
+    note?: string,
+  ) => {
+    setReviewingId(item.id);
+    setBanner(null);
+    try {
+      await apiJson(`/leave-requests/${item.id}/review`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status,
+          reviewNote:
+            note?.trim() ||
+            (status === 'APPROVED'
+              ? 'Đã phê duyệt & tự động ghi nhận Vắng phép vào Điểm danh.'
+              : 'Từ chối đơn xin nghỉ học.'),
+        }),
+      });
+      setRejectingId(null);
+      setRejectNote('');
+      setBanner({
+        type: 'ok',
+        text:
+          status === 'APPROVED'
+            ? `Đã phê duyệt đơn của ${item.studentName} (${item.className}) — tự động đồng bộ Vắng phép vào PostgreSQL & ghi Audit Log!`
+            : `Đã từ chối đơn của ${item.studentName} và phát thông báo realtime tới phụ huynh.`,
+      });
+      window.dispatchEvent(new Event('classo:leaves-updated'));
+      await loadInbox();
+    } catch (err) {
+      setBanner({ type: 'err', text: (err as Error).message });
+    } finally {
+      setReviewingId(null);
+    }
   };
 
   const pendingCount = requests.filter((r) => r.status === 'PENDING').length;
@@ -71,21 +121,30 @@ export default function TeacherLeaveRequestsPage() {
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Hộp Thư Duyệt Đơn Xin Nghỉ Học
-          </h2>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Khi GVCN duyệt đơn, hệ thống tự động đồng bộ trạng thái &ldquo;Vắng có phép&rdquo; vào sổ điểm danh ngày tương ứng.
-          </p>
-        </div>
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+          Hộp Thư Duyệt Đơn Xin Nghỉ Học
+        </h2>
+        <p className="text-sm text-slate-500 mt-0.5">
+          Truy vấn trực tiếp từ bảng <code>leave_requests</code>. Khi duyệt đơn, Backend tự động tạo bản ghi{' '}
+          <code>EXCUSED_ABSENCE</code> trong bảng <code>attendance_records</code> và ghi <code>audit_logs</code>.
+        </p>
       </div>
 
-      {toastMsg && (
-        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm flex items-center gap-3">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-          <span className="font-medium">{toastMsg}</span>
+      {banner && (
+        <div
+          className={`p-4 rounded-2xl border text-sm flex items-center gap-3 ${
+            banner.type === 'ok'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              : 'bg-rose-50 border-rose-200 text-rose-900'
+          }`}
+        >
+          {banner.type === 'ok' ? (
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+          ) : (
+            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+          )}
+          <span className="font-medium">{banner.text}</span>
         </div>
       )}
 
@@ -140,13 +199,18 @@ export default function TeacherLeaveRequestsPage() {
       </div>
 
       {/* Request Cards */}
-      <div className="space-y-4">
-        {displayed.length === 0 ? (
-          <div className="bg-white p-12 rounded-2xl border border-slate-200/80 text-center text-slate-400 text-sm">
-            Không có đơn xin nghỉ nào trong mục này.
-          </div>
-        ) : (
-          displayed.map((item) => (
+      {loading ? (
+        <div className="bg-white py-16 rounded-2xl border border-slate-200/80 flex items-center justify-center gap-2 text-slate-500 text-sm">
+          <Loader2 className="w-5 h-5 animate-spin text-emerald-600" />
+          <span>Đang tải đơn xin nghỉ từ PostgreSQL...</span>
+        </div>
+      ) : displayed.length === 0 ? (
+        <div className="bg-white p-12 rounded-2xl border border-slate-200/80 text-center text-slate-400 text-sm">
+          Không có đơn xin nghỉ nào trong mục này.
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {displayed.map((item) => (
             <div
               key={item.id}
               className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4"
@@ -165,11 +229,19 @@ export default function TeacherLeaveRequestsPage() {
                       <span className="text-xs font-mono text-slate-400">{item.studentCode}</span>
                     </div>
                     <div className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-3">
-                      <span>Phụ huynh: {item.parentName}</span>
-                      <span className="inline-flex items-center gap-1">
-                        <Phone className="w-3 h-3" /> {item.parentPhone}
+                      {item.parent && (
+                        <>
+                          <span>
+                            Phụ huynh: {item.parent.fullName} ({item.parent.relationship})
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Phone className="w-3 h-3" /> {item.parent.phone}
+                          </span>
+                        </>
+                      )}
+                      <span className="text-slate-400">
+                        Gửi lúc {new Date(item.createdAt).toLocaleString('vi-VN')}
                       </span>
-                      <span className="text-slate-400">Gửi lúc {item.createdAt}</span>
                     </div>
                   </div>
                 </div>
@@ -202,21 +274,36 @@ export default function TeacherLeaveRequestsPage() {
                 <p className="text-sm text-slate-800">{item.reason}</p>
                 {item.attachments.length > 0 && (
                   <div className="flex flex-wrap gap-2 pt-1">
-                    {item.attachments.map((file, i) => (
-                      <span
-                        key={i}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs text-blue-600 font-medium"
-                      >
-                        <Paperclip className="w-3 h-3" /> {file}
-                      </span>
-                    ))}
+                    {item.attachments.map((att, i) => {
+                      const isDataUrl = att.startsWith('data:') || att.startsWith('http');
+                      return isDataUrl ? (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => setPreviewAttachment(att)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-blue-200 hover:bg-blue-50 text-xs text-blue-600 font-semibold"
+                        >
+                          <Paperclip className="w-3 h-3" />
+                          <span>Xem minh chứng #{i + 1}</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </button>
+                      ) : (
+                        <span
+                          key={i}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs text-slate-600 font-medium"
+                        >
+                          <Paperclip className="w-3 h-3" /> {att}
+                        </span>
+                      );
+                    })}
                   </div>
                 )}
               </div>
 
               {item.reviewNote && item.status !== 'PENDING' && (
                 <div className="text-xs text-slate-600 italic">
-                  Phản hồi của GVCN: &ldquo;{item.reviewNote}&rdquo;
+                  Phản hồi {item.reviewedByName ? `(${item.reviewedByName})` : 'GVCN'}: &ldquo;
+                  {item.reviewNote}&rdquo;
                 </div>
               )}
 
@@ -229,12 +316,13 @@ export default function TeacherLeaveRequestsPage() {
                         placeholder="Nhập lý do từ chối gửi phụ huynh..."
                         value={rejectNote}
                         onChange={(e) => setRejectNote(e.target.value)}
-                        className="flex-1 px-3 py-2 border border-rose-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+                        className="flex-1 px-3 py-2 border border-rose-200 rounded-xl text-xs focus:outline-none"
                       />
                       <button
                         type="button"
-                        onClick={() => handleReject(item)}
-                        className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold"
+                        disabled={!rejectNote.trim() || reviewingId === item.id}
+                        onClick={() => handleReview(item, 'REJECTED', rejectNote)}
+                        className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 text-white rounded-xl text-xs font-semibold"
                       >
                         Xác nhận từ chối
                       </button>
@@ -250,6 +338,7 @@ export default function TeacherLeaveRequestsPage() {
                     <>
                       <button
                         type="button"
+                        disabled={reviewingId === item.id}
                         onClick={() => {
                           setRejectingId(item.id);
                           setRejectNote('');
@@ -260,10 +349,15 @@ export default function TeacherLeaveRequestsPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleApprove(item)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition"
+                        disabled={reviewingId === item.id}
+                        onClick={() => handleReview(item, 'APPROVED')}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white rounded-xl text-xs font-semibold shadow-xs transition"
                       >
-                        <FileCheck2 className="w-4 h-4" />
+                        {reviewingId === item.id ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <FileCheck2 className="w-4 h-4" />
+                        )}
                         <span>Duyệt đơn &amp; Đồng bộ Điểm danh</span>
                       </button>
                     </>
@@ -271,9 +365,39 @@ export default function TeacherLeaveRequestsPage() {
                 </div>
               )}
             </div>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      )}
+
+      {/* Preview Attachment Modal */}
+      {previewAttachment && (
+        <div
+          onClick={() => setPreviewAttachment(null)}
+          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl p-4 max-w-xl w-full space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-sm text-slate-900">Tệp minh chứng đính kèm</span>
+              <button
+                type="button"
+                onClick={() => setPreviewAttachment(null)}
+                className="text-xs font-bold text-slate-500 hover:text-slate-800"
+              >
+                Đóng
+              </button>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={previewAttachment}
+              alt="Minh chứng xin nghỉ"
+              className="max-h-[70vh] mx-auto rounded-xl border border-slate-200 object-contain"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

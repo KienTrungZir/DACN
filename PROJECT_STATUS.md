@@ -1,6 +1,6 @@
 # TRẠNG THÁI HIỆN TẠI CỦA DỰ ÁN CLASSO (PROJECT STATUS & ROADMAP)
 
-> **Cập nhật lần cuối:** 07/12/2026  
+> **Cập nhật lần cuối:** 13/12/2026  
 > **Vai trò của AI:** Lead Fullstack Developer phụ trách toàn bộ hệ thống Classo (Web, Backend, Infra, Mobile Flutter & UI Figma).  
 > **🎨 Figma Design File:** [Classo — Web & Mobile UI Design System](https://www.figma.com/design/1WaGMz9J8fCIQ5k6dsoX5S) (`fileKey: 1WaGMz9J8fCIQ5k6dsoX5S`)  
 > **🌐 Cloudflare Tunnel (`testserver`):** Web `https://classo.localexplorerai.site` (`localhost:3100`) | API `https://api-classo.localexplorerai.site` (`localhost:4100`) | Adminer `localhost:8082`  
@@ -28,7 +28,7 @@
 - [x] Cấu trúc Monorepo chuẩn Antigravity (`Classo-Backend`, `Classo-Frontend`, `Classo-Mobile`, `Classo-Infra`, `docs`, `.agents`).
 - [x] Lập Lộ trình phát triển tổng thể chi tiết 16 Sprint trong [docs/ROADMAP.md](docs/ROADMAP.md).
 - [x] Thiết lập Rule mở rộng CSDL an toàn [.agents/rules/database-evolution-extensibility.md](.agents/rules/database-evolution-extensibility.md).
-- [x] Thiết kế CSDL PostgreSQL 19 bảng Multi-tenant (`prisma/schema.prisma`).
+- [x] Thiết kế CSDL PostgreSQL 22 bảng Multi-tenant (`prisma/schema.prisma`, bao gồm `homeworks`, `homework_completions`, `exam_schedules`).
 - [x] Cấu hình Docker Compose: PostgreSQL 16 + Redis 7 + Adminer.
 - [x] Bộ quy chuẩn Antigravity (`.agents/rules/` & `.agents/skills/`).
 - [x] Tài liệu PRD, Thiết kế CSDL, Kiến trúc, Bảo mật & phân quyền trong `docs/`.
@@ -135,6 +135,7 @@
 1. Khi bắt đầu phiên làm việc: Nhìn vào dòng **`🚩 CỘT MỐC ĐANG CẮM CỜ HIỆN TẠI`** để thực thi ngay.
 2. Khi hoàn thành bất kỳ task nào: Đánh dấu `[x]` và cập nhật cờ `🚩` dịch chuyển sang task kế tiếp.
 3. Tuyệt đối không nhảy cóc qua tính năng mở rộng khi các task cốt lõi trong Sprint chưa hoàn thành (trừ khi người dùng chỉ định rõ).
+4. **Quy tắc Git bắt buộc sau mỗi đầu việc**: Mỗi khi làm xong hoặc fix xong bất kỳ hạng mục nào, **BẮT BUỘC** ghi chi tiết vào Nhật ký phiên làm việc trong file này, tạo `git commit` mô tả chi tiết từng phần thay đổi và `git push` ngay lên `https://github.com/KienTrungZir/DACN.git` (`origin/main`).
 
 ---
 
@@ -214,3 +215,24 @@
 7. **Hoàn thành Sprint 13 (UI Native Flutter mở rộng: Đơn nghỉ học, Bảng tin & Chat Realtime)**:
    - Tạo `LeaveRequestsView`, `FeedView`, `ChatView`, gắn route `go_router` và 3 Tiện ích nhanh 1-chạm trên `HomeShellView`, bổ sung unit test `portal_repository_test.dart`.
    - Dời cờ sang **Giai đoạn 4 — Sprint 14 (Push Notifications FCM, Offline Cache & Build test Android Studio / iOS)**.
+
+### 📅 Ngày 13/12/2026
+1. **Khởi tạo Git Repository & Quy tắc Đồng bộ GitHub Bắt buộc (`https://github.com/KienTrungZir/DACN.git`)**:
+   - Tạo `.gitignore`, `Classo-Backend/.env.example`, `README.md` chi tiết toàn diện cho Monorepo và push commit khởi tạo lên `origin/main`.
+   - Ghi nhận **Quy tắc bắt buộc** vào 3 file ký ức hệ thống (`GEMINI.md`, `.agents/rules/systematic-workflow.md`, `PROJECT_STATUS.md`): sau mỗi lần hoàn thành bất kỳ tính năng, bản vá hay cập nhật nào, BẮT BUỘC cập nhật `PROJECT_STATUS.md`, viết commit message chi tiết giải thích rõ các hạng mục đã làm và `git push origin main` lên GitHub.
+2. **Tổng kiểm toán UI/Database & Xóa bỏ 100% Mock/Hardcoded Data — Kết nối thực tế PostgreSQL & Socket.io**:
+   - **Mở rộng CSDL Multi-tenant (22 bảng)**: Bổ sung 3 bảng vệ tinh `Homework` (`homeworks`), `HomeworkCompletion` (`homework_completions`), `ExamSchedule` (`exam_schedules`) có khóa ngoại & index `school_id` chuẩn quy tắc Mỏ neo + SQL migration `20261213160000_add_homeworks_and_exam_schedules`.
+   - **Backend (`Classo-Backend`)**:
+     - Tạo `LearningModule` (`/learning/homeworks`, `/learning/homeworks/:id/toggle`, `/learning/exams` CRUD) kèm unit test `learning.service.spec.ts`.
+     - Tạo `SchoolsController` & `SchoolsService` (`GET /schools/current`, `PATCH /schools/current` có `AuditLog`, `GET /schools/dashboard` tổng hợp KPI thực từ PostgreSQL) và `PATCH /academic-years/semesters/:semesterId/set-current`.
+     - Vá lỗi bảo mật rò rỉ dữ liệu trong `NotificationsService`: lọc loại trừ `INTERNAL_CATEGORIES = ['FEED_POST', 'CHAT_MESSAGE']` khỏi hộp thư thông báo & lịch sử gửi; bổ sung `GET /notifications/recipients` trả số lượng và danh sách đối tượng nhận thực tế từ DB.
+     - Mở rộng `GET /auth/me` trả đầy đủ hồ sơ trường, niên khóa/học kỳ hiện tại, hồ sơ giáo viên (lớp chủ nhiệm & phân công), học sinh và danh sách con của phụ huynh.
+     - Bổ sung `PATCH /teachers/:id`, `DELETE /teachers/:id`, cập nhật liên kết phụ huynh trên `PATCH /students/:id`, `DELETE /students/:id` (ghi `AuditLog` `DELETE_STUDENT`).
+     - Nâng cấp `ChatService.listRooms()` tự động khám phá phòng chat lớp học & phòng 1-1 GV – Phụ huynh từ quan hệ thực trong PostgreSQL.
+     - Mở rộng `prisma/seed.ts` (idempotent) nạp đầy đủ trường học, niên khóa, 2 học kỳ, 5 môn học, 3 giáo viên, 4 lớp, phân công, 5 học sinh + phụ huynh, TKB, điểm số, điểm danh, đơn nghỉ phép, bài tập, lịch thi, thông báo, bảng tin và tin nhắn chat.
+   - **Frontend (`Classo-Frontend` — 23 routes)**:
+     - Vô hiệu hóa hoàn toàn `src/lib/demo-sync.ts` (0 dòng dữ liệu giả `localStorage`); viết lại `src/lib/api.ts` (quản lý JWT thật, chuyển đổi tài khoản seed qua API `/auth/login`) và `src/lib/realtime.ts` (`socket.io-client` kết nối `/realtime`).
+     - Xây dựng mới trang `/login`, trang Tổng quan BGH `/admin` (KPI thực từ PostgreSQL) và trang `/admin/settings` (sửa lỗi 404, cấu hình trường, niên khóa, học kỳ, môn học).
+     - Sửa toàn bộ nút chết & dữ liệu fix cứng trên tất cả các màn hình: Header/Sidebar động của Admin & Teacher (đổi học kỳ thật, chuông thông báo thật, badge đơn nghỉ chờ duyệt realtime, đăng xuất thật); CRUD Sửa/Xóa Lớp học, Giáo viên, Học sinh, Import Excel thật; Quản lý TKB + Lịch thi (`/admin/timetable`); Gửi thông báo với số người nhận thật (`/admin/notifications`); Khóa sổ điểm & Audit Trail (`/admin/audit`); Điểm danh 1-chạm theo UUID thật & đổi ngày (`/teacher/attendance`); Duyệt đơn nghỉ & xem ảnh minh chứng (`/teacher/leave-requests`); Sổ điểm Excel-like bắt buộc lý do khi sửa điểm đã lưu + giao Bài tập về nhà (`/teacher/grades`); Cổng Phụ huynh (`/parent/*` upload ảnh minh chứng thật, tính danh hiệu học lực động); Cổng Học sinh (`/student` đủ 5 cột điểm có `45p`, TKB, tích hoàn thành BTVN & lịch thi từ DB); Bảng tin `/feed` & Chat `/chat` realtime qua Socket.io.
+   - **Mobile (`Classo-Mobile`)**: Đồng bộ `PortalRepository` gọi trực tiếp REST API thực tế (`/grades`, `/leave-requests`, `/feed`, `/chat`) khi đăng nhập tài khoản thật.
+   - **Kiểm chứng Build & Test**: `Classo-Backend` (`nest build` PASS, **10/10 Jest suites — 37/37 unit tests PASS**), `Classo-Frontend` (`next build` PASS **25/25 static pages**, 0 lỗi TypeScript/ESLint).

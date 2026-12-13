@@ -1,100 +1,108 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
+  AlertCircle,
   BookOpen,
-  Users,
-  ShieldCheck,
+  Calendar,
+  CheckCircle2,
+  Download,
+  Edit2,
+  FileSpreadsheet,
+  Loader2,
+  MapPin,
+  Phone,
   Plus,
   Search,
-  Phone,
-  Calendar,
-  MapPin,
-  FileSpreadsheet,
-  Download,
+  ShieldCheck,
+  Trash2,
+  Users,
 } from 'lucide-react';
-import { apiFetchWithAuth } from '@/lib/api';
+import { apiFetchWithAuth, apiJson } from '@/lib/api';
 
-interface StudentItem {
+interface StudentRecord {
   id: string;
   studentCode: string;
   fullName: string;
   dateOfBirth: string;
   gender: string;
-  className: string;
-  address: string;
-  parentName: string;
-  parentPhone: string;
-  parentRelationship: string;
+  address: string | null;
   status: string;
+  currentClass: { id: string; name: string; gradeLevel: number } | null;
+  rollNumber: number | null;
+  parents: Array<{
+    id: string;
+    fullName: string;
+    phone: string;
+    relationship: string;
+    isPrimaryContact: boolean;
+  }>;
 }
 
-const initialStudents: StudentItem[] = [
-  {
-    id: 's1',
-    studentCode: 'HS2026-001',
-    fullName: 'Trần Văn C',
-    dateOfBirth: '15/05/2011',
-    gender: 'Nam',
-    className: '10A1',
-    address: 'Quận Ba Đình, Hà Nội',
-    parentName: 'Trần Văn B',
-    parentPhone: '0900000004',
-    parentRelationship: 'Bố',
-    status: 'Đang học',
-  },
-  {
-    id: 's2',
-    studentCode: 'HS2026-002',
-    fullName: 'Nguyễn Minh Anh',
-    dateOfBirth: '20/08/2011',
-    gender: 'Nữ',
-    className: '10A1',
-    address: 'Quận Tây Hồ, Hà Nội',
-    parentName: 'Nguyễn Văn Hùng',
-    parentPhone: '0912345678',
-    parentRelationship: 'Bố',
-    status: 'Đang học',
-  },
-  {
-    id: 's3',
-    studentCode: 'HS2026-003',
-    fullName: 'Lê Hoàng Bảo',
-    dateOfBirth: '03/11/2011',
-    gender: 'Nam',
-    className: '10A2',
-    address: 'Quận Cầu Giấy, Hà Nội',
-    parentName: 'Phạm Thị Lan',
-    parentPhone: '0987654321',
-    parentRelationship: 'Mẹ',
-    status: 'Đang học',
-  },
-];
+interface ClassOption {
+  id: string;
+  name: string;
+  gradeLevel: number;
+}
 
 export default function StudentsPage() {
-  const [students, setStudents] = useState<StudentItem[]>(initialStudents);
-  const [selectedClass, setSelectedClass] = useState<string>('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [students, setStudents] = useState<StudentRecord[]>([]);
+  const [classes, setClasses] = useState<ClassOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  // Add Student Form
+  const [selectedClassId, setSelectedClassId] = useState<string>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Create / Edit Modal
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingStudent, setEditingStudent] = useState<StudentRecord | null>(null);
   const [studentCode, setStudentCode] = useState('');
   const [fullName, setFullName] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('2011-01-01');
   const [gender, setGender] = useState('Nam');
-  const [className, setClassName] = useState('10A1');
+  const [classId, setClassId] = useState('');
   const [address, setAddress] = useState('');
   const [parentName, setParentName] = useState('');
   const [parentPhone, setParentPhone] = useState('');
   const [parentRelationship, setParentRelationship] = useState('Bố');
-  const [isExporting, setIsExporting] = useState(false);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [stuList, clsList] = await Promise.all([
+        apiJson<StudentRecord[]>('/students'),
+        apiJson<ClassOption[]>('/classes'),
+      ]);
+      setStudents(stuList);
+      setClasses(clsList);
+      if (clsList.length > 0 && !classId) {
+        setClassId(clsList[0].id);
+      }
+    } catch (err) {
+      setBanner({ type: 'err', text: (err as Error).message });
+    } finally {
+      setLoading(false);
+    }
+  }, [classId]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
 
   const handleExportExcel = async () => {
     setIsExporting(true);
+    setBanner(null);
     try {
-      const res = await apiFetchWithAuth('/students/export');
-      if (!res.ok) throw new Error('API chưa sẵn sàng');
+      const query = selectedClassId !== 'ALL' ? `?classId=${selectedClassId}` : '';
+      const res = await apiFetchWithAuth(`/students/export${query}`);
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        throw new Error(errJson?.message || 'Không thể xuất file Excel từ Backend');
+      }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -102,71 +110,119 @@ export default function StudentsPage() {
       a.download = `danh_sach_hoc_sinh_${new Date().toISOString().slice(0, 10)}.xlsx`;
       a.click();
       URL.revokeObjectURL(url);
-    } catch {
-      const bom = '\uFEFF';
-      const header = 'STT,Mã HS,Họ và tên,Ngày sinh,Giới tính,Lớp,Địa chỉ,Phụ huynh,SĐT,Trạng thái\n';
-      const rows = filteredStudents
-        .map((s, idx) =>
-          [
-            idx + 1,
-            s.studentCode,
-            `"${s.fullName}"`,
-            s.dateOfBirth,
-            s.gender,
-            s.className,
-            `"${s.address}"`,
-            `"${s.parentName} (${s.parentRelationship})"`,
-            s.parentPhone,
-            s.status,
-          ].join(','),
-        )
-        .join('\n');
-      const blob = new Blob([bom + header + rows], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `danh_sach_hoc_sinh_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      setBanner({ type: 'ok', text: 'Đã xuất danh sách học sinh (.xlsx) & ghi nhận vào Audit Log!' });
+    } catch (err) {
+      setBanner({ type: 'err', text: (err as Error).message });
     } finally {
       setIsExporting(false);
     }
   };
 
-  const filteredStudents = students.filter((s) => {
-    const matchClass = selectedClass === 'ALL' || s.className === selectedClass;
-    const matchSearch =
-      s.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.studentCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.parentName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.parentPhone.includes(searchQuery);
-    return matchClass && matchSearch;
-  });
-
-  const handleAddStudent = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!studentCode.trim() || !fullName.trim()) return;
-    const item: StudentItem = {
-      id: Date.now().toString(),
-      studentCode: studentCode.trim().toUpperCase(),
-      fullName: fullName.trim(),
-      dateOfBirth: dateOfBirth.split('-').reverse().join('/'),
-      gender,
-      className,
-      address: address.trim() || 'Hà Nội',
-      parentName: parentName.trim() || 'Chưa cập nhật',
-      parentPhone: parentPhone.trim() || '—',
-      parentRelationship,
-      status: 'Đang học',
-    };
-    setStudents([item, ...students]);
-    setIsModalOpen(false);
+  const openAddModal = () => {
+    setEditingStudent(null);
     setStudentCode('');
     setFullName('');
+    setDateOfBirth('2011-05-15');
+    setGender('Nam');
+    setClassId(classes[0]?.id || '');
     setAddress('');
     setParentName('');
     setParentPhone('');
+    setParentRelationship('Bố');
+    setIsModalOpen(true);
   };
+
+  const openEditModal = (s: StudentRecord) => {
+    const primaryParent = s.parents[0];
+    setEditingStudent(s);
+    setStudentCode(s.studentCode);
+    setFullName(s.fullName);
+    setDateOfBirth(s.dateOfBirth ? s.dateOfBirth.slice(0, 10) : '2011-05-15');
+    setGender(s.gender || 'Nam');
+    setClassId(s.currentClass?.id || '');
+    setAddress(s.address || '');
+    setParentName(primaryParent?.fullName || '');
+    setParentPhone(primaryParent?.phone || '');
+    setParentRelationship(primaryParent?.relationship || 'Bố');
+    setIsModalOpen(true);
+  };
+
+  const handleSaveStudent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fullName.trim() || (!editingStudent && !studentCode.trim())) return;
+    setSubmitting(true);
+    setBanner(null);
+
+    try {
+      if (editingStudent) {
+        await apiJson(`/students/${editingStudent.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            fullName: fullName.trim(),
+            dateOfBirth,
+            gender,
+            address: address.trim() || undefined,
+            classId: classId || undefined,
+            parentFullName: parentName.trim() || undefined,
+            parentPhone: parentPhone.trim() || undefined,
+            parentRelationship: parentRelationship || undefined,
+          }),
+        });
+        setBanner({ type: 'ok', text: `Đã cập nhật hồ sơ học sinh ${fullName.trim()}!` });
+      } else {
+        await apiJson('/students', {
+          method: 'POST',
+          body: JSON.stringify({
+            studentCode: studentCode.trim().toUpperCase(),
+            fullName: fullName.trim(),
+            dateOfBirth,
+            gender,
+            address: address.trim() || undefined,
+            classId: classId || undefined,
+            parentFullName: parentName.trim() || undefined,
+            parentPhone: parentPhone.trim() || undefined,
+            parentRelationship: parentRelationship || undefined,
+          }),
+        });
+        setBanner({ type: 'ok', text: `Đã lưu hồ sơ học sinh ${fullName.trim()} vào PostgreSQL!` });
+      }
+      setIsModalOpen(false);
+      await loadData();
+    } catch (err) {
+      setBanner({ type: 'err', text: (err as Error).message });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteStudent = async (s: StudentRecord) => {
+    if (!window.confirm(`Xác nhận xóa hồ sơ học sinh ${s.fullName} (${s.studentCode})?`)) return;
+    setBanner(null);
+    try {
+      const res = await apiJson<{ message?: string }>(`/students/${s.id}`, {
+        method: 'DELETE',
+      });
+      setBanner({ type: 'ok', text: res?.message || 'Đã xóa hồ sơ học sinh!' });
+      await loadData();
+    } catch (err) {
+      setBanner({ type: 'err', text: (err as Error).message });
+    }
+  };
+
+  const filteredStudents = students.filter((s) => {
+    const matchClass = selectedClassId === 'ALL' || s.currentClass?.id === selectedClassId;
+    const q = searchQuery.toLowerCase();
+    const primaryParent = s.parents[0];
+    const matchSearch =
+      !q ||
+      s.fullName.toLowerCase().includes(q) ||
+      s.studentCode.toLowerCase().includes(q) ||
+      (primaryParent?.fullName.toLowerCase().includes(q) ?? false) ||
+      (primaryParent?.phone.includes(q) ?? false);
+    return matchClass && matchSearch;
+  });
+
+  const linkedParentCount = students.filter((s) => s.parents.length > 0).length;
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
@@ -174,10 +230,10 @@ export default function StudentsPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Hồ Sơ Học Sinh & Phụ Huynh
+            Hồ Sơ Học Sinh &amp; Phụ Huynh
           </h2>
           <p className="text-sm text-slate-500 mt-0.5">
-            Quản lý lý lịch học sinh theo lớp và thông tin liên hệ phụ huynh (Bảo vệ theo Nghị định 13/2023/NĐ-CP).
+            Quản lý lý lịch học sinh từ PostgreSQL và thông tin phụ huynh liên kết (Nghị định 13/2023/NĐ-CP).
           </p>
         </div>
 
@@ -201,7 +257,8 @@ export default function StudentsPage() {
           </Link>
 
           <button
-            onClick={() => setIsModalOpen(true)}
+            type="button"
+            onClick={openAddModal}
             className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm transition active:scale-95"
           >
             <Plus className="w-4 h-4" />
@@ -210,6 +267,23 @@ export default function StudentsPage() {
         </div>
       </div>
 
+      {banner && (
+        <div
+          className={`p-4 rounded-2xl border text-sm flex items-center gap-3 ${
+            banner.type === 'ok'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              : 'bg-rose-50 border-rose-200 text-rose-900'
+          }`}
+        >
+          {banner.type === 'ok' ? (
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+          ) : (
+            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+          )}
+          <span className="font-medium">{banner.text}</span>
+        </div>
+      )}
+
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-slate-200/80 flex items-center gap-4">
@@ -217,8 +291,12 @@ export default function StudentsPage() {
             <BookOpen className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tổng học sinh</div>
-            <div className="text-2xl font-bold text-slate-900 mt-0.5">{students.length} học sinh</div>
+            <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Tổng học sinh
+            </div>
+            <div className="text-2xl font-bold text-slate-900 mt-0.5">
+              {students.length} học sinh
+            </div>
           </div>
         </div>
 
@@ -227,9 +305,11 @@ export default function StudentsPage() {
             <Users className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Liên kết Phụ huynh</div>
+            <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Liên kết Phụ huynh
+            </div>
             <div className="text-2xl font-bold text-emerald-600 mt-0.5">
-              {students.filter((s) => s.parentPhone !== '—').length}/{students.length} hồ sơ
+              {linkedParentCount}/{students.length} hồ sơ
             </div>
           </div>
         </div>
@@ -239,7 +319,9 @@ export default function StudentsPage() {
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Bảo mật trẻ em</div>
+            <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Bảo mật trẻ em
+            </div>
             <div className="text-sm font-bold text-indigo-700 mt-1">Nghị định 13/2023/NĐ-CP</div>
           </div>
         </div>
@@ -248,19 +330,29 @@ export default function StudentsPage() {
       {/* Filter & Search */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200/80 flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-1.5 w-full md:w-auto overflow-x-auto">
-          {['ALL', '10A1', '10A2', '10A3', '11A1'].map((cls) => (
+          <button
+            type="button"
+            onClick={() => setSelectedClassId('ALL')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
+              selectedClassId === 'ALL'
+                ? 'bg-slate-900 text-white'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            Tất cả lớp ({students.length})
+          </button>
+          {classes.map((cls) => (
             <button
-              key={cls}
-              onClick={() => setSelectedClass(cls)}
+              key={cls.id}
+              type="button"
+              onClick={() => setSelectedClassId(cls.id)}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
-                selectedClass === cls
-                  ? cls === 'ALL'
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-blue-600 text-white'
+                selectedClassId === cls.id
+                  ? 'bg-blue-600 text-white'
                   : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
-              {cls === 'ALL' ? `Tất cả lớp (${students.length})` : `Lớp ${cls}`}
+              Lớp {cls.name}
             </button>
           ))}
         </div>
@@ -272,130 +364,185 @@ export default function StudentsPage() {
             placeholder="Tìm mã HS, họ tên, SĐT phụ huynh..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-blue-500"
           />
         </div>
       </div>
 
       {/* Students Table */}
       <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                <th className="py-3.5 px-6">Học Sinh</th>
-                <th className="py-3.5 px-6">Mã HS</th>
-                <th className="py-3.5 px-6">Lớp</th>
-                <th className="py-3.5 px-6">Ngày Sinh & Địa Chỉ</th>
-                <th className="py-3.5 px-6">Phụ Huynh Liên Kết</th>
-                <th className="py-3.5 px-6">Trạng Thái</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredStudents.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400 text-sm">
-                    Không có học sinh nào khớp với bộ lọc hiện tại.
-                  </td>
+        {loading ? (
+          <div className="py-16 flex items-center justify-center gap-2 text-slate-500 text-sm">
+            <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+            <span>Đang tải hồ sơ học sinh từ PostgreSQL...</span>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <th className="py-3.5 px-6">Học Sinh</th>
+                  <th className="py-3.5 px-6">Mã HS</th>
+                  <th className="py-3.5 px-6">Lớp</th>
+                  <th className="py-3.5 px-6">Ngày Sinh &amp; Địa Chỉ</th>
+                  <th className="py-3.5 px-6">Phụ Huynh Liên Kết</th>
+                  <th className="py-3.5 px-6">Trạng Thái</th>
+                  <th className="py-3.5 px-6 text-right">Thao Tác</th>
                 </tr>
-              ) : (
-                filteredStudents.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-50/60 transition">
-                    <td className="py-4 px-6">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-indigo-50 text-indigo-700 font-bold flex items-center justify-center text-xs border border-indigo-100">
-                          {s.fullName.charAt(0)}
-                        </div>
-                        <div>
-                          <div className="font-semibold text-slate-900">{s.fullName}</div>
-                          <div className="text-[11px] text-slate-400">{s.gender}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-4 px-6">
-                      <span className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-mono font-semibold">
-                        {s.studentCode}
-                      </span>
-                    </td>
-                    <td className="py-4 px-6">
-                      <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold text-xs">
-                        {s.className}
-                      </span>
-                    </td>
-                    <td className="py-4 px-6">
-                      <div className="text-xs text-slate-700 flex items-center gap-1.5">
-                        <Calendar className="w-3 h-3 text-slate-400" />
-                        {s.dateOfBirth}
-                      </div>
-                      <div className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
-                        <MapPin className="w-3 h-3 text-slate-400" />
-                        {s.address}
-                      </div>
-                    </td>
-                    <td className="py-4 px-6">
-                      <div className="text-xs font-semibold text-slate-800">
-                        {s.parentName}{' '}
-                        <span className="text-[11px] font-normal text-slate-500">({s.parentRelationship})</span>
-                      </div>
-                      <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-                        <Phone className="w-3 h-3 text-slate-400" />
-                        {s.parentPhone}
-                      </div>
-                    </td>
-                    <td className="py-4 px-6">
-                      <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">
-                        {s.status}
-                      </span>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredStudents.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-12 text-center text-slate-400 text-sm">
+                      Không có học sinh nào khớp với bộ lọc hiện tại.
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                ) : (
+                  filteredStudents.map((s) => {
+                    const parent = s.parents[0];
+                    return (
+                      <tr key={s.id} className="hover:bg-slate-50/60 transition">
+                        <td className="py-4 px-6">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-full bg-indigo-50 text-indigo-700 font-bold flex items-center justify-center text-xs border border-indigo-100">
+                              {s.fullName.charAt(0)}
+                            </div>
+                            <div>
+                              <div className="font-semibold text-slate-900">{s.fullName}</div>
+                              <div className="text-[11px] text-slate-400">{s.gender}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-4 px-6">
+                          <span className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-mono font-semibold">
+                            {s.studentCode}
+                          </span>
+                        </td>
+                        <td className="py-4 px-6">
+                          <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold text-xs">
+                            {s.currentClass?.name || 'Chưa xếp lớp'}
+                          </span>
+                        </td>
+                        <td className="py-4 px-6">
+                          <div className="text-xs text-slate-700 flex items-center gap-1.5">
+                            <Calendar className="w-3 h-3 text-slate-400" />
+                            {new Date(s.dateOfBirth).toLocaleDateString('vi-VN')}
+                          </div>
+                          {s.address && (
+                            <div className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+                              <MapPin className="w-3 h-3 text-slate-400" />
+                              {s.address}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-4 px-6">
+                          {parent ? (
+                            <>
+                              <div className="text-xs font-semibold text-slate-800">
+                                {parent.fullName}{' '}
+                                <span className="text-[11px] font-normal text-slate-500">
+                                  ({parent.relationship})
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                                <Phone className="w-3 h-3 text-slate-400" />
+                                {parent.phone}
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-xs text-slate-400">Chưa liên kết PH</span>
+                          )}
+                        </td>
+                        <td className="py-4 px-6">
+                          <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">
+                            {s.status === 'STUDYING' ? 'Đang học' : s.status}
+                          </span>
+                        </td>
+                        <td className="py-4 px-6 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(s)}
+                              title="Chỉnh sửa hồ sơ"
+                              className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteStudent(s)}
+                              title="Xóa hồ sơ"
+                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
-      {/* Modal Add Student */}
+      {/* Modal Add / Edit Student */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
           <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="font-bold text-slate-900 text-base">Thêm Hồ Sơ Học Sinh & Phụ Huynh</h3>
+              <h3 className="font-bold text-slate-900 text-base">
+                {editingStudent
+                  ? `Chỉnh Sửa Hồ Sơ — ${editingStudent.studentCode}`
+                  : 'Thêm Hồ Sơ Học Sinh & Phụ Huynh'}
+              </h3>
               <button
+                type="button"
                 onClick={() => setIsModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 text-lg leading-none"
               >
                 &times;
               </button>
             </div>
-            <form onSubmit={handleAddStudent} className="p-6 space-y-4">
+            <form onSubmit={handleSaveStudent} className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Mã Học Sinh *</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Mã Học Sinh *
+                  </label>
                   <input
                     required
-                    placeholder="HS2026-004"
+                    disabled={Boolean(editingStudent)}
+                    placeholder="HS2026-006"
                     value={studentCode}
                     onChange={(e) => setStudentCode(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm disabled:bg-slate-100"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Xếp vào Lớp</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Xếp vào Lớp
+                  </label>
                   <select
-                    value={className}
-                    onChange={(e) => setClassName(e.target.value)}
+                    value={classId}
+                    onChange={(e) => setClassId(e.target.value)}
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white"
                   >
-                    <option value="10A1">10A1</option>
-                    <option value="10A2">10A2</option>
-                    <option value="10A3">10A3</option>
-                    <option value="11A1">11A1</option>
+                    <option value="">-- Chưa xếp lớp --</option>
+                    {classes.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        Lớp {c.name} (Khối {c.gradeLevel})
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Họ và tên Học sinh *</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Họ và tên Học sinh *
+                </label>
                 <input
                   required
                   placeholder="Phạm Gia Huy"
@@ -406,7 +553,9 @@ export default function StudentsPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Ngày sinh</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Ngày sinh
+                  </label>
                   <input
                     type="date"
                     value={dateOfBirth}
@@ -415,7 +564,9 @@ export default function StudentsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Giới tính</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Giới tính
+                  </label>
                   <select
                     value={gender}
                     onChange={(e) => setGender(e.target.value)}
@@ -436,7 +587,9 @@ export default function StudentsPage() {
                 />
               </div>
               <div className="border-t border-slate-100 pt-3">
-                <div className="text-xs font-bold text-blue-700 mb-2">Thông tin Phụ huynh liên kết</div>
+                <div className="text-xs font-bold text-blue-700 mb-2">
+                  Thông tin Phụ huynh liên kết (Tự tạo tài khoản PH nếu chưa có)
+                </div>
                 <div className="grid grid-cols-3 gap-2">
                   <input
                     placeholder="Họ tên phụ huynh"
@@ -471,9 +624,11 @@ export default function StudentsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold"
+                  disabled={submitting}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
                 >
-                  Lưu Hồ Sơ
+                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{editingStudent ? 'Lưu Thay Đổi' : 'Lưu Hồ Sơ'}</span>
                 </button>
               </div>
             </form>

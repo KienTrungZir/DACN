@@ -67,6 +67,9 @@ model School {
   gradeEntries  GradeEntry[]
   notifications Notification[]
   auditLogs     AuditLog[]
+  homeworks           Homework[]
+  homeworkCompletions HomeworkCompletion[]
+  examSchedules       ExamSchedule[]
 
   @@map("schools")
 }
@@ -92,6 +95,7 @@ model User {
   reviewedLeaves  LeaveRequest[]          @relation("LeaveReviewer")
   enteredGrades   GradeEntry[]            @relation("GradeEnterer")
   sentNotifications Notification[]        @relation("NotificationSender")
+  createdHomeworks Homework[]             @relation("HomeworkCreator")
   auditLogs       AuditLog[]
 
   @@map("users")
@@ -135,8 +139,9 @@ model Semester {
   endDate        DateTime @map("end_date")
   isCurrent      Boolean  @default(false) @map("is_current")
 
-  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  academicYear AcademicYear   @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
   gradeEntries GradeEntry[]
+  examSchedules ExamSchedule[]
 
   @@map("semesters")
 }
@@ -179,6 +184,7 @@ model Student {
   attendances   AttendanceRecord[]
   leaveRequests LeaveRequest[]
   gradeEntries  GradeEntry[]
+  homeworkCompletions HomeworkCompletion[]
 
   @@unique([schoolId, studentCode])
   @@map("students")
@@ -214,6 +220,8 @@ model Class {
   students        ClassStudent[]
   assignments     TeacherAssignment[]
   attendances     AttendanceRecord[]
+  homeworks       Homework[]
+  examSchedules   ExamSchedule[]
 
   @@map("classes")
 }
@@ -241,6 +249,8 @@ model Subject {
   school       School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   assignments  TeacherAssignment[]
   gradeEntries GradeEntry[]
+  homeworks    Homework[]
+  examSchedules ExamSchedule[]
 
   @@unique([schoolId, code, gradeLevel])
   @@map("subjects")
@@ -357,4 +367,68 @@ model AuditLog {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("audit_logs")
+}
+
+// 9. Bài tập về nhà & Lịch thi (Bảng vệ tinh Multi-tenant)
+model Homework {
+  id          String    @id @default(uuid())
+  schoolId    String    @map("school_id")
+  classId     String    @map("class_id")
+  subjectId   String?   @map("subject_id")
+  title       String
+  description String?
+  dueDate     DateTime? @map("due_date")
+  createdBy   String    @map("created_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  school      School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  class       Class                @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subject     Subject?             @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  creator     User                 @relation("HomeworkCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  completions HomeworkCompletion[]
+
+  @@index([schoolId])
+  @@index([classId])
+  @@map("homeworks")
+}
+
+model HomeworkCompletion {
+  id          String   @id @default(uuid())
+  schoolId    String   @map("school_id")
+  homeworkId  String   @map("homework_id")
+  studentId   String   @map("student_id")
+  completedAt DateTime @default(now()) @map("completed_at")
+
+  school   School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  homework Homework @relation(fields: [homeworkId], references: [id], onDelete: Cascade)
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([homeworkId, studentId])
+  @@index([schoolId])
+  @@map("homework_completions")
+}
+
+model ExamSchedule {
+  id         String   @id @default(uuid())
+  schoolId   String   @map("school_id")
+  classId    String?  @map("class_id")
+  gradeLevel Int?     @map("grade_level")
+  subjectId  String?  @map("subject_id")
+  semesterId String?  @map("semester_id")
+  title      String
+  examDate   DateTime @map("exam_date")
+  timeSlot   String   @map("time_slot")
+  room       String
+  notes      String?
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  school   School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  class    Class?    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subject  Subject?  @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  semester Semester? @relation(fields: [semesterId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId])
+  @@map("exam_schedules")
 }

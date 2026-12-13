@@ -104,4 +104,31 @@ export class AcademicYearsService {
       data: { isCurrent: true },
     });
   }
+
+  async setCurrentSemester(schoolId: string, semesterId: string) {
+    const semester = await this.prisma.semester.findFirst({
+      where: { id: semesterId, academicYear: { schoolId } },
+      include: { academicYear: true },
+    });
+    if (!semester) {
+      throw new NotFoundException('Không tìm thấy học kỳ thuộc trường này');
+    }
+
+    await this.prisma.academicYear.updateMany({
+      where: { schoolId },
+      data: { isCurrent: false },
+    });
+    await this.prisma.academicYear.update({
+      where: { id: semester.academicYearId },
+      data: { isCurrent: true },
+    });
+    await this.prisma.semester.updateMany({
+      where: { academicYear: { schoolId } },
+      data: { isCurrent: false },
+    });
+    return this.prisma.semester.update({
+      where: { id: semesterId },
+      data: { isCurrent: true },
+    });
+  }
 }

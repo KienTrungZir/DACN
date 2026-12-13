@@ -1,42 +1,62 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertCircle,
   AlertTriangle,
   Bell,
   CheckCircle2,
   Eye,
   Filter,
+  Loader2,
   Megaphone,
   Send,
   Users,
 } from 'lucide-react';
-import {
-  appendDemoAuditLog,
-  DemoNotification,
-  DemoNotificationCategory,
-  DemoNotificationPriority,
-  DemoNotificationScope,
-  loadDemoNotifications,
-  pushDemoNotification,
-} from '@/lib/demo-sync';
+import { apiJson } from '@/lib/api';
 
-const SCOPE_OPTIONS: Array<{
-  value: DemoNotificationScope;
-  label: string;
-  desc: string;
-  estRecipients: number;
-}> = [
-  { value: 'ALL_SCHOOL', label: 'Toàn trường', desc: 'Tất cả GV, PH & HS', estRecipients: 1240 },
-  { value: 'GRADE', label: 'Theo Khối', desc: 'Chọn Khối 10 / 11 / 12', estRecipients: 420 },
-  { value: 'CLASS', label: 'Theo Lớp', desc: 'Phụ huynh & HS 1 lớp', estRecipients: 42 },
-  { value: 'USER', label: 'Cá nhân', desc: 'Gửi riêng 1 tài khoản', estRecipients: 1 },
-];
+type TargetScope = 'ALL_SCHOOL' | 'GRADE' | 'CLASS' | 'USER';
+type Category = 'GENERAL' | 'ACADEMIC' | 'EVENT' | 'ATTENDANCE' | 'URGENT';
+type Priority = 'NORMAL' | 'URGENT';
 
-const CATEGORY_META: Record<
-  DemoNotificationCategory,
-  { label: string; badgeClass: string }
-> = {
+interface SentNotificationItem {
+  id: string;
+  title: string;
+  content: string;
+  category: Category;
+  priority: Priority;
+  targetScope: TargetScope;
+  targetGrade?: number;
+  targetClassId?: string;
+  targetClassName?: string;
+  targetUserId?: string;
+  targetUserName?: string;
+  senderName: string;
+  readCount: number;
+  createdAt: string;
+}
+
+interface RecipientsSummary {
+  totalSchoolRecipients: number;
+  gradeCounts: Record<number, number>;
+  classes: Array<{
+    id: string;
+    name: string;
+    gradeLevel: number;
+    homeroomTeacherName: string | null;
+    studentCount: number;
+    recipientCount: number;
+  }>;
+  users: Array<{
+    id: string;
+    fullName: string;
+    phone: string;
+    role: string;
+    label: string;
+  }>;
+}
+
+const CATEGORY_META: Record<Category, { label: string; badgeClass: string }> = {
   GENERAL: { label: 'Thông báo chung', badgeClass: 'bg-slate-100 text-slate-700' },
   ACADEMIC: { label: 'Học tập & Thi cử', badgeClass: 'bg-blue-50 text-blue-700' },
   EVENT: { label: 'Sự kiện & Họp PH', badgeClass: 'bg-indigo-50 text-indigo-700' },
@@ -45,72 +65,97 @@ const CATEGORY_META: Record<
 };
 
 export default function AdminNotificationsPage() {
-  const [items, setItems] = useState<DemoNotification[]>([]);
-  const [scope, setScope] = useState<DemoNotificationScope>('ALL_SCHOOL');
+  const [items, setItems] = useState<SentNotificationItem[]>([]);
+  const [recipients, setRecipients] = useState<RecipientsSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+
+  const [scope, setScope] = useState<TargetScope>('ALL_SCHOOL');
   const [grade, setGrade] = useState<number>(10);
-  const [className, setClassName] = useState<string>('10A1');
-  const [recipientUser, setRecipientUser] = useState<string>('PH Trần Văn B (con Trần Văn C - 10A1)');
-  const [category, setCategory] = useState<DemoNotificationCategory>('GENERAL');
-  const [priority, setPriority] = useState<DemoNotificationPriority>('NORMAL');
+  const [classId, setClassId] = useState<string>('');
+  const [userId, setUserId] = useState<string>('');
+  const [category, setCategory] = useState<Category>('GENERAL');
+  const [priority, setPriority] = useState<Priority>('NORMAL');
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [filterScope, setFilterScope] = useState<string>('ALL');
-  const [toast, setToast] = useState<string | null>(null);
+  const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [sentRes, recRes] = await Promise.all([
+        apiJson<{ items: SentNotificationItem[] }>('/notifications/sent?limit=50'),
+        apiJson<RecipientsSummary>('/notifications/recipients'),
+      ]);
+      setItems(sentRes?.items ?? []);
+      setRecipients(recRes);
+      if (recRes?.classes?.length && !classId) setClassId(recRes.classes[0].id);
+      if (recRes?.users?.length && !userId) setUserId(recRes.users[0].id);
+    } catch (err) {
+      setBanner({ type: 'err', text: (err as Error).message });
+    } finally {
+      setLoading(false);
+    }
+  }, [classId, userId]);
 
   useEffect(() => {
-    const refresh = () => setItems(loadDemoNotifications());
-    refresh();
-    window.addEventListener('classo:notifications-updated', refresh);
-    return () => window.removeEventListener('classo:notifications-updated', refresh);
-  }, []);
-
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3500);
-  };
+    void loadData();
+  }, [loadData]);
 
   const targetSummary = useMemo(() => {
-    if (scope === 'ALL_SCHOOL') return { label: 'Toàn trường (1.240 người nhận)', total: 1240 };
-    if (scope === 'GRADE') return { label: `Khối ${grade} (420 người nhận)`, total: 420 };
-    if (scope === 'CLASS') return { label: `Lớp ${className} (42 HS & PH)`, total: 42 };
-    return { label: `Cá nhân: ${recipientUser}`, total: 1 };
-  }, [scope, grade, className, recipientUser]);
+    if (!recipients) return 'Đang tải...';
+    if (scope === 'ALL_SCHOOL') {
+      return `Toàn trường (${recipients.totalSchoolRecipients} tài khoản trong DB)`;
+    }
+    if (scope === 'GRADE') {
+      const count = recipients.gradeCounts[grade] ?? 0;
+      return `Khối ${grade} (${count} người nhận)`;
+    }
+    if (scope === 'CLASS') {
+      const cls = recipients.classes.find((c) => c.id === classId);
+      return cls ? `Lớp ${cls.name} (${cls.recipientCount} PH & HS)` : 'Chưa chọn lớp';
+    }
+    const u = recipients.users.find((x) => x.id === userId);
+    return u ? `Cá nhân: ${u.label}` : 'Chưa chọn người nhận';
+  }, [recipients, scope, grade, classId, userId]);
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !content.trim()) {
-      showToast('Vui lòng nhập đầy đủ tiêu đề và nội dung thông báo.');
+      setBanner({ type: 'err', text: 'Vui lòng nhập đầy đủ tiêu đề và nội dung thông báo.' });
       return;
     }
 
-    const created = pushDemoNotification({
-      title: title.trim(),
-      content: content.trim(),
-      category: priority === 'URGENT' ? 'URGENT' : category,
-      priority,
-      targetScope: scope,
-      targetLabel: targetSummary.label,
-      senderName: 'Ban Giám Hiệu — THPT Chu Văn An',
-      senderRole: 'SCHOOL_ADMIN',
-      totalRecipients: targetSummary.total,
-    });
-
-    if (scope === 'ALL_SCHOOL' || priority === 'URGENT') {
-      appendDemoAuditLog({
-        action: 'SEND_NOTIFICATION',
-        actorName: 'Hiệu trưởng Nguyễn Minh',
-        actorRole: 'SCHOOL_ADMIN',
-        entity: `Notification · ${targetSummary.label}`,
-        oldSummary: '—',
-        newSummary: created.title,
-        reason: priority === 'URGENT' ? 'Thông báo khẩn cấp' : 'Phát thông báo toàn trường',
+    setSending(true);
+    setBanner(null);
+    try {
+      await apiJson('/notifications', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: title.trim(),
+          content: content.trim(),
+          category: priority === 'URGENT' ? 'URGENT' : category,
+          priority,
+          targetScope: scope,
+          targetGrade: scope === 'GRADE' ? Number(grade) : undefined,
+          targetClassId: scope === 'CLASS' ? classId : undefined,
+          targetUserId: scope === 'USER' ? userId : undefined,
+        }),
       });
+      setTitle('');
+      setContent('');
+      setPriority('NORMAL');
+      setBanner({
+        type: 'ok',
+        text: `Đã lưu thông báo vào PostgreSQL & phát realtime qua BullMQ/WebSocket tới ${targetSummary}!`,
+      });
+      await loadData();
+    } catch (err) {
+      setBanner({ type: 'err', text: (err as Error).message });
+    } finally {
+      setSending(false);
     }
-
-    setTitle('');
-    setContent('');
-    setPriority('NORMAL');
-    showToast(`Đã đẩy thông báo realtime tới ${targetSummary.label}!`);
   };
 
   const filteredItems = useMemo(() => {
@@ -118,17 +163,15 @@ export default function AdminNotificationsPage() {
     return items.filter((i) => i.targetScope === filterScope);
   }, [items, filterScope]);
 
-  const avgReadRate = useMemo(() => {
-    if (items.length === 0) return 0;
-    const sum = items.reduce(
-      (acc, i) => acc + (i.totalRecipients > 0 ? (i.readCount / i.totalRecipients) * 100 : 0),
-      0,
-    );
-    return Math.round(sum / items.length);
-  }, [items]);
+  const formatTargetLabel = (item: SentNotificationItem) => {
+    if (item.targetScope === 'ALL_SCHOOL') return 'Toàn trường';
+    if (item.targetScope === 'GRADE') return `Khối ${item.targetGrade}`;
+    if (item.targetScope === 'CLASS') return `Lớp ${item.targetClassName || ''}`;
+    return `Cá nhân: ${item.targetUserName || ''}`;
+  };
 
   return (
-    <div className="space-y-6 max-w-6xl">
+    <div className="space-y-6 max-w-6xl mx-auto">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -137,26 +180,30 @@ export default function AdminNotificationsPage() {
             Trung tâm Thông báo đẩy (Broadcast)
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Gửi thông báo tức thời qua BullMQ &amp; WebSocket tới Toàn trường, Khối, Lớp hoặc Cá nhân.
+            Phát thông báo thật qua PostgreSQL, BullMQ &amp; Socket.io tới Toàn trường, Khối, Lớp hoặc Cá nhân.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="px-4 py-2 rounded-xl bg-white border border-slate-200/80 shadow-xs text-right">
-            <div className="text-[11px] font-semibold text-slate-500 uppercase">Tỷ lệ đọc TB</div>
-            <div className="text-lg font-extrabold text-emerald-600">{avgReadRate}%</div>
-          </div>
-          <div className="px-4 py-2 rounded-xl bg-white border border-slate-200/80 shadow-xs text-right">
-            <div className="text-[11px] font-semibold text-slate-500 uppercase">Đã phát hành</div>
-            <div className="text-lg font-extrabold text-slate-900">{items.length} tin</div>
-          </div>
+        <div className="px-4 py-2 rounded-xl bg-white border border-slate-200/80 shadow-xs text-right">
+          <div className="text-[11px] font-semibold text-slate-500 uppercase">Đã phát hành</div>
+          <div className="text-lg font-extrabold text-slate-900">{items.length} thông báo</div>
         </div>
       </div>
 
-      {toast && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>{toast}</span>
+      {banner && (
+        <div
+          className={`p-3.5 rounded-xl border text-sm font-medium flex items-center gap-2 ${
+            banner.type === 'ok'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}
+        >
+          {banner.type === 'ok' ? (
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          ) : (
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          )}
+          <span>{banner.text}</span>
         </div>
       )}
 
@@ -169,17 +216,21 @@ export default function AdminNotificationsPage() {
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900">Soạn thông báo mới</h2>
             <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">
-              Realtime Push
+              BullMQ + WebSocket
             </span>
           </div>
 
-          {/* Scope selector */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
               Phạm vi người nhận
             </label>
             <div className="grid grid-cols-2 gap-2">
-              {SCOPE_OPTIONS.map((opt) => (
+              {[
+                { value: 'ALL_SCHOOL' as TargetScope, label: 'Toàn trường', desc: 'Tất cả GV, PH & HS' },
+                { value: 'GRADE' as TargetScope, label: 'Theo Khối', desc: 'Chọn Khối 10 / 11 / 12' },
+                { value: 'CLASS' as TargetScope, label: 'Theo Lớp', desc: 'Phụ huynh & HS 1 lớp' },
+                { value: 'USER' as TargetScope, label: 'Cá nhân', desc: 'Gửi riêng 1 tài khoản' },
+              ].map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
@@ -197,65 +248,69 @@ export default function AdminNotificationsPage() {
             </div>
           </div>
 
-          {/* Conditional Target Picker */}
           {scope === 'GRADE' && (
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Chọn Khối lớp</label>
               <select
                 value={grade}
                 onChange={(e) => setGrade(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:border-blue-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm"
               >
-                <option value={10}>Khối 10 (10A1, 10A2, 10A3...)</option>
-                <option value={11}>Khối 11 (11A1, 11A2...)</option>
-                <option value={12}>Khối 12 (12A1, 12A2...)</option>
+                {[10, 11, 12].map((g) => (
+                  <option key={g} value={g}>
+                    Khối {g} ({recipients?.gradeCounts?.[g] ?? 0} tài khoản)
+                  </option>
+                ))}
               </select>
             </div>
           )}
 
           {scope === 'CLASS' && (
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Chọn Lớp học</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Chọn Lớp học (từ CSDL)
+              </label>
               <select
-                value={className}
-                onChange={(e) => setClassName(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:border-blue-500"
+                value={classId}
+                onChange={(e) => setClassId(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm"
               >
-                <option value="10A1">Lớp 10A1 (GVCN Nguyễn Văn A)</option>
-                <option value="10A2">Lớp 10A2 (GVCN Trần Thị Hoa)</option>
-                <option value="10A3">Lớp 10A3</option>
-                <option value="11A1">Lớp 11A1</option>
+                {recipients?.classes?.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    Lớp {c.name}
+                    {c.homeroomTeacherName ? ` (GVCN ${c.homeroomTeacherName})` : ''} · {c.studentCount} HS
+                  </option>
+                ))}
               </select>
             </div>
           )}
 
           {scope === 'USER' && (
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Chọn Người nhận</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Chọn Người nhận (từ CSDL)
+              </label>
               <select
-                value={recipientUser}
-                onChange={(e) => setRecipientUser(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:border-blue-500"
+                value={userId}
+                onChange={(e) => setUserId(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm"
               >
-                <option value="PH Trần Văn B (con Trần Văn C - 10A1)">
-                  PH Trần Văn B (con Trần Văn C - 10A1)
-                </option>
-                <option value="GVCN Nguyễn Văn A (Lớp 10A1)">GVCN Nguyễn Văn A (Lớp 10A1)</option>
-                <option value="PH Lê Thị Minh (con Lê Hoàng Nam - 10A1)">
-                  PH Lê Thị Minh (con Lê Hoàng Nam - 10A1)
-                </option>
+                {recipients?.users?.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.label}
+                  </option>
+                ))}
               </select>
             </div>
           )}
 
-          {/* Category & Priority */}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Danh mục</label>
               <select
                 value={category}
-                onChange={(e) => setCategory(e.target.value as DemoNotificationCategory)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:border-blue-500"
+                onChange={(e) => setCategory(e.target.value as Category)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm"
               >
                 <option value="GENERAL">Thông báo chung</option>
                 <option value="ACADEMIC">Học tập &amp; Thi cử</option>
@@ -264,39 +319,43 @@ export default function AdminNotificationsPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Mức độ ưu tiên</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Mức độ ưu tiên
+              </label>
               <select
                 value={priority}
-                onChange={(e) => setPriority(e.target.value as DemoNotificationPriority)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:border-blue-500"
+                onChange={(e) => setPriority(e.target.value as Priority)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm"
               >
                 <option value="NORMAL">Bình thường</option>
-                <option value="URGENT">Khẩn cấp (Ghim &amp; Audit)</option>
+                <option value="URGENT">Khẩn cấp (Ghi Audit)</option>
               </select>
             </div>
           </div>
 
-          {/* Title */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">Tiêu đề</label>
             <input
               type="text"
+              required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="VD: Thông báo nghỉ học phòng tránh bão..."
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:border-blue-500"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm"
             />
           </div>
 
-          {/* Content */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Nội dung chi tiết</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Nội dung chi tiết
+            </label>
             <textarea
               rows={4}
+              required
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Nhập nội dung thông báo gửi tới Phụ huynh, Học sinh và Giáo viên..."
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:border-blue-500"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm"
             />
           </div>
 
@@ -305,15 +364,16 @@ export default function AdminNotificationsPage() {
               <Users className="w-3.5 h-3.5 text-blue-600" />
               Đối tượng nhận:
             </span>
-            <span className="font-bold text-slate-900">{targetSummary.label}</span>
+            <span className="font-bold text-slate-900">{targetSummary}</span>
           </div>
 
           <button
             type="submit"
-            className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm"
+            disabled={sending}
+            className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm"
           >
-            <Send className="w-4 h-4" />
-            Phát thông báo ngay
+            {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            <span>Phát thông báo ngay</span>
           </button>
         </form>
 
@@ -341,47 +401,58 @@ export default function AdminNotificationsPage() {
             </div>
           </div>
 
-          <div className="divide-y divide-slate-100">
-            {filteredItems.map((item) => {
-              const cat = CATEGORY_META[item.category] ?? CATEGORY_META.GENERAL;
-              const pct =
-                item.totalRecipients > 0
-                  ? Math.round((item.readCount / item.totalRecipients) * 100)
-                  : 0;
-              return (
-                <div key={item.id} className="p-5 hover:bg-slate-50/70 transition space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {item.priority === 'URGENT' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">
-                          <AlertTriangle className="w-3 h-3" />
-                          KHẨN CẤP
+          {loading ? (
+            <div className="py-16 flex items-center justify-center gap-2 text-slate-500 text-sm">
+              <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+              <span>Đang tải lịch sử thông báo từ PostgreSQL...</span>
+            </div>
+          ) : filteredItems.length === 0 ? (
+            <div className="py-12 text-center text-slate-400 text-sm">
+              Chưa có thông báo nào được phát hành trong phạm vi này.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {filteredItems.map((item) => {
+                const cat = CATEGORY_META[item.category] ?? CATEGORY_META.GENERAL;
+                return (
+                  <div key={item.id} className="p-5 hover:bg-slate-50/70 transition space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {item.priority === 'URGENT' && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">
+                            <AlertTriangle className="w-3 h-3" />
+                            KHẨN CẤP
+                          </span>
+                        )}
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${cat.badgeClass}`}
+                        >
+                          {cat.label}
                         </span>
-                      )}
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${cat.badgeClass}`}>
-                        {cat.label}
-                      </span>
-                      <span className="text-[11px] font-semibold text-slate-500">
-                        → {item.targetLabel}
+                        <span className="text-[11px] font-semibold text-slate-500">
+                          → {formatTargetLabel(item)}
+                        </span>
+                      </div>
+                      <span className="text-xs text-slate-400">
+                        {new Date(item.createdAt).toLocaleString('vi-VN')}
                       </span>
                     </div>
-                    <span className="text-xs text-slate-400">{item.createdAt}</span>
-                  </div>
 
-                  <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">{item.content}</p>
+                    <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">{item.content}</p>
 
-                  <div className="pt-1 flex items-center justify-between text-xs text-slate-500">
-                    <span>Người gửi: {item.senderName}</span>
-                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
-                      <Eye className="w-3.5 h-3.5" />
-                      Đã đọc {item.readCount}/{item.totalRecipients} ({pct}%)
-                    </span>
+                    <div className="pt-1 flex items-center justify-between text-xs text-slate-500">
+                      <span>Người gửi: {item.senderName}</span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                        <Eye className="w-3.5 h-3.5" />
+                        Đã xác nhận đọc: {item.readCount} lượt
+                      </span>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </div>

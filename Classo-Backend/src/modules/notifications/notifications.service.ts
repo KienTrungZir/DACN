@@ -44,6 +44,7 @@ export interface NotificationDispatchJobData {
 
 const META_MARKER = '\n<!--CLASSO_META:';
 const META_END = '-->';
+const INTERNAL_CATEGORIES = ['FEED_POST', 'CHAT_MESSAGE'];
 
 export function encodeNotificationContent(plainContent: string, meta: NotificationMetadata): string {
   return `${plainContent}${META_MARKER}${JSON.stringify(meta)}${META_END}`;
@@ -300,7 +301,12 @@ export class NotificationsService {
 
     const where: any = { schoolId: user.schoolId };
     if (query.category && query.category !== 'ALL') {
+      if (INTERNAL_CATEGORIES.includes(query.category)) {
+        return { items: [], total: 0, unreadCount: 0, page, limit };
+      }
       where.category = query.category;
+    } else {
+      where.category = { notIn: INTERNAL_CATEGORIES };
     }
 
     const [rows, scopeContext] = await Promise.all([
@@ -340,7 +346,10 @@ export class NotificationsService {
     const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
     const isAdmin = user.role === Role.SCHOOL_ADMIN || user.role === Role.SUPER_ADMIN;
 
-    const where: any = { schoolId: user.schoolId };
+    const where: any = {
+      schoolId: user.schoolId,
+      category: { notIn: INTERNAL_CATEGORIES },
+    };
     if (!isAdmin) {
       where.senderId = user.userId;
     }
@@ -394,6 +403,141 @@ export class NotificationsService {
       await this.markAsRead(user, item.id);
     }
     return { markedCount: inbox.items.length };
+  }
+
+  async getRecipientsSummary(user: { userId: string; schoolId: string; role: Role }) {
+    const isAdmin = user.role === Role.SCHOOL_ADMIN || user.role === Role.SUPER_ADMIN;
+
+    const [schoolRoles, allClasses] = await Promise.all([
+      this.prisma.userSchoolRole.findMany({
+        where: { schoolId: user.schoolId },
+        include: {
+          user: { select: { id: true, fullName: true, phone: true } },
+        },
+        orderBy: { createdAt: 'asc' },
+      }),
+      this.prisma.class.findMany({
+        where: { schoolId: user.schoolId },
+        include: {
+          homeroomTeacher: {
+            select: { id: true, userId: true, user: { select: { fullName: true } } },
+          },
+          assignments: {
+            include: { teacher: { select: { userId: true } } },
+          },
+          students: {
+            include: {
+              student: {
+                select: {
+                  id: true,
+                  fullName: true,
+                  userId: true,
+                  parents: {
+                    include: {
+                      parent: { select: { id: true, fullName: true, phone: true } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        orderBy: [{ gradeLevel: 'asc' }, { name: 'asc' }],
+      }),
+    ]);
+
+    const visibleClasses = isAdmin
+      ? allClasses
+      : allClasses.filter(
+          (c) =>
+            c.homeroomTeacher?.userId === user.userId ||
+            c.assignments.some((a) => a.teacher.userId === user.userId),
+        );
+
+    const gradeRecipientMap = new Map<number, Set<string>>();
+    const classSummaries = visibleClasses.map((c) => {
+      const recipientIds = new Set<string>();
+      for (const cs of c.students) {
+        if (cs.student.userId) recipientIds.add(cs.student.userId);
+        for (const rel of cs.student.parents) {
+          recipientIds.add(rel.parentId);
+        }
+      }
+      if (!gradeRecipientMap.has(c.gradeLevel)) {
+        gradeRecipientMap.set(c.gradeLevel, new Set<string>());
+      }
+      const gradeSet = gradeRecipientMap.get(c.gradeLevel)!;
+      recipientIds.forEach((id) => gradeSet.add(id));
+
+      return {
+        id: c.id,
+        name: c.name,
+        gradeLevel: c.gradeLevel,
+        homeroomTeacherName: c.homeroomTeacher?.user?.fullName ?? null,
+        studentCount: c.students.length,
+        recipientCount: Math.max(recipientIds.size, c.students.length),
+      };
+    });
+
+    // Tính cả các khối khác cho Admin
+    if (isAdmin) {
+      for (const c of allClasses) {
+        if (!gradeRecipientMap.has(c.gradeLevel)) {
+          gradeRecipientMap.set(c.gradeLevel, new Set<string>());
+        }
+        const gSet = gradeRecipientMap.get(c.gradeLevel)!;
+        for (const cs of c.students) {
+          if (cs.student.userId) gSet.add(cs.student.userId);
+          for (const rel of cs.student.parents) gSet.add(rel.parentId);
+        }
+      }
+    }
+
+    const gradeCounts: Record<number, number> = {};
+    gradeRecipientMap.forEach((set, grade) => {
+      gradeCounts[grade] = set.size;
+    });
+
+    const uniqueUserMap = new Map<
+      string,
+      { id: string; fullName: string; phone: string; role: Role; label: string }
+    >();
+
+    if (isAdmin) {
+      for (const sr of schoolRoles) {
+        if (sr.userId === user.userId) continue;
+        uniqueUserMap.set(sr.userId, {
+          id: sr.userId,
+          fullName: sr.user.fullName,
+          phone: sr.user.phone,
+          role: sr.role,
+          label: `${sr.user.fullName} (${sr.role} · ${sr.user.phone})`,
+        });
+      }
+    } else {
+      for (const c of visibleClasses) {
+        for (const cs of c.students) {
+          for (const rel of cs.student.parents) {
+            uniqueUserMap.set(rel.parent.id, {
+              id: rel.parent.id,
+              fullName: rel.parent.fullName,
+              phone: rel.parent.phone,
+              role: Role.PARENT,
+              label: `PH ${rel.parent.fullName} (con ${cs.student.fullName} · ${c.name})`,
+            });
+          }
+        }
+      }
+    }
+
+    const totalSchoolRecipients = new Set(schoolRoles.map((r) => r.userId)).size;
+
+    return {
+      totalSchoolRecipients,
+      gradeCounts,
+      classes: classSummaries,
+      users: Array.from(uniqueUserMap.values()),
+    };
   }
 
   private async verifyTeacherClassAccess(

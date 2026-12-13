@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagg
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { Public } from '../../common/decorators/public.decorator';
-import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { CurrentUser, JwtUserPayload } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 
 @ApiTags('Auth - Xác thực người dùng')
@@ -24,8 +24,8 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Get('me')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Lấy thông tin tài khoản đang đăng nhập' })
-  async getProfile(@CurrentUser('userId') userId: string) {
-    return this.authService.getProfile(userId);
+  @ApiOperation({ summary: 'Lấy thông tin tài khoản, trường học, niên khóa & hồ sơ vai trò đang đăng nhập' })
+  async getProfile(@CurrentUser() currentUser: JwtUserPayload) {
+    return this.authService.getProfile(currentUser.userId, currentUser.schoolId, currentUser.role);
   }
 }

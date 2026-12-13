@@ -139,6 +139,41 @@ class PortalRepository {
   }
 
   Future<List<SubjectGrade>> fetchGrades({required bool isDemo}) async {
+    if (!isDemo) {
+      try {
+        List<dynamic> rawSubjects = [];
+        try {
+          final parentRes = await _apiClient.get('/grades/my-children');
+          final children = parentRes['data'] as List<dynamic>? ?? [];
+          if (children.isNotEmpty) {
+            final firstChild = children.first as Map<String, dynamic>;
+            rawSubjects = firstChild['subjects'] as List<dynamic>? ?? [];
+          }
+        } catch (_) {
+          final stuRes = await _apiClient.get('/grades/my-grades');
+          rawSubjects = stuRes['subjects'] as List<dynamic>? ?? [];
+        }
+
+        if (rawSubjects.isNotEmpty) {
+          return rawSubjects.map((s) {
+            final map = s as Map<String, dynamic>;
+            final scores = (map['scores'] as Map<String, dynamic>?) ?? const {};
+            return SubjectGrade(
+              subjectName: (map['subjectName'] ?? 'Môn học').toString(),
+              oral: (scores['ORAL'] ?? '—').toString(),
+              quiz15: (scores['MINUTE_15'] ?? '—').toString(),
+              midterm: (scores['MID_TERM'] ?? '—').toString(),
+              finalExam: (scores['FINAL_TERM'] ?? '—').toString(),
+              average: (map['average'] as num?)?.toDouble() ?? 0.0,
+              rank: (map['rank'] ?? 'Chưa xếp loại').toString(),
+            );
+          }).toList();
+        }
+      } catch (_) {
+        // Fallback offline/demo
+      }
+    }
+
     return const [
       SubjectGrade(
         subjectName: 'Toán học',
@@ -238,6 +273,31 @@ class PortalRepository {
   }
 
   Future<List<LeaveRequestItem>> fetchLeaveRequests({required bool isDemo}) async {
+    if (!isDemo) {
+      try {
+        final res = await _apiClient.get('/leave-requests/my-children');
+        final rawList = res['data'] as List<dynamic>? ?? [];
+        return rawList.map((e) {
+          final map = e as Map<String, dynamic>;
+          final st = (map['status'] ?? 'PENDING').toString().toUpperCase();
+          final parsedStatus = st == 'APPROVED'
+              ? LeaveRequestStatus.approved
+              : st == 'REJECTED'
+                  ? LeaveRequestStatus.rejected
+                  : LeaveRequestStatus.pending;
+          return LeaveRequestItem(
+            id: (map['id'] ?? '').toString(),
+            fromDate: (map['fromDate'] ?? '').toString(),
+            toDate: (map['toDate'] ?? '').toString(),
+            reason: (map['reason'] ?? '').toString(),
+            status: parsedStatus,
+            reviewNote: map['reviewNote']?.toString(),
+          );
+        }).toList();
+      } catch (_) {
+        // Fallback offline/demo
+      }
+    }
     return List<LeaveRequestItem>.unmodifiable(_demoLeaves);
   }
 
@@ -269,10 +329,40 @@ class PortalRepository {
   }
 
   Future<List<FeedPostItem>> fetchFeedPosts({required bool isDemo}) async {
+    if (!isDemo) {
+      try {
+        final res = await _apiClient.get('/feed');
+        final rawItems = res['items'] as List<dynamic>? ?? [];
+        final mapped = rawItems.map((e) {
+          final map = e as Map<String, dynamic>;
+          final tags = map['tags'] as List<dynamic>? ?? const ['Sự kiện'];
+          return FeedPostItem(
+            id: (map['id'] ?? '').toString(),
+            title: (map['title'] ?? '').toString(),
+            content: (map['content'] ?? '').toString(),
+            authorName: (map['authorName'] ?? 'Nhà trường').toString(),
+            tag: tags.isNotEmpty ? tags.first.toString() : 'Sự kiện',
+            createdAt: (map['createdAt'] ?? '').toString(),
+            pinned: map['pinned'] == true,
+            likes: (map['likeCount'] as num?)?.toInt() ?? 0,
+            likedByMe: map['likedByMe'] == true,
+          );
+        }).toList();
+        _demoFeed
+          ..clear()
+          ..addAll(mapped);
+        return List<FeedPostItem>.unmodifiable(_demoFeed);
+      } catch (_) {
+        // Fallback offline/demo
+      }
+    }
     return List<FeedPostItem>.unmodifiable(_demoFeed);
   }
 
-  List<FeedPostItem> toggleFeedLike(String postId) {
+  List<FeedPostItem> toggleFeedLike(String postId, {bool isDemo = true}) {
+    if (!isDemo) {
+      _apiClient.post('/feed/$postId/like', body: const {}).ignore();
+    }
     for (var i = 0; i < _demoFeed.length; i++) {
       final post = _demoFeed[i];
       if (post.id == postId) {
@@ -290,6 +380,26 @@ class PortalRepository {
     String roomKey, {
     required bool isDemo,
   }) async {
+    if (!isDemo) {
+      try {
+        final encodedKey = Uri.encodeComponent(roomKey);
+        final res = await _apiClient.get('/chat/rooms/$encodedKey/messages');
+        final rawMsgs = res['messages'] as List<dynamic>? ?? [];
+        return rawMsgs.map((e) {
+          final map = e as Map<String, dynamic>;
+          return ChatMessageItem(
+            id: (map['id'] ?? '').toString(),
+            roomKey: (map['roomKey'] ?? roomKey).toString(),
+            senderName: (map['senderName'] ?? 'Thành viên').toString(),
+            isMe: map['isMe'] == true,
+            content: (map['content'] ?? '').toString(),
+            createdAt: (map['createdAt'] ?? '').toString(),
+          );
+        }).toList();
+      } catch (_) {
+        // Fallback offline/demo
+      }
+    }
     return List<ChatMessageItem>.unmodifiable(_demoChats[roomKey] ?? const []);
   }
 

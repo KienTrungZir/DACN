@@ -1,8 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
   School,
@@ -17,7 +17,9 @@ import {
   GraduationCap,
   Newspaper,
   MessageSquare,
+  Loader2,
 } from 'lucide-react';
+import { switchSeededRoleSession } from '@/lib/api';
 
 const navItems = [
   { href: '/admin', label: 'Tổng quan', icon: LayoutDashboard, exact: true },
@@ -34,6 +36,20 @@ const navItems = [
 
 export function AdminSidebarNav() {
   const pathname = usePathname();
+  const router = useRouter();
+  const [switchingRole, setSwitchingRole] = useState<string | null>(null);
+
+  const handleSwitchPortal = async (role: 'TEACHER' | 'PARENT' | 'STUDENT') => {
+    setSwitchingRole(role);
+    try {
+      const path = await switchSeededRoleSession(role);
+      router.push(path);
+    } catch {
+      router.push('/login');
+    } finally {
+      setSwitchingRole(null);
+    }
+  };
 
   return (
     <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
@@ -58,31 +74,49 @@ export function AdminSidebarNav() {
         );
       })}
 
-      <div className="pt-4 mt-4 border-t border-slate-800">
+      <div className="pt-4 mt-4 border-t border-slate-800 space-y-1">
         <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-          Chuyển phân hệ (Demo)
+          Chuyển tài khoản DB (JWT thật)
         </div>
-        <Link
-          href="/teacher/attendance"
-          className="flex items-center gap-3 px-3 py-2 rounded-lg text-emerald-300 hover:text-white hover:bg-slate-800 transition text-xs font-semibold"
+        <button
+          type="button"
+          disabled={switchingRole !== null}
+          onClick={() => handleSwitchPortal('TEACHER')}
+          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-emerald-300 hover:text-white hover:bg-slate-800 transition text-xs font-semibold text-left"
         >
-          <CheckSquare className="w-4 h-4" />
-          <span>Cổng Giáo Viên (Điểm danh)</span>
-        </Link>
-        <Link
-          href="/parent"
-          className="flex items-center gap-3 px-3 py-2 rounded-lg text-amber-300 hover:text-white hover:bg-slate-800 transition text-xs font-semibold"
+          {switchingRole === 'TEACHER' ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <CheckSquare className="w-4 h-4" />
+          )}
+          <span>Cổng Giáo Viên (GVCN 10A1)</span>
+        </button>
+        <button
+          type="button"
+          disabled={switchingRole !== null}
+          onClick={() => handleSwitchPortal('PARENT')}
+          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-amber-300 hover:text-white hover:bg-slate-800 transition text-xs font-semibold text-left"
         >
-          <HeartHandshake className="w-4 h-4" />
+          {switchingRole === 'PARENT' ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <HeartHandshake className="w-4 h-4" />
+          )}
           <span>Cổng Phụ Huynh</span>
-        </Link>
-        <Link
-          href="/student"
-          className="flex items-center gap-3 px-3 py-2 rounded-lg text-indigo-300 hover:text-white hover:bg-slate-800 transition text-xs font-semibold"
+        </button>
+        <button
+          type="button"
+          disabled={switchingRole !== null}
+          onClick={() => handleSwitchPortal('STUDENT')}
+          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-indigo-300 hover:text-white hover:bg-slate-800 transition text-xs font-semibold text-left"
         >
-          <GraduationCap className="w-4 h-4" />
+          {switchingRole === 'STUDENT' ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <GraduationCap className="w-4 h-4" />
+          )}
           <span>Cổng Học Sinh</span>
-        </Link>
+        </button>
       </div>
     </nav>
   );
