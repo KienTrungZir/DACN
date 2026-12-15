@@ -170,6 +170,52 @@ class _LoginViewState extends State<LoginView> {
                           const Divider(),
                           const SizedBox(height: 8),
                           const Text(
+                            'Điền nhanh tài khoản DB thật (Mật khẩu: Password@123)',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: ClassoColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              ActionChip(
+                                label: const Text('BGH', style: TextStyle(fontSize: 11)),
+                                onPressed: () {
+                                  _phoneController.text = '0900000002';
+                                  _passwordController.text = 'Password@123';
+                                },
+                              ),
+                              ActionChip(
+                                label: const Text('Giáo viên', style: TextStyle(fontSize: 11)),
+                                onPressed: () {
+                                  _phoneController.text = '0900000003';
+                                  _passwordController.text = 'Password@123';
+                                },
+                              ),
+                              ActionChip(
+                                label: const Text('Phụ huynh (DB)', style: TextStyle(fontSize: 11)),
+                                onPressed: () {
+                                  _phoneController.text = '0900000004';
+                                  _passwordController.text = 'Password@123';
+                                },
+                              ),
+                              ActionChip(
+                                label: const Text('Học sinh (DB)', style: TextStyle(fontSize: 11)),
+                                onPressed: () {
+                                  _phoneController.text = '0900000005';
+                                  _passwordController.text = 'Password@123';
+                                },
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          const Text(
                             'Hoặc trải nghiệm nhanh (Chế độ Demo)',
                             textAlign: TextAlign.center,
                             style: TextStyle(

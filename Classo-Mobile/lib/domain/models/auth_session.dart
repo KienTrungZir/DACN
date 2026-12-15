@@ -69,14 +69,20 @@ class AuthSession {
 
   factory AuthSession.fromJson(Map<String, dynamic> json) {
     final user = (json['user'] as Map<String, dynamic>?) ?? json;
+    // Backend /auth/login trả `currentRole` + `currentSchool {id, name}`;
+    // phiên lưu offline dùng khóa phẳng `role`, `schoolId`, `schoolName`.
+    final school = user['currentSchool'] is Map<String, dynamic>
+        ? user['currentSchool'] as Map<String, dynamic>
+        : null;
+    final rawRole = (user['currentRole'] ?? user['role'])?.toString();
     return AuthSession(
       accessToken: (json['accessToken'] ?? json['access_token'] ?? '') as String,
-      userId: (user['id'] ?? user['userId'] ?? '') as String,
-      schoolId: (user['schoolId'] ?? '') as String,
-      schoolName: (user['schoolName'] ?? 'THPT Chu Văn An') as String,
-      fullName: (user['fullName'] ?? 'Người dùng Classo') as String,
-      phone: (user['phone'] ?? '') as String,
-      role: UserRole.fromApi(user['role'] as String?),
+      userId: (user['id'] ?? user['userId'] ?? '').toString(),
+      schoolId: (user['schoolId'] ?? school?['id'] ?? '').toString(),
+      schoolName: (user['schoolName'] ?? school?['name'] ?? 'Trường học Classo').toString(),
+      fullName: (user['fullName'] ?? 'Người dùng Classo').toString(),
+      phone: (user['phone'] ?? '').toString(),
+      role: UserRole.fromApi(rawRole),
       isDemo: json['isDemo'] == true,
     );
   }

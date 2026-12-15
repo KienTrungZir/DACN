@@ -1,4 +1,6 @@
+import '../../domain/models/auth_session.dart';
 import '../../domain/models/portal_models.dart';
+import '../../domain/models/user_profile.dart';
 import '../services/classo_api_client.dart';
 import '../services/offline_cache_service.dart';
 
@@ -83,6 +85,220 @@ class PortalRepository {
     ],
   };
 
+  /// Lấy hồ sơ phân quyền thực tế của tài khoản đang đăng nhập (`GET /auth/me`).
+  Future<UserProfile> fetchUserProfile(AuthSession session) async {
+    if (session.isDemo) {
+      return UserProfile.demo(session);
+    }
+    try {
+      final data = await _apiClient.get('/auth/me');
+      return UserProfile.fromMeJson(data, session: session);
+    } catch (_) {
+      return UserProfile.fromSession(session);
+    }
+  }
+
+  /// Lấy trạng thái điểm danh hôm nay theo vai trò (Phụ huynh / Học sinh).
+  Future<AttendanceToday?> fetchTodayAttendance(AuthSession session) async {
+    if (session.isDemo) {
+      return const AttendanceToday(
+        studentName: 'Trần Văn C',
+        className: '10A1',
+        status: AttendanceStatus.present,
+        statusLabel: 'Đã đến trường đúng giờ',
+        recordedBy: 'GVCN Nguyễn Văn A · Chuyên cần 98.5%',
+      );
+    }
+
+    try {
+      if (session.role == UserRole.parent) {
+        final res = await _apiClient.get('/attendance/my-children');
+        final list = res['data'] as List<dynamic>? ?? [];
+        if (list.isEmpty) return null;
+        final first = list.first as Map<String, dynamic>;
+        final today = first['today'] as Map<String, dynamic>?;
+        return AttendanceToday(
+          studentName: (first['fullName'] ?? '').toString(),
+          className: (first['className'] ?? '').toString(),
+          status: today != null
+              ? AttendanceStatus.fromApi(today['status']?.toString())
+              : null,
+          statusLabel: today != null
+              ? (today['statusLabel'] ?? 'Đã điểm danh').toString()
+              : 'Chưa có dữ liệu điểm danh hôm nay',
+          recordedBy: today?['recordedBy']?.toString(),
+          reason: today?['reason']?.toString(),
+        );
+      }
+
+      if (session.role == UserRole.student) {
+        final res = await _apiClient.get('/attendance/my-records');
+        final list = res['data'] as List<dynamic>? ?? [];
+        final todayIso = DateTime.now().toIso8601String().substring(0, 10);
+        Map<String, dynamic>? todayRec;
+        for (final item in list) {
+          final m = item as Map<String, dynamic>;
+          if (m['date']?.toString() == todayIso) {
+            todayRec = m;
+            break;
+          }
+        }
+        final latest = todayRec ?? (list.isNotEmpty ? list.first as Map<String, dynamic> : null);
+        return AttendanceToday(
+          studentName: session.fullName,
+          className: '',
+          status: latest != null
+              ? AttendanceStatus.fromApi(latest['status']?.toString())
+              : null,
+          statusLabel: todayRec != null
+              ? (todayRec['statusLabel'] ?? 'Đã điểm danh').toString()
+              : (latest != null
+                  ? 'Gần nhất (${latest['date']}): ${latest['statusLabel']}'
+                  : 'Chưa có lịch sử điểm danh'),
+          recordedBy: latest?['recordedBy']?.toString(),
+          reason: latest?['reason']?.toString(),
+        );
+      }
+    } catch (_) {
+      // Mất mạng / chưa có điểm danh
+    }
+    return null;
+  }
+
+  /// KPI tổng quan toàn trường cho BGH (`GET /schools/dashboard`).
+  Future<AdminDashboardSummary?> fetchAdminDashboard({required bool isDemo}) async {
+    if (isDemo) {
+      return const AdminDashboardSummary(
+        totalStudents: 480,
+        totalTeachers: 32,
+        totalClasses: 12,
+        pendingLeaves: 2,
+        recordedTodayCount: 450,
+        presentToday: 442,
+        absentToday: 8,
+        attendanceRate: 98.2,
+      );
+    }
+    try {
+      final data = await _apiClient.get('/schools/dashboard');
+      return AdminDashboardSummary.fromJson(data);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Thống kê học lực toàn trường cho BGH (`GET /grades/analytics`).
+  Future<SchoolAnalyticsSummary?> fetchSchoolAnalytics({required bool isDemo}) async {
+    if (isDemo) {
+      return const SchoolAnalyticsSummary(
+        gioi: 185,
+        kha: 210,
+        trungBinh: 72,
+        yeu: 13,
+        ungraded: 0,
+        totalStudents: 480,
+      );
+    }
+    try {
+      final data = await _apiClient.get('/grades/analytics');
+      return SchoolAnalyticsSummary.fromJson(data);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Danh sách bài tập về nhà cho Học sinh (`GET /learning/homeworks`).
+  Future<List<HomeworkSummary>> fetchHomeworks({required bool isDemo}) async {
+    if (isDemo) {
+      return const [
+        HomeworkSummary(
+          id: 'demo-hw-1',
+          title: 'Hoàn thành bài tập Chương III Hàm số bậc hai',
+          subjectName: 'Toán học',
+          dueDate: '2026-12-20',
+          done: false,
+        ),
+      ];
+    }
+    try {
+      final res = await _apiClient.get('/learning/homeworks');
+      final list = res['data'] as List<dynamic>? ?? [];
+      return list.map((e) {
+        final m = e as Map<String, dynamic>;
+        final sub = m['subject'] as Map<String, dynamic>?;
+        final due = m['dueDate']?.toString() ?? '';
+        return HomeworkSummary(
+          id: (m['id'] ?? '').toString(),
+          title: (m['title'] ?? '').toString(),
+          subjectName: (sub?['name'] ?? 'Môn học').toString(),
+          dueDate: due.length >= 10 ? due.substring(0, 10) : due,
+          done: m['done'] == true,
+        );
+      }).toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<bool> toggleHomework(String homeworkId, {required bool isDemo}) async {
+    if (isDemo) return true;
+    try {
+      final res = await _apiClient.patch('/learning/homeworks/$homeworkId/toggle');
+      return res['done'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Hộp thư đơn xin nghỉ dành cho GVCN & Ban Giám Hiệu (`GET /leave-requests/inbox`).
+  Future<List<LeaveInboxItem>> fetchLeaveInbox({required bool isDemo}) async {
+    if (isDemo) {
+      return const [
+        LeaveInboxItem(
+          id: 'inbox-1',
+          studentName: 'Trần Văn C',
+          className: '10A1',
+          parentName: 'Trần Văn B',
+          fromDate: '2026-12-16',
+          toDate: '2026-12-16',
+          reason: 'Cháu đi khám định kỳ buổi sáng',
+          status: LeaveRequestStatus.pending,
+        ),
+      ];
+    }
+    try {
+      final data = await _apiClient.get('/leave-requests/inbox');
+      final items = data['items'] as List<dynamic>? ?? [];
+      return items
+          .map((e) => LeaveInboxItem.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<bool> reviewLeaveRequest({
+    required String id,
+    required bool approve,
+    String? reviewNote,
+    required bool isDemo,
+  }) async {
+    if (isDemo) return true;
+    try {
+      await _apiClient.patch(
+        '/leave-requests/$id/review',
+        body: {
+          'status': approve ? 'APPROVED' : 'REJECTED',
+          if (reviewNote != null && reviewNote.trim().isNotEmpty)
+            'reviewNote': reviewNote.trim(),
+        },
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<List<TimetableSlot>> fetchTodayTimetable({required bool isDemo}) async {
     if (!isDemo) {
       try {
@@ -103,9 +319,11 @@ class PortalRepository {
           await _cacheService?.saveTimetable(parsed);
           return parsed;
         }
+        return const [];
       } catch (_) {
         final cached = await _cacheService?.loadTimetable();
         if (cached != null && cached.isNotEmpty) return cached;
+        return const [];
       }
     }
 
@@ -148,42 +366,49 @@ class PortalRepository {
     ];
   }
 
-  Future<List<SubjectGrade>> fetchGrades({required bool isDemo}) async {
+  Future<List<SubjectGrade>> fetchGrades({
+    required bool isDemo,
+    UserRole? role,
+  }) async {
     if (!isDemo) {
       try {
         List<dynamic> rawSubjects = [];
-        try {
-          final parentRes = await _apiClient.get('/grades/my-children');
-          final children = parentRes['data'] as List<dynamic>? ?? [];
-          if (children.isNotEmpty) {
-            final firstChild = children.first as Map<String, dynamic>;
-            rawSubjects = firstChild['subjects'] as List<dynamic>? ?? [];
-          }
-        } catch (_) {
+        if (role == UserRole.student) {
           final stuRes = await _apiClient.get('/grades/my-grades');
           rawSubjects = stuRes['subjects'] as List<dynamic>? ?? [];
+        } else {
+          try {
+            final parentRes = await _apiClient.get('/grades/my-children');
+            final children = parentRes['data'] as List<dynamic>? ?? [];
+            if (children.isNotEmpty) {
+              final firstChild = children.first as Map<String, dynamic>;
+              rawSubjects = firstChild['subjects'] as List<dynamic>? ?? [];
+            }
+          } catch (_) {
+            final stuRes = await _apiClient.get('/grades/my-grades');
+            rawSubjects = stuRes['subjects'] as List<dynamic>? ?? [];
+          }
         }
 
-        if (rawSubjects.isNotEmpty) {
-          final parsed = rawSubjects.map((s) {
-            final map = s as Map<String, dynamic>;
-            final scores = (map['scores'] as Map<String, dynamic>?) ?? const {};
-            return SubjectGrade(
-              subjectName: (map['subjectName'] ?? 'Môn học').toString(),
-              oral: (scores['ORAL'] ?? '—').toString(),
-              quiz15: (scores['MINUTE_15'] ?? '—').toString(),
-              midterm: (scores['MID_TERM'] ?? '—').toString(),
-              finalExam: (scores['FINAL_TERM'] ?? '—').toString(),
-              average: (map['average'] as num?)?.toDouble() ?? 0.0,
-              rank: (map['rank'] ?? 'Chưa xếp loại').toString(),
-            );
-          }).toList();
-          await _cacheService?.saveGrades(parsed);
-          return parsed;
-        }
+        final parsed = rawSubjects.map((s) {
+          final map = s as Map<String, dynamic>;
+          final scores = (map['scores'] as Map<String, dynamic>?) ?? const {};
+          return SubjectGrade(
+            subjectName: (map['subjectName'] ?? 'Môn học').toString(),
+            oral: (scores['ORAL'] ?? '—').toString(),
+            quiz15: (scores['MINUTE_15'] ?? scores['MINUTE_45'] ?? '—').toString(),
+            midterm: (scores['MID_TERM'] ?? '—').toString(),
+            finalExam: (scores['FINAL_TERM'] ?? '—').toString(),
+            average: (map['average'] as num?)?.toDouble() ?? 0.0,
+            rank: (map['rank'] ?? 'Chưa xếp loại').toString(),
+          );
+        }).toList();
+        await _cacheService?.saveGrades(parsed);
+        return parsed;
       } catch (_) {
         final cached = await _cacheService?.loadGrades();
         if (cached != null && cached.isNotEmpty) return cached;
+        return const [];
       }
     }
 
@@ -241,16 +466,15 @@ class PortalRepository {
       try {
         final data = await _apiClient.get('/notifications/inbox');
         final items = data['items'] as List<dynamic>? ?? [];
-        if (items.isNotEmpty) {
-          final parsed = items
-              .map((e) => AppNotification.fromJson(e as Map<String, dynamic>))
-              .toList();
-          await _cacheService?.saveNotifications(parsed);
-          return parsed;
-        }
+        final parsed = items
+            .map((e) => AppNotification.fromJson(e as Map<String, dynamic>))
+            .toList();
+        await _cacheService?.saveNotifications(parsed);
+        return parsed;
       } catch (_) {
         final cached = await _cacheService?.loadNotifications();
         if (cached != null && cached.isNotEmpty) return cached;
+        return const [];
       }
     }
 
@@ -286,6 +510,15 @@ class PortalRepository {
         isRead: true,
       ),
     ];
+  }
+
+  Future<void> markNotificationRead(String id, {required bool isDemo}) async {
+    if (isDemo) return;
+    try {
+      await _apiClient.patch('/notifications/$id/read');
+    } catch (_) {
+      // ignore offline
+    }
   }
 
   Future<List<LeaveRequestItem>> fetchLeaveRequests({required bool isDemo}) async {
@@ -325,15 +558,36 @@ class PortalRepository {
     required String toDate,
     required String reason,
     required bool isDemo,
+    String? studentId,
   }) async {
     if (!isDemo) {
-      try {
-        await _apiClient.post(
+      String? resolvedStudentId = studentId;
+      if (resolvedStudentId == null || resolvedStudentId.isEmpty) {
+        try {
+          final me = await _apiClient.get('/auth/me');
+          final children = me['children'] as List<dynamic>? ?? [];
+          if (children.isNotEmpty) {
+            resolvedStudentId = (children.first as Map<String, dynamic>)['id']?.toString();
+          }
+        } catch (_) {}
+      }
+      if (resolvedStudentId != null && resolvedStudentId.isNotEmpty) {
+        final res = await _apiClient.post(
           '/leave-requests',
-          body: {'fromDate': fromDate, 'toDate': toDate, 'reason': reason},
+          body: {
+            'studentId': resolvedStudentId,
+            'fromDate': _toIsoDate(fromDate),
+            'toDate': _toIsoDate(toDate),
+            'reason': reason.trim(),
+          },
         );
-      } catch (_) {
-        // fallback local record
+        return LeaveRequestItem(
+          id: (res['id'] ?? 'lv-${DateTime.now().millisecondsSinceEpoch}').toString(),
+          fromDate: (res['fromDate'] ?? fromDate).toString(),
+          toDate: (res['toDate'] ?? toDate).toString(),
+          reason: (res['reason'] ?? reason.trim()).toString(),
+          status: LeaveRequestStatus.pending,
+        );
       }
     }
     final item = LeaveRequestItem(
@@ -345,6 +599,15 @@ class PortalRepository {
     );
     _demoLeaves.insert(0, item);
     return item;
+  }
+
+  static String _toIsoDate(String input) {
+    final trimmed = input.trim();
+    final dmy = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(trimmed);
+    if (dmy != null) {
+      return '${dmy.group(3)}-${dmy.group(2)}-${dmy.group(1)}';
+    }
+    return trimmed;
   }
 
   Future<List<FeedPostItem>> fetchFeedPosts({required bool isDemo}) async {
@@ -397,6 +660,38 @@ class PortalRepository {
     return List<FeedPostItem>.unmodifiable(_demoFeed);
   }
 
+  /// Lấy danh sách phòng chat hợp lệ của người dùng (`GET /chat/rooms`).
+  Future<List<ChatRoomSummary>> fetchChatRooms({required bool isDemo}) async {
+    if (!isDemo) {
+      try {
+        final res = await _apiClient.get('/chat/rooms');
+        final raw = (res['rooms'] ?? res['data'] ?? res['items']) as List<dynamic>? ?? [];
+        if (raw.isNotEmpty) {
+          return raw
+              .map((e) => ChatRoomSummary.fromJson(e as Map<String, dynamic>))
+              .toList();
+        }
+      } catch (_) {
+        // fallback empty or cache
+      }
+      return const [];
+    }
+    return const [
+      ChatRoomSummary(
+        roomKey: 'dm:teacherA_parentB',
+        name: 'GVCN Nguyễn Văn A (1-1)',
+        subtitle: 'Trao đổi riêng GV - Phụ huynh',
+        roomType: 'DIRECT',
+      ),
+      ChatRoomSummary(
+        roomKey: 'class:10A1',
+        name: 'Nhóm Lớp 10A1',
+        subtitle: 'Kênh chung lớp học',
+        roomType: 'CLASS',
+      ),
+    ];
+  }
+
   Future<List<ChatMessageItem>> fetchChatMessages(
     String roomKey, {
     required bool isDemo,
@@ -436,9 +731,10 @@ class PortalRepository {
     if (!isDemo) {
       try {
         await _apiClient.post(
-          '/chat/rooms/$roomKey/messages',
+          '/chat/rooms/${Uri.encodeComponent(roomKey)}/messages',
           body: {'content': content.trim()},
         );
+        return fetchChatMessages(roomKey, isDemo: false);
       } catch (_) {
         // fallback local append
       }

@@ -174,26 +174,28 @@ class _ProfileViewState extends State<ProfileView> {
                   ),
                 ),
               ],
-              const SizedBox(height: 12),
-              Card(
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.swap_horiz, color: ClassoColors.indigo),
-                      title: const Text('Chuyển sang giao diện Phụ huynh (Demo)'),
-                      onTap: () =>
-                          widget.authRepository.switchDemoRole(UserRole.parent),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.backpack_outlined, color: ClassoColors.emerald),
-                      title: const Text('Chuyển sang giao diện Học sinh (Demo)'),
-                      onTap: () =>
-                          widget.authRepository.switchDemoRole(UserRole.student),
-                    ),
-                  ],
+              if (session?.isDemo == true) ...[
+                const SizedBox(height: 12),
+                Card(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.swap_horiz, color: ClassoColors.indigo),
+                        title: const Text('Chuyển sang giao diện Phụ huynh (Demo)'),
+                        onTap: () =>
+                            widget.authRepository.switchDemoRole(UserRole.parent),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.backpack_outlined, color: ClassoColors.emerald),
+                        title: const Text('Chuyển sang giao diện Học sinh (Demo)'),
+                        onTap: () =>
+                            widget.authRepository.switchDemoRole(UserRole.student),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
               const SizedBox(height: 16),
               OutlinedButton.icon(
                 onPressed: widget.authRepository.logout,

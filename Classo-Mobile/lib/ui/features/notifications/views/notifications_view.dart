@@ -34,6 +34,8 @@ class _NotificationsViewState extends State<NotificationsView> {
   }
 
   void _markRead(String id) {
+    final isDemo = widget.authRepository.session?.isDemo ?? true;
+    widget.portalRepository.markNotificationRead(id, isDemo: isDemo);
     setState(() {
       _items = _items
           .map((item) => item.id == id ? item.copyWith(isRead: true) : item)

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../data/repositories/auth_repository.dart';
 import '../../../../data/repositories/portal_repository.dart';
 import '../../../../domain/models/portal_models.dart';
+import '../../../../domain/models/user_profile.dart';
 import '../../../core/classo_theme.dart';
 
 class ChatView extends StatefulWidget {
@@ -20,13 +21,15 @@ class ChatView extends StatefulWidget {
 
 class _ChatViewState extends State<ChatView> {
   final _inputController = TextEditingController();
-  String _roomKey = 'dm:teacherA_parentB';
+  List<ChatRoomSummary> _rooms = const [];
+  String _roomKey = '';
   List<ChatMessageItem> _messages = const [];
+  bool _loading = true;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _loadRoomsAndMessages();
   }
 
   @override
@@ -35,19 +38,48 @@ class _ChatViewState extends State<ChatView> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _loadRoomsAndMessages() async {
     final isDemo = widget.authRepository.session?.isDemo ?? true;
-    final list = await widget.portalRepository.fetchChatMessages(_roomKey, isDemo: isDemo);
-    if (mounted) setState(() => _messages = list);
+    final rooms = await widget.portalRepository.fetchChatRooms(isDemo: isDemo);
+    final selectedKey = rooms.isNotEmpty
+        ? (rooms.any((r) => r.roomKey == _roomKey) ? _roomKey : rooms.first.roomKey)
+        : '';
+
+    List<ChatMessageItem> msgs = const [];
+    if (selectedKey.isNotEmpty) {
+      msgs = await widget.portalRepository.fetchChatMessages(selectedKey, isDemo: isDemo);
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _rooms = rooms;
+      _roomKey = selectedKey;
+      _messages = msgs;
+      _loading = false;
+    });
+  }
+
+  Future<void> _selectRoom(String key) async {
+    setState(() {
+      _roomKey = key;
+      _loading = true;
+    });
+    final isDemo = widget.authRepository.session?.isDemo ?? true;
+    final msgs = await widget.portalRepository.fetchChatMessages(key, isDemo: isDemo);
+    if (!mounted) return;
+    setState(() {
+      _messages = msgs;
+      _loading = false;
+    });
   }
 
   Future<void> _send() async {
     final text = _inputController.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _roomKey.isEmpty) return;
     final session = widget.authRepository.session;
     final updated = await widget.portalRepository.sendChatMessage(
       roomKey: _roomKey,
-      senderName: session?.fullName ?? 'Phụ huynh',
+      senderName: session?.fullName ?? 'Thành viên',
       content: text,
       isDemo: session?.isDemo ?? true,
     );
@@ -57,83 +89,90 @@ class _ChatViewState extends State<ChatView> {
 
   @override
   Widget build(BuildContext context) {
+    final activeRoom = _rooms.cast<ChatRoomSummary?>().firstWhere(
+          (r) => r?.roomKey == _roomKey,
+          orElse: () => null,
+        );
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(_roomKey == 'class:10A1' ? 'Nhóm Lớp 10A1' : 'GVCN Nguyễn Văn A (1-1)'),
+        title: Text(activeRoom?.name ?? 'Tin nhắn Classo'),
       ),
       body: Column(
         children: [
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: ChoiceChip(
-                    label: const Text('Chat 1-1 GVCN'),
-                    selected: _roomKey == 'dm:teacherA_parentB',
-                    onSelected: (_) {
-                      setState(() => _roomKey = 'dm:teacherA_parentB');
-                      _load();
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ChoiceChip(
-                    label: const Text('Nhóm Lớp 10A1'),
-                    selected: _roomKey == 'class:10A1',
-                    onSelected: (_) {
-                      setState(() => _roomKey = 'class:10A1');
-                      _load();
-                    },
-                  ),
-                ),
-              ],
+          if (_rooms.isNotEmpty)
+            Container(
+              color: Colors.white,
+              height: 54,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                itemCount: _rooms.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (context, idx) {
+                  final r = _rooms[idx];
+                  return ChoiceChip(
+                    label: Text(r.name),
+                    selected: _roomKey == r.roomKey,
+                    onSelected: (_) => _selectRoom(r.roomKey),
+                  );
+                },
+              ),
             ),
-          ),
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: _messages.length,
-              itemBuilder: (context, index) {
-                final msg = _messages[index];
-                return Align(
-                  alignment: msg.isMe ? Alignment.centerRight : Alignment.centerLeft,
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    constraints: const BoxConstraints(maxWidth: 300),
-                    decoration: BoxDecoration(
-                      color: msg.isMe ? ClassoColors.sapphireBlue : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: msg.isMe ? null : Border.all(color: ClassoColors.border),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${msg.senderName} · ${msg.createdAt}',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: msg.isMe ? const Color(0xFFDBEAFE) : ClassoColors.textSecondary,
-                          ),
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _messages.isEmpty
+                    ? const Center(
+                        child: Text(
+                          'Chưa có tin nhắn nào trong phòng này.\nHãy bắt đầu cuộc trò chuyện!',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: ClassoColors.textSecondary, fontSize: 13),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          msg.content,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: msg.isMe ? Colors.white : ClassoColors.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: _messages.length,
+                        itemBuilder: (context, index) {
+                          final msg = _messages[index];
+                          return Align(
+                            alignment: msg.isMe ? Alignment.centerRight : Alignment.centerLeft,
+                            child: Container(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                              constraints: const BoxConstraints(maxWidth: 300),
+                              decoration: BoxDecoration(
+                                color: msg.isMe ? ClassoColors.sapphireBlue : Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: msg.isMe ? null : Border.all(color: ClassoColors.border),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${msg.senderName} · ${msg.createdAt}',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: msg.isMe
+                                          ? const Color(0xFFDBEAFE)
+                                          : ClassoColors.textSecondary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    msg.content,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: msg.isMe ? Colors.white : ClassoColors.textPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
           ),
           SafeArea(
             child: Container(
