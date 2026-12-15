@@ -275,3 +275,4 @@
    - Chạy `flutter create . --platforms=android`, nâng `intl: ^0.20.3` trong `Classo-Mobile/pubspec.yaml` khớp với `flutter_localizations` của Flutter SDK trên máy.
    - Sửa lỗi đường dẫn import tương đối (`../../../` -> `../../../../`) trên toàn bộ 8 màn hình trong `Classo-Mobile/lib/ui/features/*/views/` và sửa lỗi tràn ngang `RenderFlex 7.5px` trên header `LoginView` bằng `Flexible`.
    - Kiểm chứng `flutter test`: **5/5 tests PASS** (`app_smoke_test.dart`, `auth_repository_test.dart`, `offline_cache_service_test.dart`, `portal_repository_test.dart`).
+   - Vá lỗi Gradle Kotlin cross-drive trên Windows (`D:\` vs Pub Cache `C:\`) trong `Classo-Mobile/android/gradle.properties` (`kotlin.incremental=false`) giúp biên dịch `shared_preferences_android` sạch sẽ.
