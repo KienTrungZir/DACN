@@ -1,3 +1,5 @@
+import * as zlib from 'zlib';
+import { BadRequestException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { PiiMaskerService } from './pii-masker.service';
 import { RagChunkerService } from './rag-chunker.service';
@@ -126,5 +128,44 @@ describe('Classo AI RAG Core (Sprint 17 — Chunker, PII Masker, Pre-Filter Retr
         action: 'ASK_RAG',
       }),
     );
+  });
+
+  it('extracts Vietnamese UTF-8 text accurately from a real ZIP-compressed .docx buffer and validates audience scope', async () => {
+    const chunker = new RagChunkerService();
+    const xml =
+      '<?xml version="1.0" encoding="UTF-8"?><w:document><w:body><w:p><w:r><w:t>Điều 1. Quy định đồng phục THPT Chu Văn An</w:t></w:r></w:p><w:p><w:r><w:t>Học sinh mặc áo sơ mi trắng có phù hiệu trường.</w:t></w:r></w:p></w:body></w:document>';
+    const compressed = zlib.deflateRawSync(Buffer.from(xml, 'utf8'));
+    const entryName = Buffer.from('word/document.xml', 'utf8');
+    const header = Buffer.alloc(30);
+    header.writeUInt32LE(0x04034b50, 0); // PK\x03\x04
+    header.writeUInt16LE(20, 4);
+    header.writeUInt16LE(0, 6);
+    header.writeUInt16LE(8, 8); // deflate
+    header.writeUInt32LE(compressed.length, 18);
+    header.writeUInt32LE(Buffer.byteLength(xml), 22);
+    header.writeUInt16LE(entryName.length, 26);
+    header.writeUInt16LE(0, 28);
+
+    const docxBuffer = Buffer.concat([header, entryName, compressed]);
+    const extracted = chunker.extractTextFromBuffer(docxBuffer, 'noi-quy.docx');
+    expect(extracted).toContain('Điều 1. Quy định đồng phục THPT Chu Văn An');
+    expect(extracted).toContain('Học sinh mặc áo sơ mi trắng có phù hiệu trường.');
+
+    const ragService = new RagService(
+      {} as any,
+      { log: jest.fn() } as any,
+      {} as any,
+      {} as any,
+      chunker,
+      new PiiMaskerService(),
+      new RagLlmService(),
+    );
+
+    await expect(
+      ragService.createDocument(
+        { userId: 'admin-1', schoolId: 'school-1', role: Role.SCHOOL_ADMIN },
+        { title: 'Thiếu khối', content: 'Nội dung quy định dài hơn 20 ký tự', audience: 'GRADE' },
+      ),
+    ).rejects.toThrow(BadRequestException);
   });
 });

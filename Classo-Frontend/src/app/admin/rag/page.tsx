@@ -13,19 +13,34 @@ import {
   Database,
   Loader2,
   BookOpen,
+  AlertCircle,
+  CheckCircle2,
 } from 'lucide-react';
-import { apiFetchWithAuth, apiJson } from '@/lib/api';
+import {
+  apiFetchWithAuth,
+  apiJson,
+  getStoredUser,
+  switchSeededRoleSession,
+} from '@/lib/api';
 
 interface RagDoc {
   id: string;
   title: string;
   sourceType: string;
   audience: string;
+  gradeLevel?: number | null;
+  classId?: string | null;
   fileName?: string | null;
   status: string;
   chunkCount: number;
   uploaderName?: string;
   createdAt: string;
+}
+
+interface SchoolClassOption {
+  id: string;
+  name: string;
+  gradeLevel: number;
 }
 
 interface Citation {
@@ -69,18 +84,27 @@ const SAMPLE_QUESTIONS = [
   'Giá vé máy bay đi Phú Quốc hôm nay bao nhiêu?',
 ];
 
+function unwrapPayload<T>(raw: any): T {
+  return (raw && typeof raw === 'object' && 'data' in raw && !('answer' in raw) && !('documents' in raw)
+    ? raw.data
+    : raw) as T;
+}
+
 export default function AdminRagPage() {
   const [activeTab, setActiveTab] = useState<'docs' | 'ask' | 'search'>('docs');
   const [docs, setDocs] = useState<RagDoc[]>([]);
+  const [classes, setClasses] = useState<SchoolClassOption[]>([]);
   const [totalChunks, setTotalChunks] = useState(0);
   const [loadingDocs, setLoadingDocs] = useState(true);
   const [reindexing, setReindexing] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Form thêm tài liệu
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [audience, setAudience] = useState('ALL_SCHOOL');
+  const [audience, setAudience] = useState<'ALL_SCHOOL' | 'GRADE' | 'CLASS'>('ALL_SCHOOL');
+  const [gradeLevel, setGradeLevel] = useState<number>(10);
+  const [classId, setClassId] = useState<string>('');
   const [submittingDoc, setSubmittingDoc] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
 
@@ -92,42 +116,79 @@ export default function AdminRagPage() {
   // Tìm kiếm ngữ nghĩa
   const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
   const [searchItems, setSearchItems] = useState<SearchItem[]>([]);
 
-  const loadDocuments = useCallback(async () => {
+  const ensureAdminAndLoad = useCallback(async () => {
     setLoadingDocs(true);
     try {
-      const res = await apiJson<{
-        data?: { totalDocuments: number; totalChunks: number; documents: RagDoc[] };
-      }>('/rag/documents');
-      const payload = res.data;
-      setDocs(payload?.documents ?? []);
-      setTotalChunks(payload?.totalChunks ?? 0);
+      const storedUser = getStoredUser();
+      if (
+        storedUser &&
+        storedUser.currentRole !== 'SCHOOL_ADMIN' &&
+        storedUser.currentRole !== 'SUPER_ADMIN'
+      ) {
+        await switchSeededRoleSession('SCHOOL_ADMIN');
+      }
+
+      const [rawDocs, rawClasses] = await Promise.all([
+        apiJson<any>('/rag/documents'),
+        apiJson<any>('/classes').catch(() => []),
+      ]);
+
+      const docPayload = unwrapPayload<{
+        totalDocuments?: number;
+        totalChunks?: number;
+        documents?: RagDoc[];
+      }>(rawDocs);
+
+      const classList: SchoolClassOption[] = Array.isArray(rawClasses)
+        ? rawClasses
+        : Array.isArray(rawClasses?.items)
+          ? rawClasses.items
+          : [];
+
+      setDocs(docPayload?.documents ?? []);
+      setTotalChunks(docPayload?.totalChunks ?? 0);
+      setClasses(classList);
+      if (classList.length > 0) {
+        setClassId((prev) => prev || classList[0].id);
+      }
+      setNotice((prev) => (prev?.type === 'error' ? null : prev));
     } catch (err) {
-      setFeedback(`Không tải được kho tri thức: ${(err as Error).message}`);
+      setNotice({
+        type: 'error',
+        text: `Không tải được kho tri thức: ${(err as Error).message}`,
+      });
     } finally {
       setLoadingDocs(false);
     }
   }, []);
 
   useEffect(() => {
-    loadDocuments();
-  }, [loadDocuments]);
+    void ensureAdminAndLoad();
+    const onAuthChanged = () => void ensureAdminAndLoad();
+    window.addEventListener('classo:auth-changed', onAuthChanged);
+    return () => window.removeEventListener('classo:auth-changed', onAuthChanged);
+  }, [ensureAdminAndLoad]);
 
   const handleReindex = async () => {
     setReindexing(true);
-    setFeedback(null);
+    setNotice(null);
     try {
-      const res = await apiJson<{
-        data?: { seededPolicyDocs: number; syncedLiveRecords: number; totalChunks: number };
-      }>('/rag/reindex-school', { method: 'POST' });
-      const d = res.data;
-      setFeedback(
-        `Đã đồng bộ thành công: ${d?.seededPolicyDocs ?? 0} quy chế mới, ${d?.syncedLiveRecords ?? 0} bản ghi Thông báo/Feed/Nhận xét, tổng ${d?.totalChunks ?? 0} vector chunks.`,
-      );
-      await loadDocuments();
+      const raw = await apiJson<any>('/rag/reindex-school', { method: 'POST' });
+      const d = unwrapPayload<{
+        seededPolicyDocs?: number;
+        syncedLiveRecords?: number;
+        totalChunks?: number;
+      }>(raw);
+      setNotice({
+        type: 'success',
+        text: `Đồng bộ thành công: ${d?.seededPolicyDocs ?? 0} quy chế mới, ${d?.syncedLiveRecords ?? 0} bản ghi Thông báo/Feed/Nhận xét, tổng ${d?.totalChunks ?? 0} vector chunks trong pgvector.`,
+      });
+      await ensureAdminAndLoad();
     } catch (err) {
-      setFeedback(`Lỗi đồng bộ: ${(err as Error).message}`);
+      setNotice({ type: 'error', text: `Lỗi đồng bộ: ${(err as Error).message}` });
     } finally {
       setReindexing(false);
     }
@@ -137,23 +198,31 @@ export default function AdminRagPage() {
     e.preventDefault();
     if (!title.trim() || !content.trim()) return;
     setSubmittingDoc(true);
-    setFeedback(null);
+    setNotice(null);
     try {
-      await apiJson('/rag/documents', {
+      const body: Record<string, any> = {
+        title: title.trim(),
+        content: content.trim(),
+        sourceType: 'POLICY_DOC',
+        audience,
+      };
+      if (audience === 'GRADE') body.gradeLevel = Number(gradeLevel);
+      if (audience === 'CLASS') body.classId = classId;
+
+      const raw = await apiJson<any>('/rag/documents', {
         method: 'POST',
-        body: JSON.stringify({
-          title: title.trim(),
-          content: content.trim(),
-          sourceType: 'POLICY_DOC',
-          audience,
-        }),
+        body: JSON.stringify(body),
       });
+      const created = unwrapPayload<{ chunkCount?: number }>(raw);
       setTitle('');
       setContent('');
-      setFeedback('Đã nạp tài liệu và sinh vector thành công!');
-      await loadDocuments();
+      setNotice({
+        type: 'success',
+        text: `Đã nạp tài liệu và sinh ${created?.chunkCount ?? ''} vector chunks thành công!`,
+      });
+      await ensureAdminAndLoad();
     } catch (err) {
-      setFeedback(`Lỗi nạp tài liệu: ${(err as Error).message}`);
+      setNotice({ type: 'error', text: `Lỗi nạp tài liệu: ${(err as Error).message}` });
     } finally {
       setSubmittingDoc(false);
     }
@@ -163,25 +232,35 @@ export default function AdminRagPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingFile(true);
-    setFeedback(null);
+    setNotice(null);
     try {
       const formData = new FormData();
       formData.append('file', file);
       if (title.trim()) formData.append('title', title.trim());
       formData.append('audience', audience);
+      if (audience === 'GRADE') formData.append('gradeLevel', String(gradeLevel));
+      if (audience === 'CLASS' && classId) formData.append('classId', classId);
+
       const res = await apiFetchWithAuth('/rag/documents/upload', {
         method: 'POST',
         body: formData,
       });
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || `HTTP ${res.status}`);
+        const msg = Array.isArray(json?.message)
+          ? json.message.join(', ')
+          : json?.message || `HTTP ${res.status}`;
+        throw new Error(msg);
       }
+      const created = unwrapPayload<{ chunkCount?: number }>(json);
       setTitle('');
-      setFeedback(`Đã tải tệp "${file.name}" và tạo vector chunks thành công!`);
-      await loadDocuments();
+      setNotice({
+        type: 'success',
+        text: `Đã tải tệp "${file.name}" và tạo ${created?.chunkCount ?? ''} vector chunks thành công!`,
+      });
+      await ensureAdminAndLoad();
     } catch (err) {
-      setFeedback(`Lỗi tải tệp: ${(err as Error).message}`);
+      setNotice({ type: 'error', text: `Lỗi tải tệp: ${(err as Error).message}` });
     } finally {
       setUploadingFile(false);
       e.target.value = '';
@@ -192,10 +271,10 @@ export default function AdminRagPage() {
     if (!confirm(`Xóa tài liệu "${docTitle}" và toàn bộ vector chunks liên quan?`)) return;
     try {
       await apiJson(`/rag/documents/${id}`, { method: 'DELETE' });
-      setFeedback(`Đã xóa "${docTitle}".`);
-      await loadDocuments();
+      setNotice({ type: 'success', text: `Đã xóa "${docTitle}".` });
+      await ensureAdminAndLoad();
     } catch (err) {
-      setFeedback(`Lỗi xóa tài liệu: ${(err as Error).message}`);
+      setNotice({ type: 'error', text: `Lỗi xóa tài liệu: ${(err as Error).message}` });
     }
   };
 
@@ -204,15 +283,21 @@ export default function AdminRagPage() {
     if (!q) return;
     setQuestion(q);
     setAsking(true);
+    setNotice(null);
     setAskResult(null);
     try {
-      const res = await apiJson<{ data?: AskResponse }>('/rag/ask', {
+      const raw = await apiJson<any>('/rag/ask', {
         method: 'POST',
         body: JSON.stringify({ question: q, topK: 6 }),
       });
-      if (res.data) setAskResult(res.data);
+      const result = unwrapPayload<AskResponse>(raw);
+      if (result && typeof result.answer === 'string') {
+        setAskResult(result);
+      } else {
+        throw new Error('Phản hồi từ máy chủ AI không đúng định dạng.');
+      }
     } catch (err) {
-      setFeedback(`Lỗi hỏi đáp AI: ${(err as Error).message}`);
+      setNotice({ type: 'error', text: `Lỗi hỏi đáp AI: ${(err as Error).message}` });
     } finally {
       setAsking(false);
     }
@@ -222,13 +307,16 @@ export default function AdminRagPage() {
     e.preventDefault();
     if (!searchQuery.trim()) return;
     setSearching(true);
+    setHasSearched(true);
+    setNotice(null);
     try {
-      const res = await apiJson<{ data?: { items: SearchItem[] } }>(
+      const raw = await apiJson<any>(
         `/rag/search?q=${encodeURIComponent(searchQuery.trim())}&topK=8`,
       );
-      setSearchItems(res.data?.items ?? []);
+      const payload = unwrapPayload<{ items?: SearchItem[] }>(raw);
+      setSearchItems(payload?.items ?? []);
     } catch (err) {
-      setFeedback(`Lỗi tìm kiếm ngữ nghĩa: ${(err as Error).message}`);
+      setNotice({ type: 'error', text: `Lỗi tìm kiếm ngữ nghĩa: ${(err as Error).message}` });
     } finally {
       setSearching(false);
     }
@@ -236,7 +324,7 @@ export default function AdminRagPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header & KPI Strip */}
+      {/* Header & Reindex Button */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
@@ -244,7 +332,7 @@ export default function AdminRagPage() {
             Kho Tri Thức AI (Classo RAG · pgvector)
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Quản lý tài liệu quy chế, đồng bộ thông báo/bảng tin thành vector và kiểm thử Hỏi đáp có tiền lọc quyền theo trường.
+            Quản lý tài liệu quy chế, đồng bộ thông báo/bảng tin thành vector 768 chiều và kiểm thử Hỏi đáp có tiền lọc quyền theo trường.
           </p>
         </div>
         <button
@@ -258,15 +346,33 @@ export default function AdminRagPage() {
         </button>
       </div>
 
-      {feedback && (
-        <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 flex items-center justify-between">
-          <span>{feedback}</span>
-          <button onClick={() => setFeedback(null)} className="text-xs font-bold underline ml-4">
+      {notice && (
+        <div
+          className={`rounded-xl border px-4 py-3 text-sm flex items-center justify-between gap-3 ${
+            notice.type === 'error'
+              ? 'border-rose-200 bg-rose-50 text-rose-800'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {notice.type === 'error' ? (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            )}
+            <span>{notice.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            className="text-xs font-bold underline shrink-0"
+          >
             Đóng
           </button>
         </div>
       )}
 
+      {/* KPI Strip */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600">
@@ -298,7 +404,7 @@ export default function AdminRagPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-slate-200 pb-2">
+      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
         {[
           { key: 'docs', label: 'Kho tài liệu & Vector', icon: BookOpen },
           { key: 'ask', label: 'Kiểm thử Hỏi đáp AI', icon: Sparkles },
@@ -349,7 +455,7 @@ export default function AdminRagPage() {
               </label>
               <select
                 value={audience}
-                onChange={(e) => setAudience(e.target.value)}
+                onChange={(e) => setAudience(e.target.value as any)}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white"
               >
                 <option value="ALL_SCHOOL">Toàn trường (ALL_SCHOOL)</option>
@@ -357,6 +463,43 @@ export default function AdminRagPage() {
                 <option value="CLASS">Theo Lớp (CLASS)</option>
               </select>
             </div>
+
+            {audience === 'GRADE' && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Chọn Khối áp dụng
+                </label>
+                <select
+                  value={gradeLevel}
+                  onChange={(e) => setGradeLevel(Number(e.target.value))}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white"
+                >
+                  <option value={10}>Khối 10</option>
+                  <option value={11}>Khối 11</option>
+                  <option value={12}>Khối 12</option>
+                </select>
+              </div>
+            )}
+
+            {audience === 'CLASS' && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Chọn Lớp áp dụng
+                </label>
+                <select
+                  value={classId}
+                  onChange={(e) => setClassId(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white"
+                >
+                  {classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      Lớp {c.name} (Khối {c.gradeLevel})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Nội dung văn bản (hỗ trợ tiêu đề Điều / Mục / Markdown)
@@ -365,7 +508,7 @@ export default function AdminRagPage() {
                 rows={7}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                placeholder="Dán nội dung quy chế hoặc tải tệp .txt/.md bên dưới..."
+                placeholder="Dán nội dung quy chế hoặc tải tệp .docx/.txt/.md bên dưới..."
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
               />
             </div>
@@ -380,10 +523,10 @@ export default function AdminRagPage() {
               </button>
               <label className="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold cursor-pointer">
                 {uploadingFile ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-                Tải file
+                Tải file (.docx/.txt/.md)
                 <input
                   type="file"
-                  accept=".txt,.md,.csv,.pdf,.docx"
+                  accept=".txt,.md,.csv,.docx,.pdf"
                   onChange={handleFileUpload}
                   className="hidden"
                 />
@@ -398,7 +541,10 @@ export default function AdminRagPage() {
               <span className="text-xs text-slate-500">{docs.length} tài liệu</span>
             </div>
             {loadingDocs ? (
-              <div className="p-8 text-center text-slate-500 text-sm">Đang tải kho tri thức...</div>
+              <div className="p-8 text-center text-slate-500 text-sm flex items-center justify-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Đang tải kho tri thức...
+              </div>
             ) : docs.length === 0 ? (
               <div className="p-8 text-center text-slate-500 text-sm">
                 Chưa có tài liệu nào. Bấm <b>&ldquo;Nạp 4 Quy chế mẫu & Đồng bộ DB&rdquo;</b> để khởi tạo ngay!
@@ -415,6 +561,7 @@ export default function AdminRagPage() {
                         </span>
                         <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium">
                           {doc.audience}
+                          {doc.gradeLevel ? ` (K${doc.gradeLevel})` : ''}
                         </span>
                         <span>{doc.chunkCount} chunks</span>
                         <span>· {doc.status}</span>
@@ -438,13 +585,17 @@ export default function AdminRagPage() {
 
       {activeTab === 'ask' && (
         <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div className="text-xs font-semibold text-slate-500">
+            Câu hỏi mẫu (bấm để hỏi thử ngay):
+          </div>
           <div className="flex flex-wrap gap-2">
             {SAMPLE_QUESTIONS.map((q) => (
               <button
                 key={q}
                 type="button"
+                disabled={asking}
                 onClick={() => handleAsk(q)}
-                className="text-xs px-3 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 font-medium transition"
+                className="text-xs px-3 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 font-medium transition disabled:opacity-50"
               >
                 {q}
               </button>
@@ -468,6 +619,13 @@ export default function AdminRagPage() {
               Hỏi AI
             </button>
           </div>
+
+          {asking && (
+            <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-4 text-sm text-blue-700 flex items-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Đang tiền lọc phân quyền (Pre-Filter), truy xuất pgvector và tổng hợp câu trả lời từ Gemini...
+            </div>
+          )}
 
           {askResult && (
             <div className="space-y-4 pt-2">
@@ -501,7 +659,7 @@ export default function AdminRagPage() {
                         )}
                         <div className="text-slate-600 mt-1 line-clamp-3">{c.excerpt}</div>
                         <div className="text-[11px] text-slate-400 mt-1.5">
-                          {c.sourceType} · {c.audience} · Score: {c.score}
+                          {c.sourceType} · {c.audience} · Hybrid Score: {c.score}
                         </div>
                       </div>
                     ))}
@@ -519,7 +677,7 @@ export default function AdminRagPage() {
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm kiếm ngữ nghĩa trên Nội quy, Thông báo, Bảng tin..."
+              placeholder="Tìm kiếm ngữ nghĩa trên Nội quy, Thông báo, Bảng tin (VD: đồng phục, STEM, học lực giỏi)..."
               className="flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm"
             />
             <button
@@ -532,10 +690,16 @@ export default function AdminRagPage() {
             </button>
           </form>
 
+          {hasSearched && !searching && searchItems.length === 0 && (
+            <div className="p-6 text-center text-sm text-slate-500 rounded-xl border border-dashed border-slate-200">
+              Không tìm thấy đoạn tài liệu nào khớp với từ khóa tìm kiếm.
+            </div>
+          )}
+
           <div className="space-y-3">
             {searchItems.map((item) => (
               <div key={item.id} className="rounded-xl border border-slate-200 p-4">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="font-bold text-sm text-slate-900">
                     {item.title} {item.sectionTitle ? `— ${item.sectionTitle}` : ''}
                   </div>
@@ -543,7 +707,7 @@ export default function AdminRagPage() {
                     Hybrid: {item.hybridScore} (Vec {item.vectorScore} / FTS {item.ftsScore})
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 mt-1.5">{item.excerpt}</p>
+                <p className="text-xs text-slate-600 mt-1.5 whitespace-pre-line">{item.excerpt}</p>
               </div>
             ))}
           </div>

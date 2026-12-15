@@ -1,4 +1,9 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -188,6 +193,14 @@ export class RagService {
       throw new ForbiddenException('Chỉ Ban Giám Hiệu mới được quản lý kho tài liệu quy chế.');
     }
 
+    const audience = dto.audience ?? 'ALL_SCHOOL';
+    if (audience === 'GRADE' && !dto.gradeLevel) {
+      throw new BadRequestException('Vui lòng chọn Khối lớp (gradeLevel) khi phạm vi là Theo Khối.');
+    }
+    if (audience === 'CLASS' && !dto.classId) {
+      throw new BadRequestException('Vui lòng chọn Lớp học (classId) khi phạm vi là Theo Lớp.');
+    }
+
     const doc = await this.ingestionService.createAndIngestDocument({
       schoolId: user.schoolId,
       uploadedBy: user.userId,
@@ -225,12 +238,14 @@ export class RagService {
     file: Express.Multer.File,
     title?: string,
     audience = 'ALL_SCHOOL',
+    gradeLevel?: number,
+    classId?: string,
     ipAddress?: string,
   ) {
     const extracted = this.chunker.extractTextFromBuffer(file.buffer, file.originalname);
     if (!extracted || extracted.length < 20) {
-      throw new ForbiddenException(
-        'Không thể trích xuất đủ nội dung văn bản từ tệp tải lên. Vui lòng thử file .txt, .md hoặc dán nội dung trực tiếp.',
+      throw new BadRequestException(
+        'Không trích xuất được nội dung văn bản từ tệp tải lên (tệp có thể là ảnh scan hoặc trống). Vui lòng dùng tệp .docx, .txt, .md hoặc dán nội dung trực tiếp.',
       );
     }
 
@@ -241,6 +256,8 @@ export class RagService {
         content: extracted,
         sourceType: 'POLICY_DOC',
         audience: audience as any,
+        gradeLevel,
+        classId,
         fileName: file.originalname,
       },
       ipAddress,

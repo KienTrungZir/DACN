@@ -97,6 +97,8 @@ export class RagController {
     @UploadedFile() file: Express.Multer.File,
     @Body('title') title?: string,
     @Body('audience') audience?: string,
+    @Body('gradeLevel') gradeLevel?: string,
+    @Body('classId') classId?: string,
     @Ip() ip?: string,
   ) {
     if (!file) {
@@ -107,6 +109,8 @@ export class RagController {
       file,
       title,
       audience || 'ALL_SCHOOL',
+      gradeLevel ? Number(gradeLevel) : undefined,
+      classId || undefined,
       ip,
     );
     return { success: true, message: 'Đã tải lên và nhúng vector thành công', data };

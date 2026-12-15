@@ -289,5 +289,6 @@
      - `RagIngestionService` + BullMQ `rag-ingestion` processor + 4 bộ quy chế mẫu chuẩn (`rag-policy-seed.data.ts`) + đồng bộ Thông báo, Bảng tin, Nhận xét điểm & Đơn nghỉ vào `pgvector`.
      - Endpoints: `POST /rag/ask`, `GET /rag/search`, `GET /rag/documents`, `POST /rag/documents`, `POST /rag/documents/upload`, `POST /rag/reindex-school`, `DELETE /rag/documents/:id` (ghi `AuditLog` `ASK_RAG`, `INGEST_DOCUMENT`, `REINDEX_RAG_SCHOOL`).
    - **Frontend (`Classo-Frontend`)**: Tạo trang quản trị kho tri thức `/admin/rag` (gắn vào `AdminSidebarNav`) với 3 tab: Kho tài liệu & Upload, Kiểm thử Hỏi đáp AI kèm nguồn trích dẫn + PII counter, Tìm kiếm ngữ nghĩa Hybrid.
-   - **Kiểm chứng**: `prisma migrate deploy` PASS, `nest build` PASS, **12/12 Jest suites (50/50 tests) PASS**, `next build` PASS (**26/26 static pages**).
+   - **Kiểm chứng**: `prisma migrate deploy` PASS, `nest build` PASS, **12/12 Jest suites (51/51 tests) PASS**, `next build` PASS (**26/26 static pages**).
+   - **Bản vá nóng `/admin/rag`**: Sửa lỗi bóc tách `apiJson` (`res.data` bị đọc 2 lần làm ẩn danh sách tài liệu, câu trả lời Gemini và kết quả tìm kiếm), xử lý race condition chuyển phiên `SCHOOL_ADMIN` khi mở trực tiếp `/admin/rag`, bổ sung chọn Khối/Lớp động khi nạp tài liệu `GRADE`/`CLASS` và giải nén thực `word/document.xml` cho file `.docx` tải lên.
    - Dời cờ sang **Sprint 18 (Hybrid Tool Calling cho 4 vai trò, Tóm tắt "Bạn bỏ lỡ gì", Floating Chat Web & AI Mobile)**.
