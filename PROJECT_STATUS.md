@@ -4,7 +4,7 @@
 > **Vai trò của AI:** Lead Fullstack Developer phụ trách toàn bộ hệ thống Classo (Web, Backend, Infra, Mobile Flutter & UI Figma).  
 > **🎨 Figma Design File:** [Classo — Web & Mobile UI Design System](https://www.figma.com/design/1WaGMz9J8fCIQ5k6dsoX5S) (`fileKey: 1WaGMz9J8fCIQ5k6dsoX5S`)  
 > **🌐 Cloudflare Tunnel (`testserver`):** Web `https://classo.localexplorerai.site` (`localhost:3100`) | API `https://api-classo.localexplorerai.site` (`localhost:4100`) | Adminer `localhost:8082`  
-> **🚩 CỘT MỐC ĐANG CẮM CỜ HIỆN TẠI:** **GIAI ĐOẠN 5 - SPRINT 15 (Security Audit, Tenant Isolation Test & E2E Test Playwright)**
+> **🚩 CỘT MỐC ĐANG CẮM CỜ HIỆN TẠI:** **GIAI ĐOẠN 5 - SPRINT 16 (Đóng gói Docker Production, Reverse Proxy Nginx & Hướng dẫn triển khai chạy thử Pilot)**
 
 ---
 
@@ -116,8 +116,12 @@
 ---
 
 ### 🚩 Giai đoạn 5: Kiểm thử Toàn diện & Chạy Thử nghiệm (Pilot) (ĐANG THỰC HIỆN)
-- [ ] **Sprint 15 (Current Flag 🚩)**: Security Audit, Tenant Isolation Test, E2E Test (Playwright).
-- [ ] **Sprint 16**: Đóng gói Docker Production & Triển khai chạy thử tại 1-2 trường.
+- [x] **Sprint 15: Security Audit, Tenant Isolation Test & E2E Test (Playwright) (HOÀN THÀNH ✅)**:
+  - [x] Gia cố bảo mật HTTP Security Headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, tắt `X-Powered-By`) trên cả `Classo-Backend` và `Classo-Frontend`.
+  - [x] Triển khai `RateLimitGuard` toàn cục (`200 req/phút/IP`) & chống brute-force cho `POST /api/v1/auth/login` (`15 req/phút/IP`, trả chuẩn `429 Too Many Requests` kèm `X-RateLimit-*`, `Retry-After`) và bổ sung `GET /api/v1/health` kiểm tra sức khỏe API + PostgreSQL.
+  - [x] Xây dựng bộ kiểm thử cách ly đa trường & bảo vệ dữ liệu trẻ em (`src/common/security/tenant-isolation.spec.ts`), báo cáo kiểm toán bảo mật (`docs/04-SECURITY-AUDIT-REPORT.md`), và bộ E2E Playwright (`Classo-Frontend/playwright.config.ts`, `e2e/auth-and-portals.spec.ts`, `e2e/leave-attendance-flow.spec.ts`, `e2e/security-headers.spec.ts`).
+  - [x] Kiểm chứng: `Classo-Backend` (`nest build` PASS, **11/11 Jest suites — 46/46 tests PASS**), `Classo-Frontend` (`next build` PASS **25/25 static pages**).
+- [ ] **Sprint 16 (Current Flag 🚩)**: Đóng gói Docker Production & Triển khai chạy thử tại 1-2 trường.
 
 ---
 
@@ -254,3 +258,9 @@
      - Tích hợp vào `AuthRepository`, `PortalRepository`, `main.dart`, `app_router.dart`, `ProfileView`, bổ sung unit test `test/offline_cache_service_test.dart` và cập nhật hướng dẫn build Android Studio / iOS & cấu hình FCM trong `Classo-Mobile/README.md`.
    - **Kiểm chứng**: `prisma generate` PASS, `nest build` PASS, **10/10 Jest suites (39/39 unit tests) PASS**.
    - Dời cờ sang **Giai đoạn 5 — Sprint 15 (Security Audit, Tenant Isolation Test & E2E Test Playwright)**.
+2. **Hoàn thành Sprint 15 (Security Audit, Multi-Tenant Isolation Test & Playwright E2E Suite)**:
+   - **Security Hardening**: Tắt `X-Powered-By` và cấu hình đầy đủ HTTP Security Headers trên `Classo-Backend/src/main.ts` và `Classo-Frontend/next.config.mjs` (hỗ trợ bật `NEXT_OUTPUT=standalone` cho Docker Linux); thêm `RateLimitGuard` (sliding window chống brute-force `/auth/login` + global limit) và endpoint `GET /api/v1/health`.
+   - **Security & Isolation Testing**: Viết bộ kiểm thử `src/common/security/tenant-isolation.spec.ts` kiểm chứng RateLimitGuard (`429`), RolesGuard (`403`), cách ly đa trường (`AuditService`, `LearningService`), quyền riêng tư trẻ em Nghị định 13/2023 (`LeaveRequestsService`, `ChatService` DM 1-1, `NotificationsService`), và lập báo cáo `docs/04-SECURITY-AUDIT-REPORT.md`.
+   - **Playwright E2E Suite**: Tạo `Classo-Frontend/playwright.config.ts`, 3 file kịch bản `e2e/auth-and-portals.spec.ts`, `e2e/leave-attendance-flow.spec.ts`, `e2e/security-headers.spec.ts`, và script `test:e2e`.
+   - **Kiểm chứng**: `nest build` PASS, **11/11 Jest suites — 46/46 tests PASS**, `next build` PASS (**25/25 static pages**).
+   - Dời cờ sang **Giai đoạn 5 — Sprint 16 (Đóng gói Docker Production & Triển khai chạy thử Pilot)**.

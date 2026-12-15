@@ -201,7 +201,7 @@ Sau khi chạy `npx prisma db seed`, hệ thống tự tạo sẵn dữ liệu m
 ## 🧪 Kiểm thử & Build
 
 ```bash
-# Chạy toàn bộ Unit Tests Backend (10 suites / 39 tests)
+# Chạy toàn bộ Unit & Security Tests Backend (11 suites / 46 tests)
 pnpm --filter classo-backend test
 
 # Build Production toàn bộ Monorepo (Backend + Frontend)
@@ -228,6 +228,7 @@ cd Classo-Mobile && flutter test
 - [01-THIET-KE-CO-SO-DU-LIEU.md](docs/01-THIET-KE-CO-SO-DU-LIEU.md) — Thiết kế CSDL 19 bảng Multi-tenant
 - [02-KIEN-TRUC-HE-THONG.md](docs/02-KIEN-TRUC-HE-THONG.md) — Kiến trúc Monorepo, Realtime & Queue
 - [03-PHAN-QUYEN-VA-BAO-MAT.md](docs/03-PHAN-QUYEN-VA-BAO-MAT.md) — Ma trận phân quyền RBAC/ABAC & Nghị định 13/2023
+- [04-SECURITY-AUDIT-REPORT.md](docs/04-SECURITY-AUDIT-REPORT.md) — Báo cáo Kiểm toán Bảo mật & Cách ly Đa trường (Sprint 15)
 - [ROADMAP.md](docs/ROADMAP.md) & [PROJECT_STATUS.md](PROJECT_STATUS.md) — Lộ trình 16 Sprint & Trạng thái hiện tại
 
 ### Tiến độ hiện tại

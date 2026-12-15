@@ -39,6 +39,20 @@ loadLocalEnvFile();
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  // 0. HTTP Security Headers (chống Clickjacking, MIME sniffing, ẩn thông tin server)
+  const expressApp = app.getHttpAdapter().getInstance();
+  if (typeof expressApp?.disable === 'function') {
+    expressApp.disable('x-powered-by');
+  }
+  app.use((_req: any, res: any, next: () => void) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    next();
+  });
+
   // 1. CORS (cho phép localhost & domain Cloudflare Tunnel)
   app.enableCors({
     origin: [
