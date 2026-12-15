@@ -1,12 +1,19 @@
 import '../../domain/models/portal_models.dart';
 import '../services/classo_api_client.dart';
+import '../services/offline_cache_service.dart';
 
 /// Repository cung cấp dữ liệu Điểm danh, Thời khóa biểu, Bảng điểm & Thông báo.
-/// Tự động gọi API thật khi có token JWT, và fallback sang dữ liệu mẫu khi chạy Demo/Offline.
+/// Tự động gọi API thật khi có token JWT, lưu Offline Cache bằng SharedPreferences
+/// và trả dữ liệu cache khi thiết bị mất mạng.
 class PortalRepository {
-  PortalRepository({required ClassoApiClient apiClient}) : _apiClient = apiClient;
+  PortalRepository({
+    required ClassoApiClient apiClient,
+    OfflineCacheService? cacheService,
+  })  : _apiClient = apiClient,
+        _cacheService = cacheService;
 
   final ClassoApiClient _apiClient;
+  final OfflineCacheService? _cacheService;
 
   final List<LeaveRequestItem> _demoLeaves = [
     const LeaveRequestItem(
@@ -82,7 +89,7 @@ class PortalRepository {
         final data = await _apiClient.get('/timetable/my-schedule');
         final rawSlots = data['slots'] as List<dynamic>? ?? [];
         if (rawSlots.isNotEmpty) {
-          return rawSlots
+          final parsed = rawSlots
               .map(
                 (item) => TimetableSlot(
                   period: (item['period'] as num?)?.toInt() ?? 1,
@@ -93,9 +100,12 @@ class PortalRepository {
                 ),
               )
               .toList();
+          await _cacheService?.saveTimetable(parsed);
+          return parsed;
         }
       } catch (_) {
-        // Fallback offline/demo
+        final cached = await _cacheService?.loadTimetable();
+        if (cached != null && cached.isNotEmpty) return cached;
       }
     }
 
@@ -155,7 +165,7 @@ class PortalRepository {
         }
 
         if (rawSubjects.isNotEmpty) {
-          return rawSubjects.map((s) {
+          final parsed = rawSubjects.map((s) {
             final map = s as Map<String, dynamic>;
             final scores = (map['scores'] as Map<String, dynamic>?) ?? const {};
             return SubjectGrade(
@@ -168,9 +178,12 @@ class PortalRepository {
               rank: (map['rank'] ?? 'Chưa xếp loại').toString(),
             );
           }).toList();
+          await _cacheService?.saveGrades(parsed);
+          return parsed;
         }
       } catch (_) {
-        // Fallback offline/demo
+        final cached = await _cacheService?.loadGrades();
+        if (cached != null && cached.isNotEmpty) return cached;
       }
     }
 
@@ -229,12 +242,15 @@ class PortalRepository {
         final data = await _apiClient.get('/notifications/inbox');
         final items = data['items'] as List<dynamic>? ?? [];
         if (items.isNotEmpty) {
-          return items
+          final parsed = items
               .map((e) => AppNotification.fromJson(e as Map<String, dynamic>))
               .toList();
+          await _cacheService?.saveNotifications(parsed);
+          return parsed;
         }
       } catch (_) {
-        // Fallback offline/demo
+        final cached = await _cacheService?.loadNotifications();
+        if (cached != null && cached.isNotEmpty) return cached;
       }
     }
 
@@ -277,7 +293,7 @@ class PortalRepository {
       try {
         final res = await _apiClient.get('/leave-requests/my-children');
         final rawList = res['data'] as List<dynamic>? ?? [];
-        return rawList.map((e) {
+        final parsed = rawList.map((e) {
           final map = e as Map<String, dynamic>;
           final st = (map['status'] ?? 'PENDING').toString().toUpperCase();
           final parsedStatus = st == 'APPROVED'
@@ -294,8 +310,11 @@ class PortalRepository {
             reviewNote: map['reviewNote']?.toString(),
           );
         }).toList();
+        await _cacheService?.saveLeaveRequests(parsed);
+        return parsed;
       } catch (_) {
-        // Fallback offline/demo
+        final cached = await _cacheService?.loadLeaveRequests();
+        if (cached != null && cached.isNotEmpty) return cached;
       }
     }
     return List<LeaveRequestItem>.unmodifiable(_demoLeaves);
@@ -351,9 +370,11 @@ class PortalRepository {
         _demoFeed
           ..clear()
           ..addAll(mapped);
+        await _cacheService?.saveFeedPosts(mapped);
         return List<FeedPostItem>.unmodifiable(_demoFeed);
       } catch (_) {
-        // Fallback offline/demo
+        final cached = await _cacheService?.loadFeedPosts();
+        if (cached != null && cached.isNotEmpty) return cached;
       }
     }
     return List<FeedPostItem>.unmodifiable(_demoFeed);
@@ -385,7 +406,7 @@ class PortalRepository {
         final encodedKey = Uri.encodeComponent(roomKey);
         final res = await _apiClient.get('/chat/rooms/$encodedKey/messages');
         final rawMsgs = res['messages'] as List<dynamic>? ?? [];
-        return rawMsgs.map((e) {
+        final parsed = rawMsgs.map((e) {
           final map = e as Map<String, dynamic>;
           return ChatMessageItem(
             id: (map['id'] ?? '').toString(),
@@ -396,8 +417,11 @@ class PortalRepository {
             createdAt: (map['createdAt'] ?? '').toString(),
           );
         }).toList();
+        await _cacheService?.saveChatMessages(roomKey, parsed);
+        return parsed;
       } catch (_) {
-        // Fallback offline/demo
+        final cached = await _cacheService?.loadChatMessages(roomKey);
+        if (cached != null && cached.isNotEmpty) return cached;
       }
     }
     return List<ChatMessageItem>.unmodifiable(_demoChats[roomKey] ?? const []);

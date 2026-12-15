@@ -1,10 +1,10 @@
 # TRẠNG THÁI HIỆN TẠI CỦA DỰ ÁN CLASSO (PROJECT STATUS & ROADMAP)
 
-> **Cập nhật lần cuối:** 13/12/2026  
+> **Cập nhật lần cuối:** 15/12/2026  
 > **Vai trò của AI:** Lead Fullstack Developer phụ trách toàn bộ hệ thống Classo (Web, Backend, Infra, Mobile Flutter & UI Figma).  
 > **🎨 Figma Design File:** [Classo — Web & Mobile UI Design System](https://www.figma.com/design/1WaGMz9J8fCIQ5k6dsoX5S) (`fileKey: 1WaGMz9J8fCIQ5k6dsoX5S`)  
 > **🌐 Cloudflare Tunnel (`testserver`):** Web `https://classo.localexplorerai.site` (`localhost:3100`) | API `https://api-classo.localexplorerai.site` (`localhost:4100`) | Adminer `localhost:8082`  
-> **🚩 CỘT MỐC ĐANG CẮM CỜ HIỆN TẠI:** **GIAI ĐOẠN 4 - SPRINT 14 (Push Notifications FCM, Offline Caching `shared_preferences` & Build test Android Studio / iOS)**
+> **🚩 CỘT MỐC ĐANG CẮM CỜ HIỆN TẠI:** **GIAI ĐOẠN 5 - SPRINT 15 (Security Audit, Tenant Isolation Test & E2E Test Playwright)**
 
 ---
 
@@ -28,7 +28,7 @@
 - [x] Cấu trúc Monorepo chuẩn Antigravity (`Classo-Backend`, `Classo-Frontend`, `Classo-Mobile`, `Classo-Infra`, `docs`, `.agents`).
 - [x] Lập Lộ trình phát triển tổng thể chi tiết 16 Sprint trong [docs/ROADMAP.md](docs/ROADMAP.md).
 - [x] Thiết lập Rule mở rộng CSDL an toàn [.agents/rules/database-evolution-extensibility.md](.agents/rules/database-evolution-extensibility.md).
-- [x] Thiết kế CSDL PostgreSQL 22 bảng Multi-tenant (`prisma/schema.prisma`, bao gồm `homeworks`, `homework_completions`, `exam_schedules`).
+- [x] Thiết kế CSDL PostgreSQL 23 bảng Multi-tenant (`prisma/schema.prisma`, bao gồm `homeworks`, `homework_completions`, `exam_schedules`, `device_tokens`).
 - [x] Cấu hình Docker Compose: PostgreSQL 16 + Redis 7 + Adminer.
 - [x] Bộ quy chuẩn Antigravity (`.agents/rules/` & `.agents/skills/`).
 - [x] Tài liệu PRD, Thiết kế CSDL, Kiến trúc, Bảo mật & phân quyền trong `docs/`.
@@ -98,7 +98,7 @@
 
 ---
 
-### 🚩 Giai đoạn 4: Mobile App với Flutter & Dart (Android Studio / iOS) (ĐANG THỰC HIỆN)
+### ✅ Giai đoạn 4: Mobile App với Flutter & Dart (Android Studio / iOS) (ĐÃ HOÀN THÀNH)
 - [x] **Sprint 12: Khởi tạo dự án Flutter (`Classo-Mobile`), Layered Architecture, `go_router` & kết nối API Backend (HOÀN THÀNH ✅)**:
   - [x] Khởi tạo `Classo-Mobile/pubspec.yaml`, `analysis_options.yaml`, `README.md` theo chuẩn Layered Architecture (`lib/domain/models`, `lib/data/{services,repositories}`, `lib/ui/{core,features}`).
   - [x] Thiết lập `ClassoTheme` (đồng bộ 1:1 `Classo Tokens` từ Figma) và `go_router` (`StatefulShellRoute.indexedStack` với 4 tab `Trang chủ`, `Điểm số`, `Thông báo`, `Tài khoản` + auth redirect).
@@ -107,12 +107,16 @@
   - [x] Mở rộng `portal_models.dart` & `portal_repository.dart` cho `LeaveRequestItem`, `FeedPostItem`, `ChatMessageItem`.
   - [x] Xây dựng 3 màn hình Native Material 3: `LeaveRequestsView` (chọn ngày, lý do nhanh, lịch sử duyệt), `FeedView` (bảng tin trường học, bài ghim, thích bài viết), `ChatView` (Chat 1-1 GVCN & Nhóm Lớp 10A1).
   - [x] Gắn routes `/leave-requests`, `/feed`, `/chat` vào `go_router`, thêm cụm 3 nút Tiện ích nhanh 1-chạm trên `HomeShellView`, và bổ sung unit test `test/portal_repository_test.dart`.
-- [ ] **Sprint 14 (Current Flag 🚩)**: Push Notifications (FCM), Offline Cache & Build test trên Android Studio / iOS.
+- [x] **Sprint 14: Push Notifications (FCM), Offline Cache & Build test trên Android Studio / iOS (HOÀN THÀNH ✅)**:
+  - [x] Backend `NotificationsModule` & Prisma: Thêm bảng vệ tinh multi-tenant `DeviceToken` (`device_tokens`) + migration `20261215063000_add_device_tokens`, API `POST /notifications/devices/register`, `DELETE /notifications/devices/unregister`, `GET /notifications/devices`, và tích hợp gửi FCM Push trong `dispatchRealtimeNotification` (hỗ trợ `FCM_SERVER_KEY` production & log dev mode an toàn). Bổ sung tự động nạp `.env` trong `src/main.ts`.
+  - [x] Mobile `Classo-Mobile`: Xây dựng `OfflineCacheService` (`shared_preferences` lưu bền vững phiên đăng nhập, TKB, Bảng điểm, Thông báo, Đơn nghỉ, Bảng tin, Chat + thời điểm đồng bộ gần nhất) và `PushNotificationService` (đăng ký/hủy FCM token, 4 tùy chọn kênh nhận thông báo đẩy, deep-link route mapping).
+  - [x] Nâng cấp `AuthRepository` (tự khôi phục phiên đăng nhập & đồng bộ FCM token), `PortalRepository` (tự lưu cache & fallback offline khi mất mạng), `ProfileView` (UI quản lý Push Notification & xóa bộ nhớ đệm Offline), bộ test `offline_cache_service_test.dart` và tài liệu build Android Studio / iOS (`Classo-Mobile/README.md`).
+  - [x] Kiểm chứng: `prisma generate` PASS, `nest build` PASS, **10/10 Jest test suites (39/39 tests) PASS**.
 
 ---
 
-### ⏳ Giai đoạn 5: Kiểm thử Toàn diện & Chạy Thử nghiệm (Pilot)
-- [ ] **Sprint 15**: Security Audit, Tenant Isolation Test, E2E Test (Playwright).
+### 🚩 Giai đoạn 5: Kiểm thử Toàn diện & Chạy Thử nghiệm (Pilot) (ĐANG THỰC HIỆN)
+- [ ] **Sprint 15 (Current Flag 🚩)**: Security Audit, Tenant Isolation Test, E2E Test (Playwright).
 - [ ] **Sprint 16**: Đóng gói Docker Production & Triển khai chạy thử tại 1-2 trường.
 
 ---
@@ -236,3 +240,17 @@
      - Sửa toàn bộ nút chết & dữ liệu fix cứng trên tất cả các màn hình: Header/Sidebar động của Admin & Teacher (đổi học kỳ thật, chuông thông báo thật, badge đơn nghỉ chờ duyệt realtime, đăng xuất thật); CRUD Sửa/Xóa Lớp học, Giáo viên, Học sinh, Import Excel thật; Quản lý TKB + Lịch thi (`/admin/timetable`); Gửi thông báo với số người nhận thật (`/admin/notifications`); Khóa sổ điểm & Audit Trail (`/admin/audit`); Điểm danh 1-chạm theo UUID thật & đổi ngày (`/teacher/attendance`); Duyệt đơn nghỉ & xem ảnh minh chứng (`/teacher/leave-requests`); Sổ điểm Excel-like bắt buộc lý do khi sửa điểm đã lưu + giao Bài tập về nhà (`/teacher/grades`); Cổng Phụ huynh (`/parent/*` upload ảnh minh chứng thật, tính danh hiệu học lực động); Cổng Học sinh (`/student` đủ 5 cột điểm có `45p`, TKB, tích hoàn thành BTVN & lịch thi từ DB); Bảng tin `/feed` & Chat `/chat` realtime qua Socket.io.
    - **Mobile (`Classo-Mobile`)**: Đồng bộ `PortalRepository` gọi trực tiếp REST API thực tế (`/grades`, `/leave-requests`, `/feed`, `/chat`) khi đăng nhập tài khoản thật.
    - **Kiểm chứng Build & Test**: `Classo-Backend` (`nest build` PASS, **10/10 Jest suites — 37/37 unit tests PASS**), `Classo-Frontend` (`next build` PASS **25/25 static pages**, 0 lỗi TypeScript/ESLint).
+
+### 📅 Ngày 15/12/2026
+1. **Hoàn thành Sprint 14 (Push Notifications FCM, Offline Cache `shared_preferences` & Hướng dẫn Build Android/iOS) — Khép lại Giai đoạn 4**:
+   - **Database & Backend (`Classo-Backend`)**:
+     - Thêm bảng vệ tinh multi-tenant `DeviceToken` (`device_tokens`) vào `prisma/schema.prisma` (có `school_id`, `user_id`, `token` unique, `platform`, `device_name`, `is_active`, `last_used_at`) cùng migration `20261215063000_add_device_tokens`.
+     - Bổ sung 3 endpoints quản lý thiết bị nhận Push Notification trong `NotificationsController` / `NotificationsService`: `POST /notifications/devices/register`, `DELETE /notifications/devices/unregister`, `GET /notifications/devices`.
+     - Tích hợp `dispatchPushNotifications` vào luồng BullMQ worker `dispatchRealtimeNotification` (tự gửi FCM khi cấu hình `FCM_SERVER_KEY` và log có cấu trúc trong môi trường dev).
+     - Bổ sung bộ nạp `.env` tự động không cần phụ thuộc ngoài tại `src/main.ts` giúp `pnpm dev:backend` luôn tải đúng `DATABASE_URL` và `PORT`.
+   - **Mobile (`Classo-Mobile`)**:
+     - Tạo `OfflineCacheService` (`lib/data/services/offline_cache_service.dart`) dùng `shared_preferences` lưu/khôi phục `AuthSession`, Thời khóa biểu, Bảng điểm, Thông báo, Đơn nghỉ, Bảng tin, Chat và mốc đồng bộ gần nhất.
+     - Tạo `PushNotificationService` (`lib/data/services/push_notification_service.dart`) quản lý đăng ký/hủy FCM device token, 4 công tắc kênh nhận thông báo và ánh xạ deep-link `go_router`.
+     - Tích hợp vào `AuthRepository`, `PortalRepository`, `main.dart`, `app_router.dart`, `ProfileView`, bổ sung unit test `test/offline_cache_service_test.dart` và cập nhật hướng dẫn build Android Studio / iOS & cấu hình FCM trong `Classo-Mobile/README.md`.
+   - **Kiểm chứng**: `prisma generate` PASS, `nest build` PASS, **10/10 Jest suites (39/39 unit tests) PASS**.
+   - Dời cờ sang **Giai đoạn 5 — Sprint 15 (Security Audit, Tenant Isolation Test & E2E Test Playwright)**.

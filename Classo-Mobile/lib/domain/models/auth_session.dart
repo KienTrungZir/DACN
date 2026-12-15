@@ -19,6 +19,19 @@ enum UserRole {
     }
   }
 
+  String get apiValue {
+    switch (this) {
+      case UserRole.parent:
+        return 'PARENT';
+      case UserRole.student:
+        return 'STUDENT';
+      case UserRole.teacher:
+        return 'TEACHER';
+      case UserRole.schoolAdmin:
+        return 'SCHOOL_ADMIN';
+    }
+  }
+
   String get displayLabel {
     switch (this) {
       case UserRole.parent:
@@ -64,7 +77,21 @@ class AuthSession {
       fullName: (user['fullName'] ?? 'Người dùng Classo') as String,
       phone: (user['phone'] ?? '') as String,
       role: UserRole.fromApi(user['role'] as String?),
+      isDemo: json['isDemo'] == true,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'accessToken': accessToken,
+      'id': userId,
+      'schoolId': schoolId,
+      'schoolName': schoolName,
+      'fullName': fullName,
+      'phone': phone,
+      'role': role.apiValue,
+      'isDemo': isDemo,
+    };
   }
 
   AuthSession copyWith({UserRole? role, String? fullName}) {

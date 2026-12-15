@@ -49,6 +49,11 @@ describe('NotificationsService', () => {
         update: jest.fn(),
         count: jest.fn(),
       },
+      deviceToken: {
+        upsert: jest.fn(),
+        updateMany: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
     };
     auditMock = {
       log: jest.fn().mockResolvedValue(undefined),
@@ -275,5 +280,65 @@ describe('NotificationsService', () => {
     expect(prismaMock.notification.update).toHaveBeenCalledTimes(1);
     const updatedContent = prismaMock.notification.update.mock.calls[0][0].data.content as string;
     expect(updatedContent).toContain('"parent-1"');
+  });
+
+  it('registers and unregisters FCM device tokens scoped to user and school', async () => {
+    const now = new Date('2026-12-15T06:30:00.000Z');
+    prismaMock.deviceToken.upsert.mockResolvedValue({
+      id: 'dev-1',
+      schoolId: 'school-1',
+      userId: 'parent-1',
+      token: 'fcm-token-abc',
+      platform: 'ANDROID',
+      deviceName: 'Pixel 9',
+      isActive: true,
+      lastUsedAt: now,
+    });
+
+    const registered = await service.registerDeviceToken(
+      { userId: 'parent-1', schoolId: 'school-1' },
+      { token: 'fcm-token-abc', platform: 'ANDROID', deviceName: 'Pixel 9' },
+    );
+
+    expect(registered).toEqual({
+      id: 'dev-1',
+      platform: 'ANDROID',
+      deviceName: 'Pixel 9',
+      isActive: true,
+      lastUsedAt: now,
+    });
+    expect(prismaMock.deviceToken.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { token: 'fcm-token-abc' },
+        create: expect.objectContaining({
+          schoolId: 'school-1',
+          userId: 'parent-1',
+        }),
+      }),
+    );
+
+    prismaMock.deviceToken.updateMany.mockResolvedValue({ count: 1 });
+    const unregistered = await service.unregisterDeviceToken(
+      { userId: 'parent-1', schoolId: 'school-1' },
+      'fcm-token-abc',
+    );
+    expect(unregistered).toEqual({ unregistered: true, count: 1 });
+  });
+
+  it('lists active registered push devices for current user', async () => {
+    prismaMock.deviceToken.findMany.mockResolvedValue([
+      {
+        id: 'dev-1',
+        platform: 'IOS',
+        deviceName: 'iPhone 16',
+        isActive: true,
+        lastUsedAt: new Date('2026-12-15T06:30:00.000Z'),
+        createdAt: new Date('2026-12-15T06:00:00.000Z'),
+      },
+    ]);
+
+    const res = await service.listMyDevices({ userId: 'parent-1', schoolId: 'school-1' });
+    expect(res.total).toBe(1);
+    expect(res.devices[0].platform).toBe('IOS');
   });
 });

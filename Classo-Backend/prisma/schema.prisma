@@ -70,6 +70,7 @@ model School {
   homeworks           Homework[]
   homeworkCompletions HomeworkCompletion[]
   examSchedules       ExamSchedule[]
+  deviceTokens        DeviceToken[]
 
   @@map("schools")
 }
@@ -96,6 +97,7 @@ model User {
   enteredGrades   GradeEntry[]            @relation("GradeEnterer")
   sentNotifications Notification[]        @relation("NotificationSender")
   createdHomeworks Homework[]             @relation("HomeworkCreator")
+  deviceTokens    DeviceToken[]
   auditLogs       AuditLog[]
 
   @@map("users")
@@ -431,4 +433,25 @@ model ExamSchedule {
 
   @@index([schoolId])
   @@map("exam_schedules")
+}
+
+// 10. Thiết bị nhận Push Notification (FCM / APNs - Multi-tenant)
+model DeviceToken {
+  id         String   @id @default(uuid())
+  schoolId   String   @map("school_id")
+  userId     String   @map("user_id")
+  token      String   @unique
+  platform   String   @default("ANDROID") // ANDROID, IOS, WEB
+  deviceName String?  @map("device_name")
+  isActive   Boolean  @default(true) @map("is_active")
+  lastUsedAt DateTime @default(now()) @map("last_used_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
+  @@index([userId])
+  @@map("device_tokens")
 }

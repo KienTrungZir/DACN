@@ -50,6 +50,28 @@ class SubjectGrade {
   final String finalExam;
   final double average;
   final String rank;
+
+  factory SubjectGrade.fromJson(Map<String, dynamic> json) {
+    return SubjectGrade(
+      subjectName: (json['subjectName'] ?? 'Môn học') as String,
+      oral: (json['oral'] ?? '-') as String,
+      quiz15: (json['quiz15'] ?? '-') as String,
+      midterm: (json['midterm'] ?? '-') as String,
+      finalExam: (json['finalExam'] ?? '-') as String,
+      average: (json['average'] as num?)?.toDouble() ?? 0.0,
+      rank: (json['rank'] ?? 'Khá') as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'subjectName': subjectName,
+        'oral': oral,
+        'quiz15': quiz15,
+        'midterm': midterm,
+        'finalExam': finalExam,
+        'average': average,
+        'rank': rank,
+      };
 }
 
 class TimetableSlot {
@@ -66,6 +88,24 @@ class TimetableSlot {
   final String subjectName;
   final String teacherName;
   final String room;
+
+  factory TimetableSlot.fromJson(Map<String, dynamic> json) {
+    return TimetableSlot(
+      period: (json['period'] as num?)?.toInt() ?? 1,
+      timeRange: (json['timeRange'] ?? '07:15 - 08:00') as String,
+      subjectName: (json['subjectName'] ?? 'Môn học') as String,
+      teacherName: (json['teacherName'] ?? 'Giáo viên') as String,
+      room: (json['room'] ?? 'Phòng 201') as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'period': period,
+        'timeRange': timeRange,
+        'subjectName': subjectName,
+        'teacherName': teacherName,
+        'room': room,
+      };
 }
 
 class AppNotification {
@@ -114,6 +154,17 @@ class AppNotification {
       isRead: isRead ?? this.isRead,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'content': content,
+        'senderName': senderName,
+        'category': category,
+        'createdAt': createdAt,
+        'priority': isUrgent ? 'URGENT' : 'NORMAL',
+        'isRead': isRead,
+      };
 }
 
 enum LeaveRequestStatus {
@@ -149,6 +200,32 @@ class LeaveRequestItem {
   final String reason;
   final LeaveRequestStatus status;
   final String? reviewNote;
+
+  factory LeaveRequestItem.fromJson(Map<String, dynamic> json) {
+    final rawStatus = (json['status'] ?? 'pending').toString().toLowerCase();
+    final status = rawStatus == 'approved'
+        ? LeaveRequestStatus.approved
+        : rawStatus == 'rejected'
+            ? LeaveRequestStatus.rejected
+            : LeaveRequestStatus.pending;
+    return LeaveRequestItem(
+      id: (json['id'] ?? '') as String,
+      fromDate: (json['fromDate'] ?? '') as String,
+      toDate: (json['toDate'] ?? '') as String,
+      reason: (json['reason'] ?? '') as String,
+      status: status,
+      reviewNote: json['reviewNote'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'fromDate': fromDate,
+        'toDate': toDate,
+        'reason': reason,
+        'status': status.name,
+        'reviewNote': reviewNote,
+      };
 }
 
 class FeedPostItem {
@@ -187,6 +264,32 @@ class FeedPostItem {
       likedByMe: likedByMe ?? this.likedByMe,
     );
   }
+
+  factory FeedPostItem.fromJson(Map<String, dynamic> json) {
+    return FeedPostItem(
+      id: (json['id'] ?? '') as String,
+      title: (json['title'] ?? '') as String,
+      content: (json['content'] ?? '') as String,
+      authorName: (json['authorName'] ?? 'Nhà trường') as String,
+      tag: (json['tag'] ?? 'Thông báo') as String,
+      createdAt: (json['createdAt'] ?? '') as String,
+      pinned: json['pinned'] == true,
+      likes: (json['likes'] as num?)?.toInt() ?? 0,
+      likedByMe: json['likedByMe'] == true,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'content': content,
+        'authorName': authorName,
+        'tag': tag,
+        'createdAt': createdAt,
+        'pinned': pinned,
+        'likes': likes,
+        'likedByMe': likedByMe,
+      };
 }
 
 class ChatMessageItem {
@@ -205,4 +308,24 @@ class ChatMessageItem {
   final bool isMe;
   final String content;
   final String createdAt;
+
+  factory ChatMessageItem.fromJson(Map<String, dynamic> json) {
+    return ChatMessageItem(
+      id: (json['id'] ?? '') as String,
+      roomKey: (json['roomKey'] ?? '') as String,
+      senderName: (json['senderName'] ?? '') as String,
+      isMe: json['isMe'] == true,
+      content: (json['content'] ?? '') as String,
+      createdAt: (json['createdAt'] ?? '') as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'roomKey': roomKey,
+        'senderName': senderName,
+        'isMe': isMe,
+        'content': content,
+        'createdAt': createdAt,
+      };
 }

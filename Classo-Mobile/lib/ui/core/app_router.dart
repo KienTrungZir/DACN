@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/portal_repository.dart';
+import '../../data/services/offline_cache_service.dart';
+import '../../data/services/push_notification_service.dart';
 import '../features/auth/views/login_view.dart';
 import '../features/chat/views/chat_view.dart';
 import '../features/feed/views/feed_view.dart';
@@ -15,6 +17,8 @@ import 'app_shell_scaffold.dart';
 GoRouter createAppRouter({
   required AuthRepository authRepository,
   required PortalRepository portalRepository,
+  OfflineCacheService? cacheService,
+  PushNotificationService? pushService,
 }) {
   return GoRouter(
     initialLocation: '/login',
@@ -99,6 +103,8 @@ GoRouter createAppRouter({
                 path: '/profile',
                 builder: (context, state) => ProfileView(
                   authRepository: authRepository,
+                  cacheService: cacheService,
+                  pushService: pushService,
                 ),
               ),
             ],

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -15,6 +16,10 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { CreateNotificationDto } from './dto/create-notification.dto';
+import {
+  RegisterDeviceTokenDto,
+  UnregisterDeviceTokenDto,
+} from './dto/register-device-token.dto';
 import { NotificationsService } from './notifications.service';
 
 @ApiTags('Notifications — Hộp thư Thông báo đẩy')
@@ -76,6 +81,27 @@ export class NotificationsController {
       page: page ? Number(page) : undefined,
       limit: limit ? Number(limit) : undefined,
     });
+  }
+
+  @Post('devices/register')
+  @Roles(Role.SCHOOL_ADMIN, Role.SUPER_ADMIN, Role.TEACHER, Role.PARENT, Role.STUDENT)
+  @ApiOperation({ summary: 'Đăng ký FCM/APNs Push Device Token cho thiết bị di động' })
+  registerDevice(@Req() req: any, @Body() dto: RegisterDeviceTokenDto) {
+    return this.notificationsService.registerDeviceToken(req.user, dto);
+  }
+
+  @Delete('devices/unregister')
+  @Roles(Role.SCHOOL_ADMIN, Role.SUPER_ADMIN, Role.TEACHER, Role.PARENT, Role.STUDENT)
+  @ApiOperation({ summary: 'Hủy đăng ký FCM/APNs Push Device Token khi đăng xuất' })
+  unregisterDevice(@Req() req: any, @Body() dto: UnregisterDeviceTokenDto) {
+    return this.notificationsService.unregisterDeviceToken(req.user, dto.token);
+  }
+
+  @Get('devices')
+  @Roles(Role.SCHOOL_ADMIN, Role.SUPER_ADMIN, Role.TEACHER, Role.PARENT, Role.STUDENT)
+  @ApiOperation({ summary: 'Danh sách thiết bị đang bật nhận Push Notification của tôi' })
+  listMyDevices(@Req() req: any) {
+    return this.notificationsService.listMyDevices(req.user);
   }
 
   @Patch('read-all')

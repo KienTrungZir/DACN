@@ -1,16 +1,41 @@
 import 'package:flutter/foundation.dart';
 import '../../domain/models/auth_session.dart';
 import '../services/classo_api_client.dart';
+import '../services/offline_cache_service.dart';
+import '../services/push_notification_service.dart';
 
-/// Single Source of Truth cho phiên đăng nhập người dùng (JWT + Demo fallback).
+/// Single Source of Truth cho phiên đăng nhập người dùng (JWT + Offline Persistence + FCM).
 class AuthRepository extends ChangeNotifier {
-  AuthRepository({required ClassoApiClient apiClient}) : _apiClient = apiClient;
+  AuthRepository({
+    required ClassoApiClient apiClient,
+    OfflineCacheService? cacheService,
+    PushNotificationService? pushService,
+  })  : _apiClient = apiClient,
+        _cacheService = cacheService,
+        _pushService = pushService;
 
   final ClassoApiClient _apiClient;
+  final OfflineCacheService? _cacheService;
+  final PushNotificationService? _pushService;
   AuthSession? _session;
 
   AuthSession? get session => _session;
   bool get isAuthenticated => _session != null;
+
+  /// Khôi phục phiên đăng nhập đã lưu từ SharedPreferences khi mở lại ứng dụng.
+  Future<void> restoreSession() async {
+    final saved = await _cacheService?.loadSession();
+    if (saved == null) return;
+    _session = saved;
+    if (!saved.isDemo && saved.accessToken.isNotEmpty) {
+      _apiClient.setAccessToken(saved.accessToken);
+    }
+    await _pushService?.loadPreferences();
+    if (!saved.isDemo) {
+      _pushService?.registerDevice(isDemo: false).ignore();
+    }
+    notifyListeners();
+  }
 
   Future<AuthSession> login({
     required String phone,
@@ -23,6 +48,8 @@ class AuthRepository extends ChangeNotifier {
     final newSession = AuthSession.fromJson(data);
     _session = newSession;
     _apiClient.setAccessToken(newSession.accessToken);
+    await _cacheService?.saveSession(newSession);
+    _pushService?.registerDevice(isDemo: false).ignore();
     notifyListeners();
     return newSession;
   }
@@ -39,6 +66,7 @@ class AuthRepository extends ChangeNotifier {
       isDemo: true,
     );
     _apiClient.setAccessToken(null);
+    _cacheService?.saveSession(_session!).ignore();
     notifyListeners();
   }
 
@@ -48,10 +76,14 @@ class AuthRepository extends ChangeNotifier {
       role: role,
       fullName: role == UserRole.student ? 'Trần Văn C' : 'Bác Trần Văn B',
     );
+    _cacheService?.saveSession(_session!).ignore();
     notifyListeners();
   }
 
   void logout() {
+    final wasDemo = _session?.isDemo ?? true;
+    _pushService?.unregisterDevice(isDemo: wasDemo).ignore();
+    _cacheService?.clearSession().ignore();
     _session = null;
     _apiClient.setAccessToken(null);
     notifyListeners();

@@ -67,7 +67,7 @@ flowchart LR
     end
 
     subgraph Infra["Classo-Infra (Docker Compose)"]
-        PG[("PostgreSQL 16<br/>22 bảng Prisma ORM<br/>(Port 5433)")]
+        PG[("PostgreSQL 16<br/>23 bảng Prisma ORM<br/>(Port 5433)")]
         RD[("Redis 7<br/>Cache · Pub/Sub · Queue<br/>(Port 6379)")]
         ADM["Adminer DB UI<br/>(Port 8082)"]
     end
@@ -101,7 +101,7 @@ flowchart LR
 ```text
 Classo/
 ├── Classo-Backend/          # NestJS REST API, WebSocket Gateway, BullMQ Workers, Prisma Schema & Seed
-│   ├── prisma/              # schema.prisma (22 bảng multi-tenant), migrations/, seed.ts
+│   ├── prisma/              # schema.prisma (23 bảng multi-tenant), migrations/, seed.ts
 │   └── src/                 # auth, academic (schools/years/classes/subjects/teachers), students, attendance,
 │                            # leave-requests, grades, learning (homeworks/exams), audit, notifications, feed, timetable, chat, realtime
 ├── Classo-Frontend/         # Next.js 14 App Router (/login, /admin/*, /teacher/*, /parent/*, /student, /feed, /chat)
@@ -201,7 +201,7 @@ Sau khi chạy `npx prisma db seed`, hệ thống tự tạo sẵn dữ liệu m
 ## 🧪 Kiểm thử & Build
 
 ```bash
-# Chạy toàn bộ Unit Tests Backend (10 suites / 37 tests)
+# Chạy toàn bộ Unit Tests Backend (10 suites / 39 tests)
 pnpm --filter classo-backend test
 
 # Build Production toàn bộ Monorepo (Backend + Frontend)
@@ -234,7 +234,7 @@ cd Classo-Mobile && flutter test
 - [x] **Giai đoạn 0 – 1 (Sprint 1–4)**: Hạ tầng Docker, CSDL 22 bảng Multi-tenant, Auth đa trường, Quản trị Khối/Lớp/GV/HS, Import/Export Excel BullMQ.
 - [x] **Giai đoạn 2 (Sprint 5–8)**: Điểm danh 1-chạm Realtime, Đơn xin nghỉ học, Sổ điểm điện tử Zero-Lag, Khóa sổ & Audit Trail.
 - [x] **Giai đoạn 3 (Sprint 9–11)**: Hộp thư thông báo phân cấp, Bảng tin trường học, Thời khóa biểu, Chat Realtime & đủ 4 cổng Web.
-- [ ] **Giai đoạn 4 (Sprint 12–14)**: Mobile App Flutter (Đã xong Sprint 12–13; đang triển khai Sprint 14: FCM Push Notifications & Offline Cache).
+- [x] **Giai đoạn 4 (Sprint 12–14)**: Mobile App Flutter hoàn chỉnh (Layered Architecture, `go_router`, 8 màn hình Native, Push Notifications FCM & Offline Cache `shared_preferences`).
 - [ ] **Giai đoạn 5 (Sprint 15–16)**: E2E Testing (Playwright), Security Audit & Đóng gói Docker Production.
 
 ---

@@ -3,6 +3,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/portal_repository.dart';
 import 'data/services/classo_api_client.dart';
+import 'data/services/offline_cache_service.dart';
+import 'data/services/push_notification_service.dart';
 import 'ui/core/app_router.dart';
 import 'ui/core/classo_theme.dart';
 
@@ -20,6 +22,8 @@ class ClassoMobileApp extends StatefulWidget {
 
 class _ClassoMobileAppState extends State<ClassoMobileApp> {
   late final ClassoApiClient _apiClient;
+  late final OfflineCacheService _cacheService;
+  late final PushNotificationService _pushService;
   late final AuthRepository _authRepository;
   late final PortalRepository _portalRepository;
   late final RouterConfig<Object> _router;
@@ -28,12 +32,25 @@ class _ClassoMobileAppState extends State<ClassoMobileApp> {
   void initState() {
     super.initState();
     _apiClient = ClassoApiClient();
-    _authRepository = AuthRepository(apiClient: _apiClient);
-    _portalRepository = PortalRepository(apiClient: _apiClient);
+    _cacheService = OfflineCacheService();
+    _pushService = PushNotificationService(apiClient: _apiClient);
+    _authRepository = AuthRepository(
+      apiClient: _apiClient,
+      cacheService: _cacheService,
+      pushService: _pushService,
+    );
+    _portalRepository = PortalRepository(
+      apiClient: _apiClient,
+      cacheService: _cacheService,
+    );
     _router = createAppRouter(
       authRepository: _authRepository,
       portalRepository: _portalRepository,
+      cacheService: _cacheService,
+      pushService: _pushService,
     );
+    _authRepository.restoreSession();
+    _pushService.loadPreferences();
   }
 
   @override

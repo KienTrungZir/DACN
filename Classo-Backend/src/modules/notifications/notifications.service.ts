@@ -17,6 +17,7 @@ import {
   NotificationPriority,
   NotificationTargetScope,
 } from './dto/create-notification.dto';
+import { RegisterDeviceTokenDto } from './dto/register-device-token.dto';
 
 export const NOTIFICATION_DISPATCH_QUEUE = 'notification-dispatch';
 
@@ -256,12 +257,18 @@ export class NotificationsService {
 
     if (job.metadata.targetScope === NotificationTargetScope.ALL_SCHOOL) {
       this.realtimeGateway.emitToSchool(job.schoolId, 'notification:new', payload);
-      return { deliveredTo: 'ALL_SCHOOL' };
+      const pushCount = await this.dispatchPushNotifications(job.schoolId, null, payload);
+      return { deliveredTo: 'ALL_SCHOOL', pushCount };
     }
 
     if (job.metadata.targetScope === NotificationTargetScope.USER && job.metadata.targetUserId) {
       this.realtimeGateway.emitToUser(job.metadata.targetUserId, 'notification:new', payload);
-      return { deliveredTo: job.metadata.targetUserId };
+      const pushCount = await this.dispatchPushNotifications(
+        job.schoolId,
+        [job.metadata.targetUserId],
+        payload,
+      );
+      return { deliveredTo: job.metadata.targetUserId, pushCount };
     }
 
     if (job.metadata.targetScope === NotificationTargetScope.CLASS && job.metadata.targetClassId) {
@@ -270,7 +277,8 @@ export class NotificationsService {
       for (const uid of userIds) {
         this.realtimeGateway.emitToUser(uid, 'notification:new', payload);
       }
-      return { deliveredCount: userIds.length };
+      const pushCount = await this.dispatchPushNotifications(job.schoolId, userIds, payload);
+      return { deliveredCount: userIds.length, pushCount };
     }
 
     if (job.metadata.targetScope === NotificationTargetScope.GRADE && job.metadata.targetGrade) {
@@ -286,7 +294,8 @@ export class NotificationsService {
       for (const uid of userIds) {
         this.realtimeGateway.emitToUser(uid, 'notification:new', payload);
       }
-      return { deliveredCount: userIds.length };
+      const pushCount = await this.dispatchPushNotifications(job.schoolId, userIds, payload);
+      return { deliveredCount: userIds.length, pushCount };
     }
 
     return { deliveredCount: 0 };
@@ -687,6 +696,149 @@ export class NotificationsService {
       default:
         return false;
     }
+  }
+
+  async registerDeviceToken(
+    user: { userId: string; schoolId: string },
+    dto: RegisterDeviceTokenDto,
+  ) {
+    const cleanToken = dto.token.trim();
+    if (!cleanToken) {
+      throw new BadRequestException('FCM token không được để trống.');
+    }
+
+    const record = await this.prisma.deviceToken.upsert({
+      where: { token: cleanToken },
+      update: {
+        schoolId: user.schoolId,
+        userId: user.userId,
+        platform: dto.platform ?? 'ANDROID',
+        deviceName: dto.deviceName?.trim() || undefined,
+        isActive: true,
+        lastUsedAt: new Date(),
+      },
+      create: {
+        schoolId: user.schoolId,
+        userId: user.userId,
+        token: cleanToken,
+        platform: dto.platform ?? 'ANDROID',
+        deviceName: dto.deviceName?.trim() || null,
+        isActive: true,
+      },
+    });
+
+    return {
+      id: record.id,
+      platform: record.platform,
+      deviceName: record.deviceName,
+      isActive: record.isActive,
+      lastUsedAt: record.lastUsedAt,
+    };
+  }
+
+  async unregisterDeviceToken(user: { userId: string; schoolId: string }, token: string) {
+    const cleanToken = token.trim();
+    if (!cleanToken) {
+      throw new BadRequestException('FCM token không được để trống.');
+    }
+
+    const result = await this.prisma.deviceToken.updateMany({
+      where: {
+        schoolId: user.schoolId,
+        userId: user.userId,
+        token: cleanToken,
+      },
+      data: { isActive: false },
+    });
+
+    return { unregistered: result.count > 0, count: result.count };
+  }
+
+  async listMyDevices(user: { userId: string; schoolId: string }) {
+    const devices = await this.prisma.deviceToken.findMany({
+      where: {
+        schoolId: user.schoolId,
+        userId: user.userId,
+        isActive: true,
+      },
+      orderBy: { lastUsedAt: 'desc' },
+      select: {
+        id: true,
+        platform: true,
+        deviceName: true,
+        isActive: true,
+        lastUsedAt: true,
+        createdAt: true,
+      },
+    });
+
+    return { devices, total: devices.length };
+  }
+
+  private async dispatchPushNotifications(
+    schoolId: string,
+    userIds: string[] | null,
+    payload: {
+      id: string;
+      title: string;
+      content: string;
+      category: string;
+      priority: NotificationPriority;
+    },
+  ): Promise<number> {
+    if (!this.prisma.deviceToken?.findMany) {
+      return 0;
+    }
+
+    const where: any = { schoolId, isActive: true };
+    if (userIds !== null) {
+      if (userIds.length === 0) return 0;
+      where.userId = { in: userIds };
+    }
+
+    const devices = await this.prisma.deviceToken.findMany({
+      where,
+      select: { token: true, platform: true },
+      take: 500,
+    });
+
+    if (devices.length === 0) {
+      return 0;
+    }
+
+    const fcmKey = process.env.FCM_SERVER_KEY;
+    if (fcmKey) {
+      try {
+        await fetch('https://fcm.googleapis.com/fcm/send', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `key=${fcmKey}`,
+          },
+          body: JSON.stringify({
+            registration_ids: devices.map((d) => d.token),
+            notification: {
+              title: payload.title,
+              body: payload.content.slice(0, 180),
+            },
+            data: {
+              notificationId: payload.id,
+              category: payload.category,
+              priority: payload.priority,
+              route: '/notifications',
+            },
+          }),
+        });
+      } catch (err) {
+        this.logger.warn(`FCM push delivery failed: ${(err as Error).message}`);
+      }
+    } else {
+      this.logger.log(
+        `[FCM Dev Mode] Prepared push "${payload.title}" for ${devices.length} active device(s) in school ${schoolId}.`,
+      );
+    }
+
+    return devices.length;
   }
 
   private formatNotification(row: any, currentUserId: string) {
