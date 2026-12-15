@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../data/repositories/auth_repository.dart';
-import '../../../data/services/classo_api_client.dart';
-import '../../../domain/models/auth_session.dart';
-import '../../core/classo_theme.dart';
+import '../../../../data/repositories/auth_repository.dart';
+import '../../../../data/services/classo_api_client.dart';
+import '../../../../domain/models/auth_session.dart';
+import '../../../core/classo_theme.dart';
 
 class LoginView extends StatefulWidget {
   const LoginView({super.key, required this.authRepository});
@@ -70,23 +70,26 @@ class _LoginViewState extends State<LoginView> {
                         child: Icon(Icons.school, color: Colors.white, size: 28),
                       ),
                       SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'CLASSO',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.2,
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'CLASSO',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.2,
+                              ),
                             ),
-                          ),
-                          Text(
-                            'Sổ Liên Lạc Điện Tử Thông Minh',
-                            style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
-                          ),
-                        ],
+                            Text(
+                              'Sổ Liên Lạc Điện Tử Thông Minh',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),

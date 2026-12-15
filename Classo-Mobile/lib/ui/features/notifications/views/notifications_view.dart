@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../data/repositories/auth_repository.dart';
-import '../../../data/repositories/portal_repository.dart';
-import '../../../domain/models/portal_models.dart';
-import '../../core/classo_theme.dart';
+import '../../../../data/repositories/auth_repository.dart';
+import '../../../../data/repositories/portal_repository.dart';
+import '../../../../domain/models/portal_models.dart';
+import '../../../core/classo_theme.dart';
 
 class NotificationsView extends StatefulWidget {
   const NotificationsView({

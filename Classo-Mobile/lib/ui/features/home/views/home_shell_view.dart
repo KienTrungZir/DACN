@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../data/repositories/auth_repository.dart';
-import '../../../data/repositories/portal_repository.dart';
-import '../../../domain/models/auth_session.dart';
-import '../../../domain/models/portal_models.dart';
-import '../../core/classo_theme.dart';
+import '../../../../data/repositories/auth_repository.dart';
+import '../../../../data/repositories/portal_repository.dart';
+import '../../../../domain/models/auth_session.dart';
+import '../../../../domain/models/portal_models.dart';
+import '../../../core/classo_theme.dart';
 
 class HomeShellView extends StatefulWidget {
   const HomeShellView({

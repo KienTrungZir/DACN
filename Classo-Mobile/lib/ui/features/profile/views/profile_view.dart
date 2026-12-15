@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../../data/repositories/auth_repository.dart';
-import '../../../data/services/offline_cache_service.dart';
-import '../../../data/services/push_notification_service.dart';
-import '../../../domain/models/auth_session.dart';
-import '../../core/classo_theme.dart';
+import '../../../../data/repositories/auth_repository.dart';
+import '../../../../data/services/offline_cache_service.dart';
+import '../../../../data/services/push_notification_service.dart';
+import '../../../../domain/models/auth_session.dart';
+import '../../../core/classo_theme.dart';
 
 class ProfileView extends StatefulWidget {
   const ProfileView({

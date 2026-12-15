@@ -271,3 +271,7 @@
    - Tạo `.dockerignore`, `Classo-Backend/Dockerfile`, `Classo-Frontend/Dockerfile`, `Classo-Frontend/public/.gitkeep`.
    - Tạo `Classo-Infra/docker-compose.prod.yml` (5 container, mạng nội bộ cô lập DB/Redis, healthcheck đầy đủ), `Classo-Infra/nginx/classo.conf` (Reverse Proxy + WebSocket Upgrade `/socket.io/` + Security Headers + Gzip), `Classo-Infra/.env.prod.example`, bổ sung `.env.prod` vào `.gitignore` và script `pnpm prod:up` / `pnpm prod:down` trong `package.json`.
    - Lập hướng dẫn vận hành & backup/restore Pilot trong `docs/05-PRODUCTION-PILOT-DEPLOYMENT.md`; xác nhận `docker compose --env-file Classo-Infra/.env.prod.example -f Classo-Infra/docker-compose.prod.yml config --quiet` trả exit code `0`.
+4. **Khởi tạo Android Native cho `Classo-Mobile` & Vá lỗi thực tế qua `flutter test`**:
+   - Chạy `flutter create . --platforms=android`, nâng `intl: ^0.20.3` trong `Classo-Mobile/pubspec.yaml` khớp với `flutter_localizations` của Flutter SDK trên máy.
+   - Sửa lỗi đường dẫn import tương đối (`../../../` -> `../../../../`) trên toàn bộ 8 màn hình trong `Classo-Mobile/lib/ui/features/*/views/` và sửa lỗi tràn ngang `RenderFlex 7.5px` trên header `LoginView` bằng `Flexible`.
+   - Kiểm chứng `flutter test`: **5/5 tests PASS** (`app_smoke_test.dart`, `auth_repository_test.dart`, `offline_cache_service_test.dart`, `portal_repository_test.dart`).
