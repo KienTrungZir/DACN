@@ -14,8 +14,8 @@ class LoginView extends StatefulWidget {
 }
 
 class _LoginViewState extends State<LoginView> {
-  final _phoneController = TextEditingController(text: '0901000003');
-  final _passwordController = TextEditingController(text: 'Classo@2026');
+  final _phoneController = TextEditingController(text: '0900000004');
+  final _passwordController = TextEditingController(text: 'Password@123');
   bool _isLoading = false;
   String? _errorText;
 
