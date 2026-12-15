@@ -39,30 +39,38 @@ export class RagToolsService {
     private readonly auditService: AuditService,
   ) {}
 
+  private normalizeAscii(input: string): string {
+    return input
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd');
+  }
+
   /**
-   * Xác định các tool dữ liệu có cấu trúc cần gọi dựa trên câu hỏi & vai trò JWT.
+   * Xác định các tool dữ liệu có cấu trúc cần gọi dựa trên câu hỏi (có dấu hoặc không dấu) & vai trò JWT.
    */
   async executeRelevantTools(
     user: JwtUserPayload,
     question: string,
   ): Promise<RagToolOutput[]> {
-    const q = question.toLowerCase().normalize('NFC');
+    const q = this.normalizeAscii(question);
     const outputs: RagToolOutput[] = [];
 
     const wantsGrades =
-      /điểm|học lực|tụt|môn nào|xếp loại|trung bình|gpa|bảng điểm|kết quả|nhận xét|học tập/.test(q);
+      /diem|hoc luc|tut|mon nao|xep loai|trung binh|gpa|bang diem|ket qua|nhan xet|hoc tap|cai thien/.test(q);
     const wantsAttendance =
-      /vắng|nghỉ|điểm danh|chuyên cần|đi muộn|có mặt|buổi/.test(q);
+      /vang|nghi|diem danh|chuyen can|di muon|co mat|buoi/.test(q);
     const wantsHomeworkOrExam =
-      /bài tập|btvn|lịch thi|phòng thi|thi cử|hạn nộp|ôn thi/.test(q);
+      /bai tap|btvn|lich thi|phong thi|thi cu|han nop|on thi/.test(q);
     const wantsTimetable =
-      /thời khóa biểu|tkb|tiết học|hôm nay học|lịch học|lịch dạy/.test(q);
+      /thoi khoa bieu|tkb|tiet hoc|hom nay hoc|lich hoc|lich day/.test(q);
     const wantsDigest =
-      /bỏ lỡ|tóm tắt|hôm nay có gì|mới nhất|chưa đọc|tổng hợp|tình hình/.test(q);
+      /bo lo|tom tat|hom nay co gi|moi nhat|chua doc|tong hop|tinh hinh/.test(q);
     const wantsAudit =
-      /audit|nhật ký|ai sửa|chỉnh sửa điểm|xuất excel|kiểm toán/.test(q);
+      /audit|nhat ky|ai sua|chinh sua diem|xuat excel|kiem toan/.test(q);
     const wantsSchoolStats =
-      /toàn trường|thống kê|lớp nào|tỷ lệ|sĩ số|bao nhiêu học sinh|bao nhiêu lớp/.test(q);
+      /toan truong|thong ke|lop nao|ty le|si so|bao nhieu hoc sinh|bao nhieu lop/.test(q);
 
     if (user.role === Role.PARENT) {
       if (wantsGrades || wantsDigest) {
