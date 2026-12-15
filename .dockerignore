@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+**/.env
+**/.env.local
+**/node_modules
+**/.next
+**/dist
+**/coverage
+Classo-Mobile
+docs
+.agents
+*.log
+README.md
+PROJECT_STATUS.md
+GEMINI.md

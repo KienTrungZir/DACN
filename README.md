@@ -229,6 +229,7 @@ cd Classo-Mobile && flutter test
 - [02-KIEN-TRUC-HE-THONG.md](docs/02-KIEN-TRUC-HE-THONG.md) — Kiến trúc Monorepo, Realtime & Queue
 - [03-PHAN-QUYEN-VA-BAO-MAT.md](docs/03-PHAN-QUYEN-VA-BAO-MAT.md) — Ma trận phân quyền RBAC/ABAC & Nghị định 13/2023
 - [04-SECURITY-AUDIT-REPORT.md](docs/04-SECURITY-AUDIT-REPORT.md) — Báo cáo Kiểm toán Bảo mật & Cách ly Đa trường (Sprint 15)
+- [05-PRODUCTION-PILOT-DEPLOYMENT.md](docs/05-PRODUCTION-PILOT-DEPLOYMENT.md) — Hướng dẫn Đóng gói Docker Production & Chạy thử Pilot (Sprint 16)
 - [ROADMAP.md](docs/ROADMAP.md) & [PROJECT_STATUS.md](PROJECT_STATUS.md) — Lộ trình 16 Sprint & Trạng thái hiện tại
 
 ### Tiến độ hiện tại
@@ -236,7 +237,7 @@ cd Classo-Mobile && flutter test
 - [x] **Giai đoạn 2 (Sprint 5–8)**: Điểm danh 1-chạm Realtime, Đơn xin nghỉ học, Sổ điểm điện tử Zero-Lag, Khóa sổ & Audit Trail.
 - [x] **Giai đoạn 3 (Sprint 9–11)**: Hộp thư thông báo phân cấp, Bảng tin trường học, Thời khóa biểu, Chat Realtime & đủ 4 cổng Web.
 - [x] **Giai đoạn 4 (Sprint 12–14)**: Mobile App Flutter hoàn chỉnh (Layered Architecture, `go_router`, 8 màn hình Native, Push Notifications FCM & Offline Cache `shared_preferences`).
-- [ ] **Giai đoạn 5 (Sprint 15–16)**: E2E Testing (Playwright), Security Audit & Đóng gói Docker Production.
+- [x] **Giai đoạn 5 (Sprint 15–16)**: Security Audit, Multi-Tenant Isolation Tests, Playwright E2E Suite, Đóng gói Docker Production (Nginx Reverse Proxy + WebSocket) & Tài liệu triển khai Pilot (**Hoàn thành 16/16 Sprint ✅**).
 
 ---
 

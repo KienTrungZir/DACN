@@ -1,0 +1,120 @@
+# ==============================================================================
+# Classo — Docker Compose Production Stack (Pilot & Multi-Tenant Deployment)
+# Cách chạy:
+#   cp Classo-Infra/.env.prod.example Classo-Infra/.env.prod
+#   docker compose --env-file Classo-Infra/.env.prod -f Classo-Infra/docker-compose.prod.yml up -d --build
+# ==============================================================================
+services:
+  classo-postgres:
+    image: postgres:16-alpine
+    container_name: classo-prod-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-classo_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-classo_db}
+    volumes:
+      - classo_prod_postgres_data:/var/lib/postgresql/data
+    networks:
+      - classo-prod-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-classo_admin} -d ${POSTGRES_DB:-classo_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  classo-redis:
+    image: redis:7-alpine
+    container_name: classo-prod-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - classo_prod_redis_data:/data
+    networks:
+      - classo-prod-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  classo-backend:
+    build:
+      context: ..
+      dockerfile: Classo-Backend/Dockerfile
+    container_name: classo-prod-backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4100
+      DATABASE_URL: postgresql://${POSTGRES_USER:-classo_admin}:${POSTGRES_PASSWORD}@classo-postgres:5432/${POSTGRES_DB:-classo_db}?schema=public
+      REDIS_HOST: classo-redis
+      REDIS_PORT: 6379
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET is required}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+      FCM_SERVER_KEY: ${FCM_SERVER_KEY:-}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-200}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
+    depends_on:
+      classo-postgres:
+        condition: service_healthy
+      classo-redis:
+        condition: service_healthy
+    networks:
+      - classo-prod-network
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:4100/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 25s
+      retries: 3
+
+  classo-frontend:
+    build:
+      context: ..
+      dockerfile: Classo-Frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api/v1}
+    container_name: classo-prod-frontend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3100
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api/v1}
+    depends_on:
+      classo-backend:
+        condition: service_healthy
+    networks:
+      - classo-prod-network
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3100/login"]
+      interval: 30s
+      timeout: 5s
+      start_period: 25s
+      retries: 3
+
+  classo-nginx:
+    image: nginx:1.27-alpine
+    container_name: classo-prod-nginx
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ./nginx/classo.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      classo-frontend:
+        condition: service_healthy
+      classo-backend:
+        condition: service_healthy
+    networks:
+      - classo-prod-network
+
+networks:
+  classo-prod-network:
+    driver: bridge
+
+volumes:
+  classo_prod_postgres_data:
+  classo_prod_redis_data:

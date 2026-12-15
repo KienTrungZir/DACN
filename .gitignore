@@ -13,6 +13,7 @@ out/
 # Environment & Secrets (NEVER commit secrets or certs)
 .env
 .env.local
+.env.prod
 .env.*.local
 certs/
 *.pem

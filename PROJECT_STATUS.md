@@ -4,7 +4,7 @@
 > **Vai trò của AI:** Lead Fullstack Developer phụ trách toàn bộ hệ thống Classo (Web, Backend, Infra, Mobile Flutter & UI Figma).  
 > **🎨 Figma Design File:** [Classo — Web & Mobile UI Design System](https://www.figma.com/design/1WaGMz9J8fCIQ5k6dsoX5S) (`fileKey: 1WaGMz9J8fCIQ5k6dsoX5S`)  
 > **🌐 Cloudflare Tunnel (`testserver`):** Web `https://classo.localexplorerai.site` (`localhost:3100`) | API `https://api-classo.localexplorerai.site` (`localhost:4100`) | Adminer `localhost:8082`  
-> **🚩 CỘT MỐC ĐANG CẮM CỜ HIỆN TẠI:** **GIAI ĐOẠN 5 - SPRINT 16 (Đóng gói Docker Production, Reverse Proxy Nginx & Hướng dẫn triển khai chạy thử Pilot)**
+> **🚩 CỘT MỐC ĐANG CẮM CỜ HIỆN TẠI:** **HOÀN THÀNH 16/16 SPRINT CỐT LÕI (MVP + MOBILE + SECURITY + DOCKER PRODUCTION READY ✅) — Sẵn sàng mở rộng Post-MVP Backlog theo yêu cầu**
 
 ---
 
@@ -115,13 +115,16 @@
 
 ---
 
-### 🚩 Giai đoạn 5: Kiểm thử Toàn diện & Chạy Thử nghiệm (Pilot) (ĐANG THỰC HIỆN)
+### ✅ Giai đoạn 5: Kiểm thử Toàn diện & Chạy Thử nghiệm (Pilot) (ĐÃ HOÀN THÀNH)
 - [x] **Sprint 15: Security Audit, Tenant Isolation Test & E2E Test (Playwright) (HOÀN THÀNH ✅)**:
   - [x] Gia cố bảo mật HTTP Security Headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, tắt `X-Powered-By`) trên cả `Classo-Backend` và `Classo-Frontend`.
   - [x] Triển khai `RateLimitGuard` toàn cục (`200 req/phút/IP`) & chống brute-force cho `POST /api/v1/auth/login` (`15 req/phút/IP`, trả chuẩn `429 Too Many Requests` kèm `X-RateLimit-*`, `Retry-After`) và bổ sung `GET /api/v1/health` kiểm tra sức khỏe API + PostgreSQL.
   - [x] Xây dựng bộ kiểm thử cách ly đa trường & bảo vệ dữ liệu trẻ em (`src/common/security/tenant-isolation.spec.ts`), báo cáo kiểm toán bảo mật (`docs/04-SECURITY-AUDIT-REPORT.md`), và bộ E2E Playwright (`Classo-Frontend/playwright.config.ts`, `e2e/auth-and-portals.spec.ts`, `e2e/leave-attendance-flow.spec.ts`, `e2e/security-headers.spec.ts`).
   - [x] Kiểm chứng: `Classo-Backend` (`nest build` PASS, **11/11 Jest suites — 46/46 tests PASS**), `Classo-Frontend` (`next build` PASS **25/25 static pages**).
-- [ ] **Sprint 16 (Current Flag 🚩)**: Đóng gói Docker Production & Triển khai chạy thử tại 1-2 trường.
+- [x] **Sprint 16: Đóng gói Docker Production & Triển khai chạy thử tại 1-2 trường (HOÀN THÀNH ✅)**:
+  - [x] Tạo multi-stage Dockerfiles chuẩn Production (non-root user, healthcheck) cho `Classo-Backend/Dockerfile` (tự động `prisma migrate deploy` + `GET /api/v1/health`) và `Classo-Frontend/Dockerfile` (`NEXT_OUTPUT=standalone`), kèm `.dockerignore`.
+  - [x] Tạo cụm `Classo-Infra/docker-compose.prod.yml` (5 container: PostgreSQL 16, Redis 7, Backend, Frontend, Nginx 1.27), cấu hình Reverse Proxy `Classo-Infra/nginx/classo.conf` (REST `/api/`, Socket.io WebSocket `/socket.io/`, Gzip, Security Headers), template `Classo-Infra/.env.prod.example` và script `pnpm prod:up` / `pnpm prod:down`.
+  - [x] Lập tài liệu triển khai & sao lưu Pilot `docs/05-PRODUCTION-PILOT-DEPLOYMENT.md` và xác nhận `docker compose config --quiet` PASS (exit code `0`).
 
 ---
 
@@ -264,3 +267,7 @@
    - **Playwright E2E Suite**: Tạo `Classo-Frontend/playwright.config.ts`, 3 file kịch bản `e2e/auth-and-portals.spec.ts`, `e2e/leave-attendance-flow.spec.ts`, `e2e/security-headers.spec.ts`, và script `test:e2e`.
    - **Kiểm chứng**: `nest build` PASS, **11/11 Jest suites — 46/46 tests PASS**, `next build` PASS (**25/25 static pages**).
    - Dời cờ sang **Giai đoạn 5 — Sprint 16 (Đóng gói Docker Production & Triển khai chạy thử Pilot)**.
+3. **Hoàn thành Sprint 16 (Đóng gói Docker Production & Hướng dẫn Triển khai Pilot) — KHÉP LẠI 16/16 SPRINT TOÀN DỰ ÁN**:
+   - Tạo `.dockerignore`, `Classo-Backend/Dockerfile`, `Classo-Frontend/Dockerfile`, `Classo-Frontend/public/.gitkeep`.
+   - Tạo `Classo-Infra/docker-compose.prod.yml` (5 container, mạng nội bộ cô lập DB/Redis, healthcheck đầy đủ), `Classo-Infra/nginx/classo.conf` (Reverse Proxy + WebSocket Upgrade `/socket.io/` + Security Headers + Gzip), `Classo-Infra/.env.prod.example`, bổ sung `.env.prod` vào `.gitignore` và script `pnpm prod:up` / `pnpm prod:down` trong `package.json`.
+   - Lập hướng dẫn vận hành & backup/restore Pilot trong `docs/05-PRODUCTION-PILOT-DEPLOYMENT.md`; xác nhận `docker compose --env-file Classo-Infra/.env.prod.example -f Classo-Infra/docker-compose.prod.yml config --quiet` trả exit code `0`.

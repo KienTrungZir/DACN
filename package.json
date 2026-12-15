@@ -6,6 +6,8 @@
   "scripts": {
     "infra:up": "docker compose -f Classo-Infra/docker-compose.yml up -d",
     "infra:down": "docker compose -f Classo-Infra/docker-compose.yml down",
+    "prod:up": "docker compose --env-file Classo-Infra/.env.prod -f Classo-Infra/docker-compose.prod.yml up -d --build",
+    "prod:down": "docker compose --env-file Classo-Infra/.env.prod -f Classo-Infra/docker-compose.prod.yml down",
     "dev:backend": "pnpm --filter classo-backend dev",
     "dev:frontend": "pnpm --filter classo-frontend dev",
     "build:all": "pnpm -r run build",
