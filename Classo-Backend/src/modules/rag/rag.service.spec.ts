@@ -1,0 +1,130 @@
+import { Role } from '@prisma/client';
+import { PiiMaskerService } from './pii-masker.service';
+import { RagChunkerService } from './rag-chunker.service';
+import { RAG_EMBEDDING_DIMENSIONS, RagEmbeddingService } from './rag-embedding.service';
+import { RagLlmService } from './rag-llm.service';
+import { DEFAULT_SCHOOL_POLICY_DOCS } from './rag-policy-seed.data';
+import { RagRetrievalService } from './rag-retrieval.service';
+import { RagService } from './rag.service';
+
+describe('Classo AI RAG Core (Sprint 17 — Chunker, PII Masker, Pre-Filter Retrieval & Audit)', () => {
+  it('chunks the 4 default Vietnamese school policy documents cleanly with section headings', () => {
+    const chunker = new RagChunkerService();
+    let totalChunks = 0;
+    for (const doc of DEFAULT_SCHOOL_POLICY_DOCS) {
+      const chunks = chunker.chunkText(doc.content, doc.title);
+      expect(chunks.length).toBeGreaterThanOrEqual(4);
+      expect(chunks.every((c) => c.content.length <= 1450)).toBe(true);
+      totalChunks += chunks.length;
+    }
+    expect(totalChunks).toBeGreaterThanOrEqual(18);
+  });
+
+  it('masks Vietnamese phone numbers, CCCD, email, and student names before LLM call and unmasks names safely', () => {
+    const masker = new PiiMaskerService();
+    const raw =
+      'Em Trần Văn C (SĐT phụ huynh 0900000004, CCCD 001208012345, email phuhuynh@gmail.com) nghỉ 1 buổi.';
+
+    const masked = masker.mask(raw, [{ name: 'Trần Văn C', label: 'HS' }]);
+    expect(masked.maskedText).not.toContain('Trần Văn C');
+    expect(masked.maskedText).not.toContain('0900000004');
+    expect(masked.maskedText).not.toContain('001208012345');
+    expect(masked.maskedText).not.toContain('phuhuynh@gmail.com');
+    expect(masked.maskedText).toContain('[HS_1]');
+
+    const restored = masker.unmask(
+      'Em [HS_1] có 1 buổi nghỉ có phép, vui lòng liên hệ [SDT_2].',
+      masked.replacements,
+    );
+    expect(restored).toContain('Trần Văn C');
+    expect(restored).not.toContain('0900000004');
+  });
+
+  it('enforces strict SQL Pre-Filter by school_id and ParentStudentRelation before vector ranking', async () => {
+    const prismaMock: any = {
+      parentStudentRelation: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            student: {
+              id: 'stu-child-A',
+              fullName: 'Trần Văn C',
+              classes: [{ class: { id: 'class-10a1', gradeLevel: 10 } }],
+            },
+          },
+        ]),
+      },
+      $queryRawUnsafe: jest.fn().mockResolvedValue([
+        {
+          id: 'chk-1',
+          documentId: 'doc-1',
+          title: 'Nội quy học sinh',
+          sectionTitle: 'Điều 2. Nghỉ không phép',
+          sourceType: 'POLICY_DOC',
+          audience: 'ALL_SCHOOL',
+          content: 'Nghỉ không phép từ 3 buổi trở lên trong 1 học kỳ bị hạ 1 bậc hạnh kiểm.',
+          vectorScore: 0.85,
+          ftsScore: 0.4,
+          hybridScore: 0.9,
+        },
+      ]),
+    };
+
+    const embeddingService = new RagEmbeddingService();
+    const vec = await embeddingService.embedText('Nghỉ không phép mấy buổi?');
+    expect(vec).toHaveLength(RAG_EMBEDDING_DIMENSIONS);
+
+    const retrieval = new RagRetrievalService(prismaMock, embeddingService);
+    const { chunks, scope } = await retrieval.searchHybrid(
+      { userId: 'parent-A', schoolId: 'school-A', role: Role.PARENT },
+      'Nghỉ không phép mấy buổi?',
+    );
+
+    expect(chunks).toHaveLength(1);
+    expect(scope.studentIds).toEqual(['stu-child-A']);
+    expect(prismaMock.$queryRawUnsafe).toHaveBeenCalledTimes(1);
+
+    const [sql, ...params] = prismaMock.$queryRawUnsafe.mock.calls[0];
+    expect(sql).toContain('c.school_id = $1');
+    expect(sql).toContain("c.audience = 'STUDENT' AND c.student_id = ANY");
+    expect(params[0]).toBe('school-A');
+    expect(params).toContainEqual(['stu-child-A']);
+    expect(params).not.toContain('stu-child-B');
+  });
+
+  it('refuses gracefully when no relevant chunks exist and always logs ASK_RAG to AuditLog', async () => {
+    const prismaMock: any = {
+      school: { findUnique: jest.fn().mockResolvedValue({ name: 'THPT Chu Văn An' }) },
+      parentStudentRelation: { findMany: jest.fn().mockResolvedValue([]) },
+      $queryRawUnsafe: jest.fn().mockResolvedValue([]),
+    };
+    const auditMock: any = { log: jest.fn().mockResolvedValue(undefined) };
+    const embedding = new RagEmbeddingService();
+    const retrieval = new RagRetrievalService(prismaMock, embedding);
+    const ragService = new RagService(
+      prismaMock,
+      auditMock,
+      retrieval,
+      {} as any,
+      new RagChunkerService(),
+      new PiiMaskerService(),
+      new RagLlmService(),
+    );
+
+    const result = await ragService.ask(
+      { userId: 'parent-A', schoolId: 'school-A', role: Role.PARENT },
+      { question: 'Giá vé máy bay đi Đà Nẵng hôm nay bao nhiêu?' },
+      '127.0.0.1',
+    );
+
+    expect(result.grounded).toBe(false);
+    expect(result.citations).toEqual([]);
+    expect(result.answer).toContain('chưa tìm thấy thông tin liên quan');
+    expect(auditMock.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        schoolId: 'school-A',
+        userId: 'parent-A',
+        action: 'ASK_RAG',
+      }),
+    );
+  });
+});

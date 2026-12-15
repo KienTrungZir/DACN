@@ -71,6 +71,8 @@ model School {
   homeworkCompletions HomeworkCompletion[]
   examSchedules       ExamSchedule[]
   deviceTokens        DeviceToken[]
+  ragDocuments        RagDocument[]
+  documentChunks      DocumentChunk[]
 
   @@map("schools")
 }
@@ -98,6 +100,7 @@ model User {
   sentNotifications Notification[]        @relation("NotificationSender")
   createdHomeworks Homework[]             @relation("HomeworkCreator")
   deviceTokens    DeviceToken[]
+  ragDocuments    RagDocument[]          @relation("RagDocumentUploader")
   auditLogs       AuditLog[]
 
   @@map("users")
@@ -454,4 +457,61 @@ model DeviceToken {
   @@index([schoolId])
   @@index([userId])
   @@map("device_tokens")
+}
+
+// 11. Classo AI RAG — Kho tri thức & Vector Chunks Multi-tenant (pgvector)
+model RagDocument {
+  id           String   @id @default(uuid())
+  schoolId     String   @map("school_id")
+  title        String
+  sourceType   String   @default("POLICY_DOC") @map("source_type") // POLICY_DOC, NOTIFICATION, FEED_POST, TIMETABLE, GRADE_COMMENT, LEAVE_REASON
+  sourceId     String?  @map("source_id")
+  audience     String   @default("ALL_SCHOOL") // ALL_SCHOOL, GRADE, CLASS, STUDENT, USER
+  gradeLevel   Int?     @map("grade_level")
+  classId      String?  @map("class_id")
+  studentId    String?  @map("student_id")
+  targetUserId String?  @map("target_user_id")
+  fileName     String?  @map("file_name")
+  rawContent   String   @map("raw_content")
+  status       String   @default("READY") // PENDING, PROCESSING, READY, FAILED
+  chunkCount   Int      @default(0) @map("chunk_count")
+  errorMessage String?  @map("error_message")
+  uploadedBy   String?  @map("uploaded_by")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  school   School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  uploader User?           @relation("RagDocumentUploader", fields: [uploadedBy], references: [id], onDelete: SetNull)
+  chunks   DocumentChunk[]
+
+  @@index([schoolId])
+  @@index([schoolId, sourceType])
+  @@map("rag_documents")
+}
+
+model DocumentChunk {
+  id           String                        @id @default(uuid())
+  schoolId     String                        @map("school_id")
+  documentId   String                        @map("document_id")
+  chunkIndex   Int                           @map("chunk_index")
+  sectionTitle String?                       @map("section_title")
+  sourceType   String                        @default("POLICY_DOC") @map("source_type")
+  audience     String                        @default("ALL_SCHOOL")
+  gradeLevel   Int?                          @map("grade_level")
+  classId      String?                       @map("class_id")
+  studentId    String?                       @map("student_id")
+  targetUserId String?                       @map("target_user_id")
+  content      String
+  tokenCount   Int                           @default(0) @map("token_count")
+  embedding    Unsupported("vector(768)")?
+  createdAt    DateTime                      @default(now()) @map("created_at")
+
+  school   School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  document RagDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
+  @@index([schoolId, audience])
+  @@index([schoolId, classId])
+  @@index([schoolId, studentId])
+  @@map("document_chunks")
 }

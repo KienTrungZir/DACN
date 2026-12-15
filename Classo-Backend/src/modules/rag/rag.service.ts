@@ -1,0 +1,297 @@
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Role } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
+import { AskRagDto, CreateRagDocumentDto } from './dto/rag.dto';
+import { PiiMaskerService } from './pii-masker.service';
+import { RagChunkerService } from './rag-chunker.service';
+import { RagIngestionService } from './rag-ingestion.service';
+import { RagLlmService } from './rag-llm.service';
+import { RagRetrievalService } from './rag-retrieval.service';
+
+const ROLE_LABELS: Record<string, string> = {
+  SUPER_ADMIN: 'Quản trị hệ thống',
+  SCHOOL_ADMIN: 'Ban Giám Hiệu',
+  TEACHER: 'Giáo viên',
+  PARENT: 'Phụ huynh',
+  STUDENT: 'Học sinh',
+};
+
+@Injectable()
+export class RagService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditService: AuditService,
+    private readonly retrievalService: RagRetrievalService,
+    private readonly ingestionService: RagIngestionService,
+    private readonly chunker: RagChunkerService,
+    private readonly piiMasker: PiiMaskerService,
+    private readonly llmService: RagLlmService,
+  ) {}
+
+  async ask(
+    user: { userId: string; schoolId: string; role: Role | string },
+    dto: AskRagDto,
+    ipAddress?: string,
+  ) {
+    const startedAt = Date.now();
+    const school = await this.prisma.school.findUnique({
+      where: { id: user.schoolId },
+      select: { name: true },
+    });
+
+    const { chunks, scope } = await this.retrievalService.searchHybrid(user, dto.question, {
+      topK: dto.topK ?? 6,
+    });
+
+    // Lọc các đoạn có độ liên quan tối thiểu để tránh bịa khi thiếu dữ liệu
+    const relevant = chunks.filter((c) => c.hybridScore >= 0.12 || c.ftsScore > 0);
+
+    // Che PII (SĐT, CCCD, Email, Tên học sinh) trước khi gửi ra LLM ngoài (Nghị định 13/2023)
+    const maskedQuestion = this.piiMasker.mask(dto.question, scope.sensitiveNames);
+    const mergedReplacements = new Map<string, string>(maskedQuestion.replacements);
+    let totalPiiMasked = maskedQuestion.maskedCount;
+
+    const groundedInputs = relevant.map((c, idx) => {
+      const m = this.piiMasker.mask(c.content, scope.sensitiveNames);
+      totalPiiMasked += m.maskedCount;
+      for (const [k, v] of m.replacements.entries()) {
+        mergedReplacements.set(k, v);
+      }
+      return {
+        index: idx + 1,
+        title: c.title,
+        sectionTitle: c.sectionTitle,
+        sourceType: c.sourceType,
+        content: m.maskedText,
+      };
+    });
+
+    const llmResult = await this.llmService.generateGroundedAnswer({
+      question: maskedQuestion.maskedText,
+      schoolName: school?.name ?? 'Nhà trường',
+      roleLabel: ROLE_LABELS[user.role] ?? 'Thành viên',
+      chunks: groundedInputs,
+    });
+
+    const finalAnswer = this.piiMasker.unmask(llmResult.answer, mergedReplacements);
+    const latencyMs = Date.now() - startedAt;
+
+    // Ghi nhật ký kiểm toán mọi câu hỏi AI (bắt buộc theo kiến trúc bảo mật)
+    await this.auditService.log({
+      schoolId: user.schoolId,
+      userId: user.userId,
+      action: 'ASK_RAG',
+      entityName: 'RagAssistant',
+      newValue: {
+        question: maskedQuestion.maskedText.slice(0, 300),
+        role: user.role,
+        retrievedCount: relevant.length,
+        grounded: llmResult.grounded,
+        piiMaskedCount: totalPiiMasked,
+        provider: llmResult.provider,
+        latencyMs,
+      },
+      ipAddress,
+    });
+
+    return {
+      answer: finalAnswer,
+      grounded: llmResult.grounded,
+      provider: llmResult.provider,
+      model: llmResult.model,
+      piiMaskedCount: totalPiiMasked,
+      latencyMs,
+      citations: relevant.map((c, idx) => ({
+        index: idx + 1,
+        documentId: c.documentId,
+        title: c.title,
+        sectionTitle: c.sectionTitle,
+        sourceType: c.sourceType,
+        audience: c.audience,
+        score: Math.round(c.hybridScore * 1000) / 1000,
+        excerpt: c.content.slice(0, 220).trim(),
+      })),
+    };
+  }
+
+  async semanticSearch(
+    user: { userId: string; schoolId: string; role: Role | string },
+    query: string,
+    sourceType?: string,
+    topK = 8,
+  ) {
+    const { chunks } = await this.retrievalService.searchHybrid(user, query, {
+      topK,
+      sourceType: sourceType && sourceType !== 'ALL' ? sourceType : undefined,
+    });
+
+    return {
+      query,
+      total: chunks.length,
+      items: chunks.map((c) => ({
+        id: c.id,
+        documentId: c.documentId,
+        title: c.title,
+        sectionTitle: c.sectionTitle,
+        sourceType: c.sourceType,
+        audience: c.audience,
+        vectorScore: Math.round(c.vectorScore * 1000) / 1000,
+        ftsScore: Math.round(c.ftsScore * 1000) / 1000,
+        hybridScore: Math.round(c.hybridScore * 1000) / 1000,
+        excerpt: c.content.slice(0, 280).trim(),
+      })),
+    };
+  }
+
+  async listDocuments(schoolId: string) {
+    const [docs, chunkCount] = await Promise.all([
+      this.prisma.ragDocument.findMany({
+        where: { schoolId },
+        orderBy: [{ sourceType: 'asc' }, { createdAt: 'desc' }],
+        select: {
+          id: true,
+          title: true,
+          sourceType: true,
+          audience: true,
+          gradeLevel: true,
+          classId: true,
+          fileName: true,
+          status: true,
+          chunkCount: true,
+          errorMessage: true,
+          createdAt: true,
+          updatedAt: true,
+          uploader: { select: { fullName: true } },
+        },
+      }),
+      this.prisma.documentChunk.count({ where: { schoolId } }),
+    ]);
+
+    return {
+      totalDocuments: docs.length,
+      totalChunks: chunkCount,
+      documents: docs.map((d) => ({
+        ...d,
+        uploaderName: d.uploader?.fullName ?? 'Hệ thống',
+      })),
+    };
+  }
+
+  async createDocument(
+    user: { userId: string; schoolId: string; role: Role | string },
+    dto: CreateRagDocumentDto,
+    ipAddress?: string,
+  ) {
+    const isAdmin = user.role === Role.SCHOOL_ADMIN || user.role === Role.SUPER_ADMIN;
+    if (!isAdmin) {
+      throw new ForbiddenException('Chỉ Ban Giám Hiệu mới được quản lý kho tài liệu quy chế.');
+    }
+
+    const doc = await this.ingestionService.createAndIngestDocument({
+      schoolId: user.schoolId,
+      uploadedBy: user.userId,
+      title: dto.title,
+      content: dto.content,
+      sourceType: dto.sourceType ?? 'POLICY_DOC',
+      audience: dto.audience ?? 'ALL_SCHOOL',
+      gradeLevel: dto.gradeLevel ?? null,
+      classId: dto.classId ?? null,
+      studentId: dto.studentId ?? null,
+      fileName: dto.fileName ?? null,
+      sync: true,
+    });
+
+    await this.auditService.log({
+      schoolId: user.schoolId,
+      userId: user.userId,
+      action: 'INGEST_DOCUMENT',
+      entityName: 'RagDocument',
+      entityId: doc?.id,
+      newValue: {
+        title: dto.title,
+        sourceType: dto.sourceType ?? 'POLICY_DOC',
+        audience: dto.audience ?? 'ALL_SCHOOL',
+        chunkCount: doc?.chunkCount ?? 0,
+      },
+      ipAddress,
+    });
+
+    return doc;
+  }
+
+  async uploadFileDocument(
+    user: { userId: string; schoolId: string; role: Role | string },
+    file: Express.Multer.File,
+    title?: string,
+    audience = 'ALL_SCHOOL',
+    ipAddress?: string,
+  ) {
+    const extracted = this.chunker.extractTextFromBuffer(file.buffer, file.originalname);
+    if (!extracted || extracted.length < 20) {
+      throw new ForbiddenException(
+        'Không thể trích xuất đủ nội dung văn bản từ tệp tải lên. Vui lòng thử file .txt, .md hoặc dán nội dung trực tiếp.',
+      );
+    }
+
+    return this.createDocument(
+      user,
+      {
+        title: title?.trim() || file.originalname.replace(/\.[^.]+$/, ''),
+        content: extracted,
+        sourceType: 'POLICY_DOC',
+        audience: audience as any,
+        fileName: file.originalname,
+      },
+      ipAddress,
+    );
+  }
+
+  async deleteDocument(
+    user: { userId: string; schoolId: string; role: Role | string },
+    documentId: string,
+    ipAddress?: string,
+  ) {
+    const existing = await this.prisma.ragDocument.findFirst({
+      where: { id: documentId, schoolId: user.schoolId },
+    });
+    if (!existing) {
+      throw new NotFoundException('Không tìm thấy tài liệu trong kho tri thức của trường.');
+    }
+
+    await this.prisma.ragDocument.delete({ where: { id: documentId } });
+
+    await this.auditService.log({
+      schoolId: user.schoolId,
+      userId: user.userId,
+      action: 'DELETE_RAG_DOCUMENT',
+      entityName: 'RagDocument',
+      entityId: documentId,
+      oldValue: { title: existing.title, chunkCount: existing.chunkCount },
+      ipAddress,
+    });
+
+    return { deleted: true, id: documentId };
+  }
+
+  async reindexSchool(
+    user: { userId: string; schoolId: string; role: Role | string },
+    ipAddress?: string,
+  ) {
+    const summary = await this.ingestionService.seedAndReindexSchool(
+      user.schoolId,
+      user.userId,
+    );
+
+    await this.auditService.log({
+      schoolId: user.schoolId,
+      userId: user.userId,
+      action: 'REINDEX_RAG_SCHOOL',
+      entityName: 'RagDocument',
+      newValue: summary,
+      ipAddress,
+    });
+
+    return summary;
+  }
+}

@@ -18,6 +18,7 @@ import {
   Newspaper,
   MessageSquare,
   Loader2,
+  Sparkles,
 } from 'lucide-react';
 import { switchSeededRoleSession } from '@/lib/api';
 
@@ -31,6 +32,7 @@ const navItems = [
   { href: '/feed', label: 'Bảng tin trường', icon: Newspaper },
   { href: '/chat', label: 'Tin nhắn Realtime', icon: MessageSquare },
   { href: '/admin/audit', label: 'Khóa sổ & Kiểm toán', icon: ShieldAlert },
+  { href: '/admin/rag', label: 'Kho tri thức AI (RAG)', icon: Sparkles },
   { href: '/admin/settings', label: 'Cài đặt hệ thống', icon: Settings },
 ];
 

@@ -4,7 +4,7 @@
 > **Vai trò của AI:** Lead Fullstack Developer phụ trách toàn bộ hệ thống Classo (Web, Backend, Infra, Mobile Flutter & UI Figma).  
 > **🎨 Figma Design File:** [Classo — Web & Mobile UI Design System](https://www.figma.com/design/1WaGMz9J8fCIQ5k6dsoX5S) (`fileKey: 1WaGMz9J8fCIQ5k6dsoX5S`)  
 > **🌐 Cloudflare Tunnel (`testserver`):** Web `https://classo.localexplorerai.site` (`localhost:3100`) | API `https://api-classo.localexplorerai.site` (`localhost:4100`) | Adminer `localhost:8082`  
-> **🚩 CỘT MỐC ĐANG CẮM CỜ HIỆN TẠI:** **HOÀN THÀNH 16/16 SPRINT CỐT LÕI (MVP + MOBILE + SECURITY + DOCKER PRODUCTION READY ✅) — Sẵn sàng mở rộng Post-MVP Backlog theo yêu cầu**
+> **🚩 CỘT MỐC ĐANG CẮM CỜ HIỆN TẠI:** **GIAI ĐOẠN 6 (CLASSO AI RAG) — SPRINT 18 (Hybrid Tool Calling cho 4 vai trò, Tóm tắt "Bạn bỏ lỡ gì", Floating AI Chat Web & AI Mobile)**
 
 ---
 
@@ -28,7 +28,7 @@
 - [x] Cấu trúc Monorepo chuẩn Antigravity (`Classo-Backend`, `Classo-Frontend`, `Classo-Mobile`, `Classo-Infra`, `docs`, `.agents`).
 - [x] Lập Lộ trình phát triển tổng thể chi tiết 16 Sprint trong [docs/ROADMAP.md](docs/ROADMAP.md).
 - [x] Thiết lập Rule mở rộng CSDL an toàn [.agents/rules/database-evolution-extensibility.md](.agents/rules/database-evolution-extensibility.md).
-- [x] Thiết kế CSDL PostgreSQL 23 bảng Multi-tenant (`prisma/schema.prisma`, bao gồm `homeworks`, `homework_completions`, `exam_schedules`, `device_tokens`).
+- [x] Thiết kế CSDL PostgreSQL 25 bảng Multi-tenant (`prisma/schema.prisma`, bao gồm `homeworks`, `homework_completions`, `exam_schedules`, `device_tokens`, `rag_documents`, `document_chunks` kèm `pgvector`).
 - [x] Cấu hình Docker Compose: PostgreSQL 16 + Redis 7 + Adminer.
 - [x] Bộ quy chuẩn Antigravity (`.agents/rules/` & `.agents/skills/`).
 - [x] Tài liệu PRD, Thiết kế CSDL, Kiến trúc, Bảo mật & phân quyền trong `docs/`.
@@ -281,3 +281,13 @@
    - Tạo model `lib/domain/models/user_profile.dart` và mở rộng `PortalRepository` gọi trực tiếp API thật theo từng vai trò (`/auth/me`, `/schools/dashboard`, `/grades/analytics`, `/attendance/my-children`, `/attendance/my-records`, `/learning/homeworks`, `/leave-requests/inbox`, `/leave-requests/:id/review`, `/chat/rooms`, `/notifications/:id/read`).
    - Tách riêng thanh điều hướng (`AppShellScaffold`), màn hình chính (`HomeShellView`), tab thứ 2 (`GradesView`: Học lực toàn trường cho BGH, Phân công giảng dạy cho GV, Bảng điểm động cho PH/HS), `LeaveRequestsView` (Hộp thư phê duyệt/từ chối 1-chạm cho GV/BGH, Form gửi đơn cho PH, thông báo phân quyền cho HS), `ChatView` (phòng chat động từ DB), ẩn nút Demo switcher trong `ProfileView` với tài khoản thật và thêm nút điền nhanh 4 tài khoản DB trên `LoginView`.
    - Kiểm chứng `flutter test`: **6/6 tests PASS**.
+6. **Hoàn thành Sprint 17 (Giai đoạn 6 — Classo AI RAG Core: `pgvector`, Pre-Filter Hybrid Search, PII Masking & `/admin/rag`)**:
+   - **Hạ tầng & CSDL (25 bảng)**: Nâng cấp Docker PostgreSQL sang `pgvector/pgvector:pg16` (`docker-compose.yml` & `docker-compose.prod.yml`), thêm bảng vệ tinh multi-tenant `RagDocument` (`rag_documents`) & `DocumentChunk` (`document_chunks` với `vector(768)` HNSW index + `tsvector` GIN index) cùng migration `20261215090000_add_pgvector_rag_tables`.
+   - **Backend `RagModule` (`Classo-Backend/src/modules/rag/`)**:
+     - `RagChunkerService` (cắt theo đề mục Chương/Điều/Mục tiếng Việt + trích xuất text upload), `RagEmbeddingService` (Gemini 768d + fallback local vector), `RagLlmService` (Gemini 2.5 Flash bắt buộc trích dẫn nguồn `[1], [2]` & từ chối khi thiếu căn cứ), `PiiMaskerService` (che SĐT, CCCD, Email, tên học sinh trước khi gửi LLM ngoài theo Nghị định 13/2023/NĐ-CP).
+     - `RagRetrievalService`: Pre-Filtered Hybrid Search lọc chặt `school_id`, `audience`, `class_id`, `student_id` trong SQL **trước khi** tính `pgvector` cosine `<=>` + Full-Text Search RRF.
+     - `RagIngestionService` + BullMQ `rag-ingestion` processor + 4 bộ quy chế mẫu chuẩn (`rag-policy-seed.data.ts`) + đồng bộ Thông báo, Bảng tin, Nhận xét điểm & Đơn nghỉ vào `pgvector`.
+     - Endpoints: `POST /rag/ask`, `GET /rag/search`, `GET /rag/documents`, `POST /rag/documents`, `POST /rag/documents/upload`, `POST /rag/reindex-school`, `DELETE /rag/documents/:id` (ghi `AuditLog` `ASK_RAG`, `INGEST_DOCUMENT`, `REINDEX_RAG_SCHOOL`).
+   - **Frontend (`Classo-Frontend`)**: Tạo trang quản trị kho tri thức `/admin/rag` (gắn vào `AdminSidebarNav`) với 3 tab: Kho tài liệu & Upload, Kiểm thử Hỏi đáp AI kèm nguồn trích dẫn + PII counter, Tìm kiếm ngữ nghĩa Hybrid.
+   - **Kiểm chứng**: `prisma migrate deploy` PASS, `nest build` PASS, **12/12 Jest suites (50/50 tests) PASS**, `next build` PASS (**26/26 static pages**).
+   - Dời cờ sang **Sprint 18 (Hybrid Tool Calling cho 4 vai trò, Tóm tắt "Bạn bỏ lỡ gì", Floating Chat Web & AI Mobile)**.

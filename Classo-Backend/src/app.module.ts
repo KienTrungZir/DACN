@@ -17,6 +17,7 @@ import { FeedModule } from './modules/feed/feed.module';
 import { TimetableModule } from './modules/timetable/timetable.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { LearningModule } from './modules/learning/learning.module';
+import { RagModule } from './modules/rag/rag.module';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { LearningModule } from './modules/learning/learning.module';
     TimetableModule,
     ChatModule,
     LearningModule,
+    RagModule,
   ],
   controllers: [HealthController],
   providers: [
