@@ -29,6 +29,7 @@ import {
   SemesterInfo,
   switchSeededRoleSession,
 } from '@/lib/api';
+import { ClassoAiAssistant } from '@/components/rag/ClassoAiAssistant';
 
 interface ScheduleSlot {
   dayOfWeek: number;
@@ -691,9 +692,13 @@ export default function StudentPortalPage() {
                 </div>
               )}
             </div>
+
+            {/* Trợ lý AI Học tập (Hybrid RAG) */}
+            <ClassoAiAssistant role="STUDENT" inlineCard />
           </>
         )}
       </div>
+      <ClassoAiAssistant role="STUDENT" />
     </div>
   );
 }

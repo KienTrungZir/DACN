@@ -4,7 +4,7 @@
 > **Vai trò của AI:** Lead Fullstack Developer phụ trách toàn bộ hệ thống Classo (Web, Backend, Infra, Mobile Flutter & UI Figma).  
 > **🎨 Figma Design File:** [Classo — Web & Mobile UI Design System](https://www.figma.com/design/1WaGMz9J8fCIQ5k6dsoX5S) (`fileKey: 1WaGMz9J8fCIQ5k6dsoX5S`)  
 > **🌐 Cloudflare Tunnel (`testserver`):** Web `https://classo.localexplorerai.site` (`localhost:3100`) | API `https://api-classo.localexplorerai.site` (`localhost:4100`) | Adminer `localhost:8082`  
-> **🚩 CỘT MỐC ĐANG CẮM CỜ HIỆN TẠI:** **GIAI ĐOẠN 6 (CLASSO AI RAG) — SPRINT 18 (Hybrid Tool Calling cho 4 vai trò, Tóm tắt "Bạn bỏ lỡ gì", Floating AI Chat Web & AI Mobile)**
+> **🚩 CỘT MỐC ĐANG CẮM CỜ HIỆN TẠI:** **GIAI ĐOẠN 6 (CLASSO AI RAG) — SPRINT 19 (Bộ 40 câu hỏi đánh giá chất lượng RAG & Kiểm thử chống rò rỉ dữ liệu liên phụ huynh)**
 
 ---
 
@@ -292,3 +292,10 @@
    - **Kiểm chứng**: `prisma migrate deploy` PASS, `nest build` PASS, **12/12 Jest suites (51/51 tests) PASS**, `next build` PASS (**26/26 static pages**).
    - **Bản vá nóng `/admin/rag`**: Sửa lỗi bóc tách `apiJson` (`res.data` bị đọc 2 lần làm ẩn danh sách tài liệu, câu trả lời Gemini và kết quả tìm kiếm), xử lý race condition chuyển phiên `SCHOOL_ADMIN` khi mở trực tiếp `/admin/rag`, bổ sung chọn Khối/Lớp động khi nạp tài liệu `GRADE`/`CLASS` và giải nén thực `word/document.xml` cho file `.docx` tải lên.
    - Dời cờ sang **Sprint 18 (Hybrid Tool Calling cho 4 vai trò, Tóm tắt "Bạn bỏ lỡ gì", Floating Chat Web & AI Mobile)**.
+7. **Hoàn thành Sprint 18 (Hybrid RAG + Role-Scoped Tool Calling cho Phụ huynh & Học sinh trên Web & Mobile)**:
+   - **Mở rộng Kho tri thức mẫu (`rag-policy-seed.data.ts`)**: Bổ sung thêm 3 bộ tài liệu chuyên sâu cho Phụ huynh & Học sinh (nâng lên **7 bộ tài liệu chuẩn**): *Cẩm nang Phụ huynh (Học phí, Bán trú, Lịch họp, Tâm lý học đường)*, *Sổ tay Học sinh (Quy chế phòng thi, Máy tính được mang, Phúc khảo, Thư viện)* và *Quy chế Học bổng Khuyến học & Chuyển lớp*.
+   - **Hybrid Tool Calling (`RagToolsService`)**: Gọi trực tiếp các NestJS Service hiện có theo đúng phân quyền JWT (không vượt quyền SQL): `getChildGrades`, `getChildAttendance`, `getMyGrades`, `getMyAttendance`, `getLearningHomeworkAndExams`, `getMyTimetable`, `getUnreadNotifications`, `getTeacherLeaveInbox`, `getSchoolDashboardOverview`, `getSchoolGradeAnalytics`, `queryAuditLogs` + endpoint `GET /api/v1/rag/digest` (*"Hôm nay bạn bỏ lỡ gì?"*).
+   - **Web (`Classo-Frontend`)**: Tạo component `ClassoAiAssistant` (thẻ trực tiếp + nút chat nổi kèm câu hỏi gợi ý theo vai trò, badge công cụ đã gọi, trích dẫn nguồn mở rộng, tóm tắt hôm nay) gắn vào cả `/parent` và `/student`.
+   - **Mobile (`Classo-Mobile`)**: Tạo màn hình `AiAssistantView` (`/ai`), bổ sung `askAiAssistant` vào `PortalRepository` và gắn thẻ truy cập nhanh trên `HomeShellView` cho Phụ huynh & Học sinh.
+   - **Kiểm chứng**: `Classo-Backend` **12/12 Jest suites (52/52 tests) PASS**, `Classo-Frontend` **26/26 pages PASS**, `Classo-Mobile` **6/6 Flutter tests PASS**.
+   - Dời cờ sang **Sprint 19 (Bộ 40 câu đánh giá chất lượng & Kiểm thử chống rò rỉ dữ liệu liên phụ huynh)**.

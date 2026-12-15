@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Role } from '@prisma/client';
+import { JwtUserPayload } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { AskRagDto, CreateRagDocumentDto } from './dto/rag.dto';
@@ -13,6 +14,7 @@ import { RagChunkerService } from './rag-chunker.service';
 import { RagIngestionService } from './rag-ingestion.service';
 import { RagLlmService } from './rag-llm.service';
 import { RagRetrievalService } from './rag-retrieval.service';
+import { RagToolsService } from './rag-tools.service';
 
 const ROLE_LABELS: Record<string, string> = {
   SUPER_ADMIN: 'Quản trị hệ thống',
@@ -32,45 +34,85 @@ export class RagService {
     private readonly chunker: RagChunkerService,
     private readonly piiMasker: PiiMaskerService,
     private readonly llmService: RagLlmService,
+    private readonly toolsService?: RagToolsService,
   ) {}
 
   async ask(
-    user: { userId: string; schoolId: string; role: Role | string },
+    user: { userId: string; schoolId: string; role: Role | string; phone?: string; fullName?: string },
     dto: AskRagDto,
     ipAddress?: string,
   ) {
     const startedAt = Date.now();
-    const school = await this.prisma.school.findUnique({
-      where: { id: user.schoolId },
-      select: { name: true },
-    });
+    const [school, retrievalRes, toolOutputs] = await Promise.all([
+      this.prisma.school.findUnique({
+        where: { id: user.schoolId },
+        select: { name: true },
+      }),
+      this.retrievalService.searchHybrid(user, dto.question, {
+        topK: dto.topK ?? 6,
+      }),
+      this.toolsService
+        ? this.toolsService.executeRelevantTools(
+            {
+              userId: user.userId,
+              schoolId: user.schoolId,
+              role: user.role,
+              phone: user.phone ?? '',
+              fullName: user.fullName ?? '',
+            },
+            dto.question,
+          )
+        : Promise.resolve([]),
+    ]);
 
-    const { chunks, scope } = await this.retrievalService.searchHybrid(user, dto.question, {
-      topK: dto.topK ?? 6,
-    });
+    const { chunks, scope } = retrievalRes;
 
-    // Lọc các đoạn có độ liên quan tối thiểu để tránh bịa khi thiếu dữ liệu
+    // Lọc các đoạn văn bản có độ liên quan tối thiểu
     const relevant = chunks.filter((c) => c.hybridScore >= 0.12 || c.ftsScore > 0);
 
-    // Che PII (SĐT, CCCD, Email, Tên học sinh) trước khi gửi ra LLM ngoài (Nghị định 13/2023)
+    // Che PII (SĐT, CCCD, Email, Tên học sinh) trên cả câu hỏi, kết quả Tool và RAG chunks (Nghị định 13/2023)
     const maskedQuestion = this.piiMasker.mask(dto.question, scope.sensitiveNames);
     const mergedReplacements = new Map<string, string>(maskedQuestion.replacements);
     let totalPiiMasked = maskedQuestion.maskedCount;
 
-    const groundedInputs = relevant.map((c, idx) => {
+    const groundedInputs: Array<{
+      index: number;
+      title: string;
+      sectionTitle?: string | null;
+      sourceType: string;
+      content: string;
+    }> = [];
+
+    // Đưa dữ liệu có cấu trúc từ Tool Calling (đã qua Guard/Service hiện có) lên đầu ngữ cảnh
+    for (const tool of toolOutputs) {
+      const m = this.piiMasker.mask(tool.summaryText, scope.sensitiveNames);
+      totalPiiMasked += m.maskedCount;
+      for (const [k, v] of m.replacements.entries()) {
+        mergedReplacements.set(k, v);
+      }
+      groundedInputs.push({
+        index: groundedInputs.length + 1,
+        title: tool.label,
+        sectionTitle: `Dữ liệu thời gian thực (${tool.toolName})`,
+        sourceType: 'LIVE_TOOL',
+        content: m.maskedText,
+      });
+    }
+
+    for (const c of relevant) {
       const m = this.piiMasker.mask(c.content, scope.sensitiveNames);
       totalPiiMasked += m.maskedCount;
       for (const [k, v] of m.replacements.entries()) {
         mergedReplacements.set(k, v);
       }
-      return {
-        index: idx + 1,
+      groundedInputs.push({
+        index: groundedInputs.length + 1,
         title: c.title,
         sectionTitle: c.sectionTitle,
         sourceType: c.sourceType,
         content: m.maskedText,
-      };
-    });
+      });
+    }
 
     const llmResult = await this.llmService.generateGroundedAnswer({
       question: maskedQuestion.maskedText,
@@ -82,7 +124,7 @@ export class RagService {
     const finalAnswer = this.piiMasker.unmask(llmResult.answer, mergedReplacements);
     const latencyMs = Date.now() - startedAt;
 
-    // Ghi nhật ký kiểm toán mọi câu hỏi AI (bắt buộc theo kiến trúc bảo mật)
+    // Ghi nhật ký kiểm toán mọi câu hỏi AI & danh sách tool đã dùng
     await this.auditService.log({
       schoolId: user.schoolId,
       userId: user.userId,
@@ -92,6 +134,7 @@ export class RagService {
         question: maskedQuestion.maskedText.slice(0, 300),
         role: user.role,
         retrievedCount: relevant.length,
+        toolsUsed: toolOutputs.map((t) => t.toolName),
         grounded: llmResult.grounded,
         piiMaskedCount: totalPiiMasked,
         provider: llmResult.provider,
@@ -100,15 +143,19 @@ export class RagService {
       ipAddress,
     });
 
-    return {
-      answer: finalAnswer,
-      grounded: llmResult.grounded,
-      provider: llmResult.provider,
-      model: llmResult.model,
-      piiMaskedCount: totalPiiMasked,
-      latencyMs,
-      citations: relevant.map((c, idx) => ({
+    const citations = [
+      ...toolOutputs.map((t, idx) => ({
         index: idx + 1,
+        documentId: `tool:${t.toolName}`,
+        title: t.label,
+        sectionTitle: 'Dữ liệu thực tế từ PostgreSQL',
+        sourceType: 'LIVE_TOOL',
+        audience: user.role,
+        score: 1,
+        excerpt: t.summaryText.slice(0, 220).trim(),
+      })),
+      ...relevant.map((c, idx) => ({
+        index: toolOutputs.length + idx + 1,
         documentId: c.documentId,
         title: c.title,
         sectionTitle: c.sectionTitle,
@@ -117,7 +164,33 @@ export class RagService {
         score: Math.round(c.hybridScore * 1000) / 1000,
         excerpt: c.content.slice(0, 220).trim(),
       })),
+    ];
+
+    return {
+      answer: finalAnswer,
+      grounded: llmResult.grounded,
+      provider: llmResult.provider,
+      model: llmResult.model,
+      toolsUsed: toolOutputs.map((t) => ({ toolName: t.toolName, label: t.label })),
+      piiMaskedCount: totalPiiMasked,
+      latencyMs,
+      citations,
     };
+  }
+
+  async getDailyDigest(user: JwtUserPayload) {
+    if (!this.toolsService) {
+      return {
+        unreadNotifications: 0,
+        latestNotifications: [],
+        pendingHomeworkCount: 0,
+        pendingHomeworks: [],
+        upcomingExamCount: 0,
+        upcomingExams: [],
+        attendanceSummary: 'Chưa có dữ liệu',
+      };
+    }
+    return this.toolsService.buildDailyDigest(user);
   }
 
   async semanticSearch(

@@ -478,7 +478,9 @@ class _HomeShellViewState extends State<HomeShellView> {
 
     return [
       _buildAttendanceCard(),
-      const SizedBox(height: 16),
+      const SizedBox(height: 12),
+      _buildAiBanner(context, 'Hỏi AI về điểm số, chuyên cần của con & quy chế trường'),
+      const SizedBox(height: 12),
       Row(
         children: [
           Expanded(
@@ -531,7 +533,9 @@ class _HomeShellViewState extends State<HomeShellView> {
 
     return [
       _buildAttendanceCard(),
-      const SizedBox(height: 16),
+      const SizedBox(height: 12),
+      _buildAiBanner(context, 'Hỏi AI về bảng điểm, bài tập, lịch thi & quy chế phòng thi'),
+      const SizedBox(height: 12),
       Row(
         children: [
           Expanded(
@@ -607,6 +611,25 @@ class _HomeShellViewState extends State<HomeShellView> {
       const SizedBox(height: 10),
       ..._buildTimetableList(emptyText: 'Hôm nay em không có tiết học nào.'),
     ];
+  }
+
+  Widget _buildAiBanner(BuildContext context, String subtitle) {
+    return Card(
+      color: const Color(0xFFEEF2FF),
+      child: ListTile(
+        leading: const CircleAvatar(
+          backgroundColor: ClassoColors.sapphireBlue,
+          child: Icon(Icons.auto_awesome, color: Colors.white, size: 18),
+        ),
+        title: const Text(
+          'Trợ lý AI Classo (RAG)',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+        ),
+        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+        trailing: const Icon(Icons.chevron_right, color: ClassoColors.sapphireBlue),
+        onTap: () => context.push('/ai'),
+      ),
+    );
   }
 
   Widget _buildAttendanceCard() {

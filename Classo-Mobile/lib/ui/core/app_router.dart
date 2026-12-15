@@ -4,6 +4,7 @@ import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/portal_repository.dart';
 import '../../data/services/offline_cache_service.dart';
 import '../../data/services/push_notification_service.dart';
+import '../features/ai/views/ai_assistant_view.dart';
 import '../features/auth/views/login_view.dart';
 import '../features/chat/views/chat_view.dart';
 import '../features/feed/views/feed_view.dart';
@@ -52,6 +53,13 @@ GoRouter createAppRouter({
       GoRoute(
         path: '/chat',
         builder: (context, state) => ChatView(
+          authRepository: authRepository,
+          portalRepository: portalRepository,
+        ),
+      ),
+      GoRoute(
+        path: '/ai',
+        builder: (context, state) => AiAssistantView(
           authRepository: authRepository,
           portalRepository: portalRepository,
         ),

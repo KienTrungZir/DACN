@@ -32,7 +32,7 @@ export class RagController {
   @Post('ask')
   @Roles(Role.SUPER_ADMIN, Role.SCHOOL_ADMIN, Role.TEACHER, Role.PARENT, Role.STUDENT)
   @ApiOperation({
-    summary: 'Hỏi đáp AI có tiền lọc phân quyền (Pre-Filter), PII Masking & nguồn trích dẫn',
+    summary: 'Hỏi đáp AI Hybrid (RAG Pre-Filter + Role-Scoped Tool Calling) có PII Masking & trích dẫn',
   })
   async ask(
     @CurrentUser() user: JwtUserPayload,
@@ -40,6 +40,14 @@ export class RagController {
     @Ip() ip: string,
   ) {
     const data = await this.ragService.ask(user, dto, ip);
+    return { success: true, data };
+  }
+
+  @Get('digest')
+  @Roles(Role.SUPER_ADMIN, Role.SCHOOL_ADMIN, Role.TEACHER, Role.PARENT, Role.STUDENT)
+  @ApiOperation({ summary: 'Tóm tắt nhanh "Hôm nay bạn bỏ lỡ gì?" cho Phụ huynh & Học sinh' })
+  async getDigest(@CurrentUser() user: JwtUserPayload) {
+    const data = await this.ragService.getDailyDigest(user);
     return { success: true, data };
   }
 

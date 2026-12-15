@@ -26,6 +26,7 @@ import {
   switchSeededRoleSession,
 } from '@/lib/api';
 import { connectRealtimeSocket } from '@/lib/realtime';
+import { ClassoAiAssistant } from '@/components/rag/ClassoAiAssistant';
 
 type AttendanceStatus = 'PRESENT' | 'EXCUSED_ABSENCE' | 'UNEXCUSED_ABSENCE' | 'LATE';
 
@@ -337,6 +338,8 @@ export default function ParentPortalPage() {
             )}
 
             {/* Quick Actions Grid */}
+            <ClassoAiAssistant role="PARENT" inlineCard />
+
             <div>
               <h2 className="text-sm font-bold text-slate-900 mb-3">Tiện ích nhanh</h2>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -490,6 +493,7 @@ export default function ParentPortalPage() {
           </>
         )}
       </div>
+      <ClassoAiAssistant role="PARENT" />
     </div>
   );
 }

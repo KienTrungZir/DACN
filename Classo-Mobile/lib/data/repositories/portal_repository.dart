@@ -754,4 +754,27 @@ class PortalRepository {
     list.add(msg);
     return List<ChatMessageItem>.unmodifiable(list);
   }
+
+  /// Gọi Trợ lý AI Hybrid RAG (`POST /api/v1/rag/ask`) theo đúng phân quyền JWT.
+  Future<Map<String, dynamic>> askAiAssistant({
+    required String question,
+    required bool isDemo,
+  }) async {
+    if (!isDemo) {
+      final res = await _apiClient.post(
+        '/rag/ask',
+        body: {'question': question.trim(), 'topK': 6},
+      );
+      return res;
+    }
+
+    return {
+      'answer':
+          'Chế độ Demo: Bạn hãy đăng nhập tài khoản DB thật (Phụ huynh 0900000004 hoặc Học sinh 0900000005, mật khẩu Password@123) để Trợ lý AI Classo truy xuất trực tiếp bảng điểm, chuyên cần và 7 bộ quy chế pgvector từ PostgreSQL!',
+      'grounded': true,
+      'model': 'demo-mode',
+      'toolsUsed': const [],
+      'citations': const [],
+    };
+  }
 }

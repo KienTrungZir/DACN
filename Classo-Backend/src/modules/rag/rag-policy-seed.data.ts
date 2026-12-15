@@ -134,4 +134,70 @@ export const DEFAULT_SCHOOL_POLICY_DOCS: SeedPolicyDoc[] = [
 - Học sinh chỉ được xem bảng điểm và chuyên cần của bản thân, không xem được điểm cá nhân của bạn khác.
 - Tin nhắn Chat 1-1 giữa Giáo viên và Phụ huynh là kênh riêng tư, người thứ ba không thể truy cập.`,
   },
+  {
+    title: 'Cẩm nang Phụ huynh THPT Chu Văn An — Đồng hành, Bán trú, Học phí & Liên lạc GVCN',
+    fileName: 'cam-nang-phu-huynh-2026-2027.md',
+    content: `# MỤC 1: ĐỒNG HÀNH CÙNG CON TRÊN SỔ LIÊN LẠC ĐIỆN TỬ CLASSO
+
+Điều 1. Theo dõi chuyên cần và cảnh báo vắng mặt tức thì
+- Phụ huynh nhận thông báo đẩy (Push Notification) ngay khi GVCN điểm danh đầu giờ (07:15–07:25).
+- Nếu con bị ghi nhận "Vắng không phép" hoặc "Đi muộn", phụ huynh nên kiểm tra mục Lịch sử điểm danh trên Cổng Phụ huynh và nhắn tin ngay trong phòng Chat 1-1 với GVCN để xác minh an toàn cho con.
+- Phụ huynh có thể hỏi trực tiếp Trợ lý AI Classo các câu như: "Tháng này con nghỉ mấy buổi?", "Môn nào con đang tụt điểm?", "Hôm nay mình bỏ lỡ thông báo nào?".
+
+Điều 2. Lịch họp Phụ huynh và tiếp phụ huynh định kỳ
+- Họp Phụ huynh đầu năm: Chủ nhật tuần thứ 2 tháng 9 (triển khai kế hoạch học tập và bầu Ban đại diện CMHS).
+- Họp Phụ huynh sơ kết Học kỳ I: 08:00 Chủ nhật ngày 14/12/2026 tại phòng học của từng lớp.
+- Họp Phụ huynh tổng kết năm học: Chủ nhật tuần cuối tháng 5/2027.
+- Giờ tiếp phụ huynh trực tiếp của GVCN: Chiều Thứ Sáu hàng tuần từ 15:30 đến 17:00 tại phòng Hội đồng (đặt lịch trước qua Chat 1-1 Classo).
+
+# MỤC 2: QUY ĐỊNH HỌC PHÍ, BÁN TRÚ VÀ BẢO HIỂM Y TẾ
+
+Điều 3. Mức thu và thời hạn đóng các khoản đầu năm (tham khảo năm học 2026–2027)
+- Học phí công lập theo quy định của HĐND Thành phố: Thu theo kỳ (HK1 nộp trước 15/10/2026, HK2 nộp trước 15/03/2027).
+- Tiền ăn bán trú: 38.000 VNĐ/suất trưa (thu theo số ngày thực ăn; nếu phụ huynh báo cắt cơm qua đơn xin nghỉ trước 07:30 sáng sẽ được khấu trừ vào cuối tháng).
+- Bảo hiểm y tế học sinh bắt buộc: Đóng 1 lần vào đầu năm học theo mức hỗ trợ 30% của Nhà nước.
+- Kênh nộp: Chuyển khoản vào tài khoản Kho bạc/Ngân hàng của Trường THPT Chu Văn An (ghi rõ cú pháp: MaHS_HoTen_Lop_NoiDung).
+
+Điều 4. Hỗ trợ tâm lý học đường và tư vấn hướng nghiệp cho phụ huynh
+- Phòng Tham vấn Tâm lý Học đường (Tầng 2 nhà B) mở cửa từ Thứ Hai đến Thứ Sáu (08:00–16:30), hỗ trợ miễn phí cho học sinh và phụ huynh khi con gặp áp lực thi cử, thay đổi tâm lý tuổi vị thành niên hoặc chọn tổ hợp môn/ngành đại học.`,
+  },
+  {
+    title: 'Sổ tay Học sinh THPT Chu Văn An — Quy chế Phòng thi, Ôn tập & Rèn luyện',
+    fileName: 'so-tay-hoc-sinh-2026-2027.md',
+    content: `# MỤC 1: QUY CHẾ PHÒNG THI GIỮA KỲ VÀ CUỐI KỲ
+
+Điều 1. Quy định trước và trong giờ thi
+- Học sinh có mặt tại phòng thi trước giờ phát đề ít nhất 15 phút, mang theo Thẻ học sinh, bút mực xanh/đen, bút chì 2B, tẩy, thước kẻ và máy tính cầm tay không có chức năng soạn thảo văn bản (Casio fx-570VN, fx-580VN X, fx-880BTG).
+- Tuyệt đối không mang điện thoại di động, đồng hồ thông minh, tài liệu hoặc giấy nháp cá nhân vào phòng thi.
+- Nếu đến muộn quá 15 phút sau khi tính giờ làm bài, học sinh không được vào phòng thi và phải làm đơn xin thi bổ sung có xác nhận của Phụ huynh và Ban Giám Hiệu.
+
+Điều 2. Xử lý vi phạm quy chế thi và phúc khảo bài thi
+- Nhìn bài hoặc trao đổi trong phòng thi: Lần 1 bị Khiển trách (trừ 25% điểm bài thi), lần 2 bị Cảnh cáo (trừ 50% điểm bài thi). Mang tài liệu/điện thoại: Đình chỉ thi (điểm 0).
+- Thời hạn nộp đơn phúc khảo: Trong vòng 3 ngày làm việc kể từ khi giáo viên công bố điểm trên Sổ điểm Classo. Kết quả phúc khảo (nếu thay đổi điểm) được giáo viên cập nhật kèm lý do trong Audit Log.
+
+# MỤC 2: PHƯƠNG PHÁP ÔN TẬP, BÀI TẬP VỀ NHÀ & THƯ VIỆN
+
+Điều 3. Quản lý bài tập về nhà và lịch học trên Classo
+- Học sinh kiểm tra mục Bài tập về nhà trên Cổng Học sinh (/student) hoặc App Classo Mobile mỗi tối và tích hoàn thành sau khi làm xong.
+- Khung giờ tự học khuyến nghị: Ôn lại kiến thức bài cũ 30 phút, làm bài tập hệ số 1–2 trước, chuẩn bị đề cương ôn thi cuối kỳ tối thiểu 2 tuần trước lịch thi (22/12/2026).
+
+Điều 4. Thư viện trường và Phòng tự học
+- Thư viện THPT Chu Văn An (Tầng 2 nhà A) mở cửa từ 07:30 đến 17:00 (Thứ Hai – Thứ Sáu). Học sinh được mượn tối đa 3 đầu sách tham khảo trong 14 ngày bằng Thẻ học sinh và sử dụng khu vực tự học có Wi-Fi nội bộ.`,
+  },
+  {
+    title: 'Quy chế Học bổng Khuyến học, Thi đua Lớp & Thủ tục Chuyển lớp / Bảo lưu',
+    fileName: 'hoc-bong-thi-dua-chuyen-lop.md',
+    content: `# MỤC 1: HỌC BỔNG KHUYẾN HỌC VÀ KHEN THƯỞNG HỌC SINH
+
+Điều 1. Học bổng Khuyến học Chu Văn An
+- Học bổng Xuất sắc toàn diện (3.000.000 VNĐ/học kỳ): Dành cho top 3 học sinh có điểm trung bình học kỳ cao nhất mỗi khối (tối thiểu từ 9.0 trở lên, không có môn nào dưới 8.0, rèn luyện mức Tốt).
+- Học bổng Vượt khó hiếu học (1.500.000 VNĐ/học kỳ): Dành cho học sinh có hoàn cảnh khó khăn nhưng đạt học lực từ Khá trở lên và rèn luyện mức Tốt.
+- Khen thưởng giải Học sinh Giỏi cấp Thành phố / Quốc gia và Hội thi STEM: Thưởng theo quy chế chi tiêu nội bộ và cộng điểm thi đua cho tập thể lớp.
+
+# MỤC 2: THỦ TỤC CHUYỂN LỚP, ĐỔI TỔ HỢP MÔN VÀ CẤP LẠI THẺ
+
+Điều 2. Quy định đổi tổ hợp môn lựa chọn và chuyển lớp
+- Học sinh chỉ được xem xét đổi môn học lựa chọn (theo chương trình GDPT 2018) vào cuối năm học (lớp 10 lên 11 hoặc lớp 11 lên 12) sau khi có đơn của Phụ huynh, sự đồng ý của Hiệu trưởng và bài kiểm tra bổ sung kiến thức môn mới đạt từ 5.0 trở lên.
+- Thủ tục cấp lại Thẻ học sinh bị mất: Học sinh đăng ký tại Văn phòng Đoàn trường (phí in lại 20.000 VNĐ, nhận thẻ sau 3 ngày làm việc).`,
+  },
 ];

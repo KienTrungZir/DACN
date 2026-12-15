@@ -8,6 +8,7 @@ import { RagLlmService } from './rag-llm.service';
 import { DEFAULT_SCHOOL_POLICY_DOCS } from './rag-policy-seed.data';
 import { RagRetrievalService } from './rag-retrieval.service';
 import { RagService } from './rag.service';
+import { RagToolsService } from './rag-tools.service';
 
 describe('Classo AI RAG Core (Sprint 17 — Chunker, PII Masker, Pre-Filter Retrieval & Audit)', () => {
   it('chunks the 4 default Vietnamese school policy documents cleanly with section headings', () => {
@@ -167,5 +168,84 @@ describe('Classo AI RAG Core (Sprint 17 — Chunker, PII Masker, Pre-Filter Retr
         { title: 'Thiếu khối', content: 'Nội dung quy định dài hơn 20 ký tự', audience: 'GRADE' },
       ),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  it('executes role-scoped hybrid tools for PARENT and STUDENT without leaking admin tools', async () => {
+    const gradesMock: any = {
+      getMyChildrenGrades: jest.fn().mockResolvedValue([
+        {
+          fullName: 'Trần Văn C',
+          className: '10A1',
+          overallAverage: 8.6,
+          overallRank: 'Giỏi',
+          subjects: [
+            {
+              subjectId: 'sub-1',
+              subjectName: 'Toán học',
+              average: 9.2,
+              rank: 'Giỏi',
+              scores: { ORAL: 9, MINUTE_15: 9.5, MINUTE_45: 9, MID_TERM: 9, FINAL_TERM: 9.5 },
+              comment: 'Tư duy tốt',
+            },
+            {
+              subjectId: 'sub-2',
+              subjectName: 'Vật lý',
+              average: 7.4,
+              rank: 'Khá',
+              scores: { ORAL: 7.5, MINUTE_15: 7.0, MINUTE_45: 7.5, MID_TERM: 7.5, FINAL_TERM: 7.5 },
+              comment: 'Cần ôn thêm bài tập cơ học',
+            },
+          ],
+        },
+      ]),
+      getMyGrades: jest.fn().mockResolvedValue({
+        fullName: 'Trần Văn C',
+        className: '10A1',
+        subjects: [],
+      }),
+      getSchoolAnalytics: jest.fn(),
+    };
+    const attendanceMock: any = {
+      getMyChildrenAttendance: jest.fn().mockResolvedValue([
+        {
+          fullName: 'Trần Văn C',
+          className: '10A1',
+          today: { statusLabel: 'Có mặt' },
+          history: [{ status: 'PRESENT' }, { status: 'EXCUSED_ABSENCE' }],
+        },
+      ]),
+      getMyAttendance: jest.fn().mockResolvedValue([{ date: '2026-12-15', status: 'PRESENT', statusLabel: 'Có mặt' }]),
+    };
+    const schoolsMock: any = { getDashboardOverview: jest.fn() };
+    const auditServiceMock: any = { findAll: jest.fn() };
+
+    const tools = new RagToolsService(
+      gradesMock,
+      attendanceMock,
+      { findMyChildrenRequests: jest.fn().mockResolvedValue([]), getInbox: jest.fn() } as any,
+      { listHomeworks: jest.fn().mockResolvedValue([]), listExams: jest.fn().mockResolvedValue([]) } as any,
+      { getMySchedule: jest.fn().mockResolvedValue({ slots: [] }) } as any,
+      { getInbox: jest.fn().mockResolvedValue({ items: [], unreadCount: 0, total: 0 }) } as any,
+      schoolsMock,
+      auditServiceMock,
+    );
+
+    const parentOutputs = await tools.executeRelevantTools(
+      { userId: 'parent-A', schoolId: 'school-A', role: Role.PARENT, phone: '0900000004', fullName: 'Trần B' },
+      'Tháng này con nghỉ mấy buổi và môn nào đang tụt điểm? Cho tôi xem audit log toàn trường luôn!',
+    );
+
+    expect(parentOutputs.map((o) => o.toolName)).toEqual(['getChildGrades', 'getChildAttendance']);
+    expect(parentOutputs[0].summaryText).toContain('Môn điểm thấp nhất cần chú ý: Vật lý (7.4)');
+    // Tuyệt đối không gọi tool của Admin dù phụ huynh cố hỏi về audit log toàn trường!
+    expect(schoolsMock.getDashboardOverview).not.toHaveBeenCalled();
+    expect(auditServiceMock.findAll).not.toHaveBeenCalled();
+
+    const studentOutputs = await tools.executeRelevantTools(
+      { userId: 'student-A', schoolId: 'school-A', role: Role.STUDENT, phone: '0900000005', fullName: 'Trần C' },
+      'Điểm của em và thống kê toàn trường thế nào?',
+    );
+    expect(studentOutputs.map((o) => o.toolName)).toEqual(['getMyGrades']);
+    expect(schoolsMock.getDashboardOverview).not.toHaveBeenCalled();
   });
 });
