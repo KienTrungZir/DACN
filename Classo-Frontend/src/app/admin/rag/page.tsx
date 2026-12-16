@@ -22,6 +22,7 @@ import {
   getStoredUser,
   switchSeededRoleSession,
 } from '@/lib/api';
+import { RagAnswerRenderer } from '@/components/rag/RagAnswerRenderer';
 
 interface RagDoc {
   id: string;
@@ -637,18 +638,17 @@ export default function AdminRagPage() {
 
           {askResult && (
             <div className="space-y-4 pt-2">
-              <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs text-slate-500">
-                  <span className="font-bold text-blue-700">
+              <div className="rounded-2xl border border-blue-200/80 bg-white shadow-xs p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-slate-100 text-xs text-slate-500">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-blue-700">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                     Classo AI ({askResult.model}) · {askResult.grounded ? 'Có căn cứ tài liệu' : 'Từ chối an toàn'}
                   </span>
-                  <span>
-                    PII đã che: {askResult.piiMaskedCount} · Độ trễ: {askResult.latencyMs}ms
+                  <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">
+                    PII đã che: {askResult.piiMaskedCount} · Độ trễ: {(askResult.latencyMs / 1000).toFixed(1)}s
                   </span>
                 </div>
-                <div className="text-sm text-slate-800 whitespace-pre-line leading-relaxed">
-                  {askResult.answer}
-                </div>
+                <RagAnswerRenderer text={askResult.answer} />
               </div>
 
               {askResult.citations.length > 0 && (
