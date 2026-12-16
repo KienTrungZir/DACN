@@ -162,8 +162,17 @@ export class RagRetrievalService {
     const vecLiteral = this.embeddingService.toPgVectorLiteral(queryVec);
 
     // Xây dựng điều kiện Pre-Filter tham số hóa (param index bắt đầu từ $1)
-    // $1 = schoolId, $2 = vecLiteral, $3 = rawQuery, $4 = userId
-    const params: any[] = [user.schoolId, vecLiteral, query.trim(), user.userId];
+    // $1 = schoolId, $2 = vecLiteral, $3 = rawQuery, $4 = userId, $5 = roleAudience
+    const roleAudienceMap: Record<string, string> = {
+      SUPER_ADMIN: 'ROLE_ADMIN',
+      SCHOOL_ADMIN: 'ROLE_ADMIN',
+      TEACHER: 'ROLE_TEACHER',
+      PARENT: 'ROLE_PARENT',
+      STUDENT: 'ROLE_STUDENT',
+    };
+    const roleAudience = roleAudienceMap[String(user.role)] ?? 'ALL_SCHOOL';
+
+    const params: any[] = [user.schoolId, vecLiteral, query.trim(), user.userId, roleAudience];
     const preFilterParts: string[] = ['c.school_id = $1', "d.status = 'READY'"];
 
     if (options.sourceType) {
@@ -174,6 +183,7 @@ export class RagRetrievalService {
     if (!scope.isAdmin) {
       const allowedConditions: string[] = [
         `c.audience = 'ALL_SCHOOL'`,
+        `c.audience = $5`,
         `(c.audience = 'USER' AND c.target_user_id = $4)`,
       ];
 
@@ -228,7 +238,16 @@ export class RagRetrievalService {
         content,
         "vectorScore",
         "ftsScore",
-        (0.68 * "vectorScore" + 0.32 * LEAST(1.0, "ftsScore" * 4.0)) AS "hybridScore"
+        (
+          0.66 * "vectorScore" +
+          0.30 * LEAST(1.0, "ftsScore" * 4.0) +
+          CASE
+            WHEN audience = $5 THEN 0.06
+            WHEN audience IN ('CLASS', 'STUDENT', 'USER') THEN 0.05
+            WHEN audience = 'GRADE' THEN 0.03
+            ELSE 0
+          END
+        ) AS "hybridScore"
       FROM filtered
       ORDER BY "hybridScore" DESC, "vectorScore" DESC
       LIMIT ${limitParam}

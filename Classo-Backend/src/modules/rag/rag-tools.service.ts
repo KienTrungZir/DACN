@@ -1,6 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { JwtUserPayload } from '../../common/decorators/current-user.decorator';
+import { PrismaService } from '../../prisma/prisma.service';
 import { SchoolsService } from '../academic/services/schools.service';
 import { AttendanceService } from '../attendance/attendance.service';
 import { AuditService } from '../audit/audit.service';
@@ -37,6 +38,7 @@ export class RagToolsService {
     private readonly notificationsService: NotificationsService,
     private readonly schoolsService: SchoolsService,
     private readonly auditService: AuditService,
+    @Optional() private readonly prisma?: PrismaService,
   ) {}
 
   private normalizeAscii(input: string): string {
@@ -58,11 +60,11 @@ export class RagToolsService {
     const outputs: RagToolOutput[] = [];
 
     const wantsGrades =
-      /diem|hoc luc|tut|mon nao|xep loai|trung binh|gpa|bang diem|ket qua|nhan xet|hoc tap|cai thien/.test(q);
+      /diem|hoc luc|tut|mon nao|xep loai|trung binh|gpa|bang diem|ket qua|nhan xet|hoc tap|cai thien|hoan thanh|xuat sac|khen thuong/.test(q);
     const wantsAttendance =
-      /vang|nghi|diem danh|chuyen can|di muon|co mat|buoi/.test(q);
+      /vang|nghi|diem danh|chuyen can|di muon|co mat|buoi|don nghi|cho duyet|phe duyet|di hoc/.test(q);
     const wantsHomeworkOrExam =
-      /bai tap|btvn|lich thi|phong thi|thi cu|han nop|on thi/.test(q);
+      /bai tap|btvn|lich thi|phong thi|thi cu|han nop|on thi|kiem tra|ktdk|phieu|dinh ky/.test(q);
     const wantsTimetable =
       /thoi khoa bieu|tkb|tiet hoc|hom nay hoc|lich hoc|lich day/.test(q);
     const wantsDigest =
@@ -70,7 +72,9 @@ export class RagToolsService {
     const wantsAudit =
       /audit|nhat ky|ai sua|chinh sua diem|xuat excel|kiem toan/.test(q);
     const wantsSchoolStats =
-      /toan truong|thong ke|lop nao|ty le|si so|bao nhieu hoc sinh|bao nhieu lop/.test(q);
+      /toan truong|thong ke|lop nao|ty le|si so|bao nhieu hoc sinh|bao nhieu lop|bao nhieu giao vien|phan cong|gvcn|chu nhiem/.test(q);
+    const wantsTeacherClass =
+      /lop|si so|hoc sinh|chu nhiem|phu trach|phan cong|danh sach|nhan xet/.test(q);
 
     if (user.role === Role.PARENT) {
       if (wantsGrades || wantsDigest) {
@@ -105,6 +109,9 @@ export class RagToolsService {
         await this.safePush(outputs, () => this.getUnreadNotificationsSummary(user));
       }
     } else if (user.role === Role.TEACHER) {
+      if (wantsTeacherClass || wantsGrades || wantsAttendance || wantsDigest) {
+        await this.safePush(outputs, () => this.getTeacherClassesOverview(user));
+      }
       if (wantsAttendance || wantsDigest) {
         await this.safePush(outputs, () => this.getTeacherLeaveInbox(user));
       }
@@ -114,12 +121,19 @@ export class RagToolsService {
       if (wantsHomeworkOrExam) {
         await this.safePush(outputs, () => this.getLearningSummary(user));
       }
+      if (wantsDigest) {
+        await this.safePush(outputs, () => this.getUnreadNotificationsSummary(user));
+      }
     } else if (user.role === Role.SCHOOL_ADMIN || user.role === Role.SUPER_ADMIN) {
       if (wantsSchoolStats || wantsAttendance || wantsDigest) {
         await this.safePush(outputs, () => this.getAdminSchoolOverview(user));
+        await this.safePush(outputs, () => this.getAdminStaffAndClassesSummary(user));
       }
       if (wantsGrades || wantsSchoolStats) {
         await this.safePush(outputs, () => this.getAdminGradeAnalytics(user));
+      }
+      if (wantsAttendance) {
+        await this.safePush(outputs, () => this.getTeacherLeaveInbox(user));
       }
       if (wantsAudit) {
         await this.safePush(outputs, () => this.getAdminAuditSummary(user));
@@ -154,10 +168,13 @@ export class RagToolsService {
         .getMyChildrenAttendance(user)
         .catch(() => []);
       if (childrenAtt.length > 0) {
-        const first = childrenAtt[0];
-        attendanceSummary = first.today
-          ? `${first.fullName} (${first.className}): ${first.today.statusLabel}`
-          : `${first.fullName} (${first.className}): Chưa có lượt điểm danh hôm nay`;
+        attendanceSummary = childrenAtt
+          .map((c: any) =>
+            c.today
+              ? `${c.fullName} (${c.className}): ${c.today.statusLabel}`
+              : `${c.fullName} (${c.className}): Chưa điểm danh`,
+          )
+          .join(' · ');
       }
     } else if (user.role === Role.STUDENT) {
       const records = await this.attendanceService.getMyAttendance(user).catch(() => []);
@@ -452,6 +469,97 @@ export class RagToolsService {
       toolName: 'getSchoolGradeAnalytics',
       label: '📈 Thống kê Học lực toàn trường',
       summaryText: `Xếp loại học lực (${t.totalStudents} HS): Giỏi ${t.gioi} (${stats.rates.gioi}%), Khá ${t.kha} (${stats.rates.kha}%), Trung bình ${t.trungBinh} (${stats.rates.trungBinh}%), Yếu ${t.yeu} (${stats.rates.yeu}%), Chưa đủ điểm ${t.ungraded}.`,
+    };
+  }
+
+  private async getTeacherClassesOverview(user: JwtUserPayload): Promise<RagToolOutput | null> {
+    if (!this.prisma) return null;
+    const teacher = await this.prisma.teacher.findFirst({
+      where: { userId: user.userId, schoolId: user.schoolId },
+      include: {
+        user: { select: { fullName: true } },
+        homeroomClasses: {
+          include: {
+            students: {
+              include: {
+                student: { select: { id: true, fullName: true, studentCode: true } },
+              },
+            },
+          },
+        },
+        assignments: {
+          include: {
+            class: { select: { name: true, gradeLevel: true } },
+            subject: { select: { name: true } },
+          },
+        },
+      },
+    });
+    if (!teacher) return null;
+
+    const lines: string[] = [
+      `Giáo viên: ${teacher.user.fullName} (${teacher.teacherCode}${teacher.specialtySubject ? ` · ${teacher.specialtySubject}` : ''})`,
+    ];
+
+    if (teacher.homeroomClasses.length > 0) {
+      for (const cls of teacher.homeroomClasses) {
+        const stuNames = cls.students.map((s) => `${s.student.fullName} (${s.student.studentCode})`).join(', ');
+        lines.push(`• Lớp chủ nhiệm ${cls.name} (Khối ${cls.gradeLevel}, ${cls.roomNumber ?? 'Phòng học'}): Sĩ số ${cls.students.length} HS — ${stuNames}`);
+      }
+    }
+
+    if (teacher.assignments.length > 0) {
+      const assignSummary = teacher.assignments
+        .map((a) => `${a.subject.name} (${a.class.name})`)
+        .join(', ');
+      lines.push(`• Phân công giảng dạy (${teacher.assignments.length} lượt): ${assignSummary}`);
+    }
+
+    return {
+      toolName: 'getTeacherClassesOverview',
+      label: '👩‍🏫 Lớp chủ nhiệm & Phân công giảng dạy',
+      summaryText: lines.join('\n'),
+    };
+  }
+
+  private async getAdminStaffAndClassesSummary(user: JwtUserPayload): Promise<RagToolOutput | null> {
+    if (!this.prisma) return null;
+    const [classes, teachers] = await Promise.all([
+      this.prisma.class.findMany({
+        where: { schoolId: user.schoolId },
+        orderBy: [{ gradeLevel: 'asc' }, { name: 'asc' }],
+        include: {
+          homeroomTeacher: { include: { user: { select: { fullName: true } } } },
+          _count: { select: { students: true } },
+        },
+      }),
+      this.prisma.teacher.findMany({
+        where: { schoolId: user.schoolId },
+        include: { user: { select: { fullName: true } } },
+        orderBy: { teacherCode: 'asc' },
+      }),
+    ]);
+
+    if (classes.length === 0) return null;
+    const classLines = classes.map(
+      (c) =>
+        `  • Lớp ${c.name} (Khối ${c.gradeLevel}, ${c.roomNumber ?? ''}): ${c._count.students} HS — GVCN: ${c.homeroomTeacher?.user.fullName ?? 'Chưa phân công'}`,
+    );
+    const specialistLines = teachers
+      .filter((t) => t.teacherCode.startsWith('GV-BM'))
+      .map((t) => `${t.user.fullName} (${t.specialtySubject ?? 'Chuyên biệt'})`)
+      .join(', ');
+
+    return {
+      toolName: 'getAdminStaffAndClasses',
+      label: '🏫 Danh sách Lớp học & Đội ngũ Giáo viên',
+      summaryText: [
+        `Tổng số ${classes.length} lớp học và ${teachers.length} giáo viên:`,
+        ...classLines,
+        specialistLines ? `Giáo viên bộ môn chuyên biệt: ${specialistLines}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n'),
     };
   }
 

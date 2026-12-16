@@ -149,17 +149,43 @@ export class RagIngestionService {
     }
   }
 
-  /** Nạp 4 bộ quy chế mẫu chuẩn (idempotent) + đồng bộ Thông báo, Bảng tin, Nhận xét & TKB thật của trường */
+  /** Nạp 18 bộ tài liệu phân tầng theo vai trò/khối/lớp + đồng bộ Thông báo, Bảng tin, Nhận xét, Đơn nghỉ & TKB thật của trường */
   async seedAndReindexSchool(schoolId: string, actorUserId?: string) {
     let policyCount = 0;
     let totalChunks = 0;
 
-    // 1. Seed 4 văn bản quy chế chuẩn nếu chưa tồn tại theo tiêu đề
+    // Map tên lớp -> classId thật trong DB để gắn đúng quyền CLASS cho tài liệu lớp
+    const schoolClasses = await this.prisma.class.findMany({
+      where: { schoolId },
+      select: { id: true, name: true, gradeLevel: true },
+    });
+    const classIdByName = new Map(schoolClasses.map((c) => [c.name.toUpperCase(), c.id]));
+
+    // Xóa các POLICY_DOC tự động seed trước đây (fileName khớp mẫu hoặc tiêu đề cũ) để cập nhật sạch audience mới
+    const seededTitles = new Set(DEFAULT_SCHOOL_POLICY_DOCS.map((d) => d.title));
+    const existingPolicyDocs = await this.prisma.ragDocument.findMany({
+      where: { schoolId, sourceType: 'POLICY_DOC' },
+      select: { id: true, title: true, audience: true, gradeLevel: true, classId: true, fileName: true, chunkCount: true },
+    });
+
+    // 1. Seed 18 văn bản phân tầng theo đúng audience (ALL_SCHOOL / ROLE_* / GRADE / CLASS)
     for (const policy of DEFAULT_SCHOOL_POLICY_DOCS) {
-      const existing = await this.prisma.ragDocument.findFirst({
-        where: { schoolId, title: policy.title, sourceType: 'POLICY_DOC' },
-      });
-      if (!existing) {
+      const targetClassId = policy.className
+        ? (classIdByName.get(policy.className.toUpperCase()) ?? null)
+        : null;
+      const targetGradeLevel = policy.gradeLevel ?? null;
+
+      const existing = existingPolicyDocs.find((d) => d.title === policy.title);
+      const needsRefresh =
+        !existing ||
+        existing.audience !== policy.audience ||
+        existing.gradeLevel !== targetGradeLevel ||
+        existing.classId !== targetClassId;
+
+      if (needsRefresh) {
+        if (existing) {
+          await this.prisma.ragDocument.delete({ where: { id: existing.id } });
+        }
         const processed = await this.createAndIngestDocument({
           schoolId,
           uploadedBy: actorUserId,
@@ -167,13 +193,22 @@ export class RagIngestionService {
           fileName: policy.fileName,
           content: policy.content,
           sourceType: 'POLICY_DOC',
-          audience: 'ALL_SCHOOL',
+          audience: policy.audience,
+          gradeLevel: targetGradeLevel,
+          classId: targetClassId,
           sync: true,
         });
         policyCount += 1;
         totalChunks += processed?.chunkCount ?? 0;
       } else {
         totalChunks += existing.chunkCount;
+      }
+    }
+
+    // Dọn các tài liệu seed cũ không còn nằm trong bộ 18 tài liệu mới (giữ nguyên tài liệu BGH tự upload riêng)
+    for (const oldDoc of existingPolicyDocs) {
+      if (!seededTitles.has(oldDoc.title) && oldDoc.fileName?.endsWith('.md')) {
+        await this.prisma.ragDocument.delete({ where: { id: oldDoc.id } });
       }
     }
 

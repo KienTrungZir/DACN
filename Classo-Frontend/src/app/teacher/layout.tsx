@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { GraduationCap, LogOut } from 'lucide-react';
 import { TeacherSidebarNav } from '@/components/teacher/TeacherSidebarNav';
+import { ClassoAiAssistant } from '@/components/rag/ClassoAiAssistant';
 import {
   clearStoredSession,
   fetchCurrentProfile,
@@ -109,6 +110,7 @@ export default function TeacherLayout({
 
         <main className="p-8 flex-1">{children}</main>
       </div>
+      <ClassoAiAssistant role="TEACHER" />
     </div>
   );
 }

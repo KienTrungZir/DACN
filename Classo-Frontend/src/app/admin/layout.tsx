@@ -12,6 +12,7 @@ import {
   LogOut,
 } from 'lucide-react';
 import { AdminSidebarNav } from '@/components/admin/AdminSidebarNav';
+import { ClassoAiAssistant } from '@/components/rag/ClassoAiAssistant';
 import {
   apiJson,
   clearStoredSession,
@@ -248,6 +249,7 @@ export default function AdminLayout({
 
         <main className="p-8 flex-1">{children}</main>
       </div>
+      <ClassoAiAssistant role="SCHOOL_ADMIN" />
     </div>
   );
 }

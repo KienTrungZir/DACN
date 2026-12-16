@@ -117,7 +117,9 @@ export class RagService {
     const llmResult = await this.llmService.generateGroundedAnswer({
       question: maskedQuestion.maskedText,
       schoolName: school?.name ?? 'Nhà trường',
+      role: String(user.role),
       roleLabel: ROLE_LABELS[user.role] ?? 'Thành viên',
+      userName: user.fullName,
       chunks: groundedInputs,
     });
 

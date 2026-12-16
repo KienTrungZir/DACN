@@ -11,17 +11,22 @@ import { RagService } from './rag.service';
 import { RagToolsService } from './rag-tools.service';
 
 describe('Classo AI RAG Core (Sprint 17 — Chunker, PII Masker, Pre-Filter Retrieval & Audit)', () => {
-  it('chunks the 7 default Vietnamese Primary School Kim Dong handbooks cleanly with section headings', () => {
+  it('chunks all 18 role/grade/class-scoped Primary School Kim Dong handbooks cleanly with section headings', () => {
     const chunker = new RagChunkerService();
     let totalChunks = 0;
+    const audiences = new Set<string>();
     for (const doc of DEFAULT_SCHOOL_POLICY_DOCS) {
+      audiences.add(doc.audience);
       const chunks = chunker.chunkText(doc.content, doc.title);
-      expect(chunks.length).toBeGreaterThanOrEqual(4);
+      expect(chunks.length).toBeGreaterThanOrEqual(2);
       expect(chunks.every((c) => c.content.length <= 1450)).toBe(true);
       totalChunks += chunks.length;
     }
-    expect(DEFAULT_SCHOOL_POLICY_DOCS.length).toBe(7);
-    expect(totalChunks).toBeGreaterThanOrEqual(28);
+    expect(DEFAULT_SCHOOL_POLICY_DOCS.length).toBe(18);
+    expect(audiences).toEqual(
+      new Set(['ALL_SCHOOL', 'ROLE_ADMIN', 'ROLE_TEACHER', 'ROLE_PARENT', 'ROLE_STUDENT', 'GRADE', 'CLASS']),
+    );
+    expect(totalChunks).toBeGreaterThanOrEqual(55);
   });
 
   it('masks Vietnamese phone numbers, CCCD, email, and student names before LLM call and unmasks names safely', () => {
@@ -89,8 +94,10 @@ describe('Classo AI RAG Core (Sprint 17 — Chunker, PII Masker, Pre-Filter Retr
 
     const [sql, ...params] = prismaMock.$queryRawUnsafe.mock.calls[0];
     expect(sql).toContain('c.school_id = $1');
+    expect(sql).toContain('c.audience = $5');
     expect(sql).toContain("c.audience = 'STUDENT' AND c.student_id = ANY");
     expect(params[0]).toBe('school-A');
+    expect(params[4]).toBe('ROLE_PARENT');
     expect(params).toContainEqual(['stu-child-A']);
     expect(params).not.toContain('stu-child-B');
   });

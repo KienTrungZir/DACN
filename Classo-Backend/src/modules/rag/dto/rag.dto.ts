@@ -22,6 +22,10 @@ export const RAG_SOURCE_TYPES = [
 
 export const RAG_AUDIENCES = [
   'ALL_SCHOOL',
+  'ROLE_ADMIN',
+  'ROLE_TEACHER',
+  'ROLE_PARENT',
+  'ROLE_STUDENT',
   'GRADE',
   'CLASS',
   'STUDENT',

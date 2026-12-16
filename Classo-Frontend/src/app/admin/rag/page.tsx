@@ -102,7 +102,9 @@ export default function AdminRagPage() {
   // Form thêm tài liệu
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [audience, setAudience] = useState<'ALL_SCHOOL' | 'GRADE' | 'CLASS'>('ALL_SCHOOL');
+  const [audience, setAudience] = useState<
+    'ALL_SCHOOL' | 'ROLE_ADMIN' | 'ROLE_TEACHER' | 'ROLE_PARENT' | 'ROLE_STUDENT' | 'GRADE' | 'CLASS'
+  >('ALL_SCHOOL');
   const [gradeLevel, setGradeLevel] = useState<number>(1);
   const [classId, setClassId] = useState<string>('');
   const [submittingDoc, setSubmittingDoc] = useState(false);
@@ -459,6 +461,10 @@ export default function AdminRagPage() {
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white"
               >
                 <option value="ALL_SCHOOL">Toàn trường (ALL_SCHOOL)</option>
+                <option value="ROLE_ADMIN">Chỉ Ban Giám Hiệu (ROLE_ADMIN)</option>
+                <option value="ROLE_TEACHER">Chỉ Giáo viên (ROLE_TEACHER)</option>
+                <option value="ROLE_PARENT">Chỉ Phụ huynh (ROLE_PARENT)</option>
+                <option value="ROLE_STUDENT">Chỉ Học sinh (ROLE_STUDENT)</option>
                 <option value="GRADE">Theo Khối (GRADE)</option>
                 <option value="CLASS">Theo Lớp (CLASS)</option>
               </select>

@@ -318,3 +318,16 @@
    - **Kho tri thức RAG Tiểu học (`Classo-Backend/src/modules/rag/rag-policy-seed.data.ts`)**: Thay mới **7 bộ cẩm nang Tiểu học Kim Đồng** (Nội quy & Đưa đón cổng trường, Thông tư 27/2020/TT-BGDĐT, Bán trú 35.000đ/ngày & cắt cơm trước 08:00, Xin nghỉ & Dặn uống thuốc/Y tế, Lịch KTĐK & Hội thi Viết chữ đẹp, Cẩm nang Phụ huynh đa con & lớp 1, Sổ tay Bé ngoan & 4 CLB năng khiếu) và reindex vào `pgvector`.
    - **Đồng bộ Web (`Classo-Frontend`) & Mobile (`Classo-Mobile`)**: Chuyển toàn bộ bộ lọc **Khối 1–5** tại `/admin/classes`, `/admin/notifications`, `/admin/rag`, `/admin/settings`, `/admin/timetable`, cập nhật câu hỏi gợi ý AI Tiểu học (`ClassoAiAssistant`, `AiAssistantView`) và thông tin `Trường Tiểu học Kim Đồng` trên màn hình đăng nhập & dữ liệu demo Mobile.
    - **Kiểm chứng**: `Classo-Backend` (`nest build` PASS, **12/12 Jest suites — 52/52 tests PASS**), `Classo-Frontend` (`next build` PASS **26/26 pages**), `Classo-Mobile` (`flutter test` **6/6 tests PASS**).
+3. **Thiết kế lại Kiến trúc RAG Phân tầng theo Vai trò / Khối / Lớp & Mở rộng Kho tri thức 18 Tài liệu Tiểu học Kim Đồng**:
+   - **Phân tầng quyền truy cập chuẩn trong SQL Pre-Filter (`rag-retrieval.service.ts` & `rag.dto.ts`)**:
+     - Bổ sung 4 nhóm `audience` chuyên biệt theo vai trò: `ROLE_ADMIN`, `ROLE_TEACHER`, `ROLE_PARENT`, `ROLE_STUDENT` bên cạnh `ALL_SCHOOL`, `GRADE`, `CLASS`, `STUDENT`, `USER`.
+     - Đánh trọng số ưu tiên (`+0.06` cho tài liệu đúng vai trò, `+0.05` cho tài liệu Lớp/Học sinh/Cá nhân, `+0.03` cho Khối) giúp câu trả lời của từng tài khoản luôn bám sát đúng vai trò, lớp và con em của họ, tuyệt đối không rò rỉ tài liệu BGH/GV sang Phụ huynh/Học sinh.
+   - **Tùy biến System Prompt theo 4 Persona & Cơ chế Retry/Fallback Gemini (`rag-llm.service.ts`)**:
+     - Viết riêng hướng dẫn phong cách trả lời cho từng vai trò (BGH điều hành KPI & Audit; Giáo viên đồng nghiệp sư phạm + mẫu nhận xét Thông tư 27; Phụ huynh ân cần tách rõ từng con; Học sinh tiểu học ấm áp xưng "Cô/Thầy Trợ lý – con").
+     - Bổ sung tự động retry khi gặp `503`/`429` và fallback qua chuỗi model (`gemini-3.5-flash-lite` ➔ `gemini-2.5-flash-lite` ➔ `gemini-2.0-flash`), đồng thời nâng cấp fallback hiển thị đầy đủ dữ liệu `LIVE_TOOL` không bị cắt ngang.
+   - **Mở rộng Role-Scoped Tool Calling (`rag-tools.service.ts`)**:
+     - Bổ sung tool `getTeacherClassesOverview` (sĩ số, danh sách HS lớp chủ nhiệm & phân công giảng dạy cho GV), `getAdminStaffAndClasses` (toàn bộ 6 lớp + 10 GV cho BGH), nâng cấp `buildDailyDigest` tổng hợp đầy đủ tất cả các con cho Phụ huynh đa con và mở rộng bộ nhận diện ý định tiếng Việt cho Tiểu học (Thông tư 27, KTĐK, bán trú, cắt cơm).
+   - **Tăng cường Kho tri thức lên 18 Tài liệu phân tầng (`rag-policy-seed.data.ts` & `rag-ingestion.service.ts`)**:
+     - 4 tài liệu `ALL_SCHOOL` + 3 tài liệu `ROLE_ADMIN` + 3 tài liệu `ROLE_TEACHER` + 2 tài liệu `ROLE_PARENT` + 2 tài liệu `ROLE_STUDENT` + 2 tài liệu `GRADE` (Khối 1, Khối 5) + 2 tài liệu `CLASS` (`5A1`, `2A1`) tự động ánh xạ `classId` thật trong DB.
+   - **Hoàn thiện UI Chatbot nổi cho đủ 4 Vai trò trên Web (`Classo-Frontend`)**:
+     - Gắn `<ClassoAiAssistant />` vào `AdminLayout` (`/admin/*`) và `TeacherLayout` (`/teacher/*`) bên cạnh `/parent` và `/student`, đồng thời nâng cấp trang `/admin/rag` hỗ trợ chọn đủ 7 phạm vi `audience` khi nạp tài liệu mới.
