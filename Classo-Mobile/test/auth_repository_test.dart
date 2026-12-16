@@ -12,11 +12,11 @@ void main() {
       repo.loginDemo(UserRole.parent);
       expect(repo.isAuthenticated, isTrue);
       expect(repo.session?.role, UserRole.parent);
-      expect(repo.session?.schoolName, 'THPT Chu Văn An');
+      expect(repo.session?.schoolName, 'Trường Tiểu học Kim Đồng');
 
       repo.switchDemoRole(UserRole.student);
       expect(repo.session?.role, UserRole.student);
-      expect(repo.session?.fullName, 'Trần Văn C');
+      expect(repo.session?.fullName, 'Trần Minh Khang');
 
       repo.logout();
       expect(repo.isAuthenticated, isFalse);
@@ -29,23 +29,23 @@ void main() {
         'user': {
           'id': 'u-teacher-1',
           'phone': '0900000003',
-          'fullName': 'Nguyễn Văn A',
+          'fullName': 'Trần Thị Mai',
           'currentRole': 'TEACHER',
-          'currentSchool': {'id': 's-1', 'name': 'THPT Chu Văn An'},
+          'currentSchool': {'id': 's-1', 'name': 'Trường Tiểu học Kim Đồng'},
         },
       });
       expect(teacherSession.role, UserRole.teacher);
       expect(teacherSession.schoolId, 's-1');
-      expect(teacherSession.schoolName, 'THPT Chu Văn An');
+      expect(teacherSession.schoolName, 'Trường Tiểu học Kim Đồng');
 
       final adminSession = AuthSession.fromJson({
         'accessToken': 'jwt-admin',
         'user': {
           'id': 'u-admin-1',
           'phone': '0900000002',
-          'fullName': 'Lê Hoàng Nam',
+          'fullName': 'Nguyễn Thị Lan Hương',
           'currentRole': 'SCHOOL_ADMIN',
-          'currentSchool': {'id': 's-1', 'name': 'THPT Chu Văn An'},
+          'currentSchool': {'id': 's-1', 'name': 'Trường Tiểu học Kim Đồng'},
         },
       });
       expect(adminSession.role, UserRole.schoolAdmin);
@@ -55,9 +55,9 @@ void main() {
         'user': {
           'id': 'u-student-1',
           'phone': '0900000005',
-          'fullName': 'Trần Văn C',
+          'fullName': 'Trần Minh Khang',
           'currentRole': 'STUDENT',
-          'currentSchool': {'id': 's-1', 'name': 'THPT Chu Văn An'},
+          'currentSchool': {'id': 's-1', 'name': 'Trường Tiểu học Kim Đồng'},
         },
       });
       expect(studentSession.role, UserRole.student);

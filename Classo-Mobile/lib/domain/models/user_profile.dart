@@ -143,9 +143,9 @@ class UserProfile {
           fullName: session.fullName,
           schoolName: session.schoolName,
           academicYearName: '2026-2027',
-          studentCode: 'HS2026-001',
-          className: '10A1',
-          homeroomTeacherName: 'Nguyễn Văn A',
+          studentCode: 'HS5A1-01',
+          className: '5A1',
+          homeroomTeacherName: 'Cô Trần Thị Mai',
         );
       case UserRole.teacher:
         return UserProfile(
@@ -153,12 +153,12 @@ class UserProfile {
           fullName: session.fullName,
           schoolName: session.schoolName,
           academicYearName: '2026-2027',
-          teacherCode: 'GV-TOAN-01',
-          specialtySubject: 'Toán học',
-          homeroomClasses: const ['10A1'],
+          teacherCode: 'GV-5A1',
+          specialtySubject: 'Giáo viên Chủ nhiệm Khối 5',
+          homeroomClasses: const ['5A1'],
           assignments: const [
-            TeachingAssignment(className: '10A1', subjectName: 'Toán học'),
-            TeachingAssignment(className: '10A2', subjectName: 'Toán học'),
+            TeachingAssignment(className: '5A1', subjectName: 'Toán'),
+            TeachingAssignment(className: '5A1', subjectName: 'Tiếng Việt'),
           ],
         );
       case UserRole.schoolAdmin:
@@ -177,10 +177,10 @@ class UserProfile {
           children: const [
             ChildSummary(
               id: 'demo-student-1',
-              fullName: 'Trần Văn C',
-              studentCode: 'HS2026-001',
-              className: '10A1',
-              homeroomTeacherName: 'Nguyễn Văn A',
+              fullName: 'Trần Minh Khang',
+              studentCode: 'HS5A1-01',
+              className: '5A1',
+              homeroomTeacherName: 'Cô Trần Thị Mai',
             ),
           ],
         );

@@ -11,22 +11,49 @@ import * as argon2 from 'argon2';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Starting comprehensive Classo database seed...');
+  console.log('🌱 Bắt đầu khởi tạo sạch 100% dữ liệu Trường Tiểu học Kim Đồng (Cấp 1 · Khối 1–5)...');
+
+  // 0. Xóa sạch hoàn toàn dữ liệu cũ (bao gồm THPT-CVA cũ và dữ liệu trường cũ) để thay thế 100%
+  console.log('🧹 Đang dọn sạch dữ liệu trường cũ (THPT Chu Văn An / dữ liệu cũ)...');
+  await prisma.homeworkCompletion.deleteMany({});
+  await prisma.homework.deleteMany({});
+  await prisma.examSchedule.deleteMany({});
+  await prisma.documentChunk.deleteMany({});
+  await prisma.ragDocument.deleteMany({});
+  await prisma.deviceToken.deleteMany({});
+  await prisma.auditLog.deleteMany({});
+  await prisma.notification.deleteMany({});
+  await prisma.gradeEntry.deleteMany({});
+  await prisma.leaveRequest.deleteMany({});
+  await prisma.attendanceRecord.deleteMany({});
+  await prisma.parentStudentRelation.deleteMany({});
+  await prisma.classStudent.deleteMany({});
+  await prisma.teacherAssignment.deleteMany({});
+  await prisma.class.deleteMany({});
+  await prisma.subject.deleteMany({});
+  await prisma.semester.deleteMany({});
+  await prisma.academicYear.deleteMany({});
+  await prisma.student.deleteMany({});
+  await prisma.teacher.deleteMany({});
+  await prisma.userSchoolRole.deleteMany({});
+  await prisma.school.deleteMany({});
+  await prisma.user.deleteMany({});
 
   const defaultPassword = await argon2.hash('Password@123');
 
-  // 1. Trường học mẫu (Tenant)
-  const school = await prisma.school.upsert({
-    where: { code: 'THPT-CVA' },
-    update: {},
-    create: {
-      code: 'THPT-CVA',
-      name: 'Trường THPT Chu Văn An',
-      address: 'Số 10 Thụy Khuê, Tây Hồ, Hà Nội',
-      phone: '02438233140',
-      email: 'c3chuvanan@hanoiedu.vn',
+  // 1. Trường Tiểu học Kim Đồng (Tenant Cấp 1)
+  const school = await prisma.school.create({
+    data: {
+      code: 'TH-KD',
+      name: 'Trường Tiểu học Kim Đồng',
+      address: 'Số 15 Phố Kim Đồng, Giáp Bát, Hoàng Mai, Hà Nội',
+      phone: '02438641234',
+      email: 'c1kimdong@hanoiedu.vn',
       status: SchoolStatus.ACTIVE,
       settings: {
+        level: 'PRIMARY',
+        gradeLevels: [1, 2, 3, 4, 5],
+        evaluationCircular: 'Thông tư 27/2020/TT-BGDĐT',
         themeColor: '#1e40af',
         schoolYear: '2026-2027',
         lockedSemesters: [],
@@ -34,663 +61,1158 @@ async function main() {
     },
   });
 
-  // 2. Niên khóa & 2 Học kỳ (Idempotent lookup)
-  let academicYear = await prisma.academicYear.findFirst({
-    where: { schoolId: school.id, name: '2026-2027' },
+  // 2. Niên khóa 2026-2027 & 2 Học kỳ
+  const academicYear = await prisma.academicYear.create({
+    data: {
+      schoolId: school.id,
+      name: '2026-2027',
+      startDate: new Date('2026-09-05'),
+      endDate: new Date('2027-05-31'),
+      isCurrent: true,
+    },
   });
-  if (!academicYear) {
-    academicYear = await prisma.academicYear.create({
-      data: {
-        schoolId: school.id,
-        name: '2026-2027',
-        startDate: new Date('2026-09-05'),
-        endDate: new Date('2027-05-31'),
-        isCurrent: true,
-      },
-    });
-  }
 
-  let semester1 = await prisma.semester.findFirst({
-    where: { academicYearId: academicYear.id, name: 'Học kỳ 1' },
+  const semester1 = await prisma.semester.create({
+    data: {
+      academicYearId: academicYear.id,
+      name: 'Học kỳ 1',
+      startDate: new Date('2026-09-05'),
+      endDate: new Date('2027-01-15'),
+      isCurrent: true,
+    },
   });
-  if (!semester1) {
-    semester1 = await prisma.semester.create({
-      data: {
-        academicYearId: academicYear.id,
-        name: 'Học kỳ 1',
-        startDate: new Date('2026-09-05'),
-        endDate: new Date('2027-01-15'),
-        isCurrent: true,
-      },
-    });
-  }
 
-  let semester2 = await prisma.semester.findFirst({
-    where: { academicYearId: academicYear.id, name: 'Học kỳ 2' },
+  await prisma.semester.create({
+    data: {
+      academicYearId: academicYear.id,
+      name: 'Học kỳ 2',
+      startDate: new Date('2027-01-18'),
+      endDate: new Date('2027-05-31'),
+      isCurrent: false,
+    },
   });
-  if (!semester2) {
-    semester2 = await prisma.semester.create({
-      data: {
-        academicYearId: academicYear.id,
-        name: 'Học kỳ 2',
-        startDate: new Date('2027-01-18'),
-        endDate: new Date('2027-05-31'),
-        isCurrent: false,
-      },
-    });
-  }
 
-  // 3. Tài khoản BGH (School Admin)
-  const schoolAdminUser = await prisma.user.upsert({
-    where: { phone: '0900000002' },
-    update: {},
-    create: {
+  // 3. Ban Giám Hiệu (Hiệu trưởng — 0900000002)
+  const principalUser = await prisma.user.create({
+    data: {
       phone: '0900000002',
-      email: 'hieutruong@chuvanan.edu.vn',
-      fullName: 'Thầy Lê Hoàng Nam',
+      email: 'hieutruong@kimdong.edu.vn',
+      fullName: 'Cô Nguyễn Thị Lan Hương',
+      gender: 'Nữ',
       passwordHash: defaultPassword,
     },
   });
 
-  await prisma.userSchoolRole.upsert({
-    where: {
-      userId_schoolId_role: {
-        userId: schoolAdminUser.id,
-        schoolId: school.id,
-        role: Role.SCHOOL_ADMIN,
-      },
-    },
-    update: {},
-    create: {
-      userId: schoolAdminUser.id,
+  await prisma.userSchoolRole.create({
+    data: {
+      userId: principalUser.id,
       schoolId: school.id,
       role: Role.SCHOOL_ADMIN,
     },
   });
 
-  // 4. Đội ngũ Giáo viên (3 GV)
+  // 4. Đội ngũ 10 Giáo viên chuẩn cơ cấu Trường Tiểu học:
+  //    - 6 GVCN đứng lớp riêng biệt (1 GVCN / 1 lớp, dạy môn văn hóa cơ bản)
+  //    - 4 GV Chuyên biệt (Tiếng Anh, Tin học & Công nghệ, Thể dục, Nghệ thuật & HĐTN)
   const teacherSeeds = [
+    // 6 GVCN
     {
       phone: '0900000003',
-      email: 'nguyenvana@chuvanan.edu.vn',
-      fullName: 'Nguyễn Văn A',
-      code: 'GV-TOAN-01',
-      specialty: 'Toán học',
-      qualification: 'Thạc sĩ Sư phạm Toán',
+      email: 'maitt@kimdong.edu.vn',
+      fullName: 'Cô Trần Thị Mai',
+      gender: 'Nữ',
+      code: 'GV-CN-5A1',
+      specialty: 'Giáo viên Tiểu học (Tổ trưởng Khối 5)',
+      qualification: 'Cử nhân Giáo dục Tiểu học · Hạng II',
+      homeroomClass: '5A1',
     },
     {
       phone: '0900000010',
-      email: 'phamthuha@chuvanan.edu.vn',
-      fullName: 'Phạm Thu Hà',
-      code: 'GV-VAN-02',
-      specialty: 'Ngữ Văn',
-      qualification: 'Cử nhân Sư phạm Ngữ Văn',
+      email: 'anhpn@kimdong.edu.vn',
+      fullName: 'Cô Phạm Ngọc Ánh',
+      gender: 'Nữ',
+      code: 'GV-CN-1A1',
+      specialty: 'Giáo viên Tiểu học (Tổ trưởng Khối 1)',
+      qualification: 'Cử nhân Giáo dục Tiểu học · Hạng II',
+      homeroomClass: '1A1',
     },
     {
       phone: '0900000011',
-      email: 'lemaianh@chuvanan.edu.vn',
-      fullName: 'Lê Mai Anh',
-      code: 'GV-ANH-03',
-      specialty: 'Tiếng Anh',
-      qualification: 'Thạc sĩ Ngôn ngữ Anh',
+      email: 'thaovt@kimdong.edu.vn',
+      fullName: 'Cô Vũ Thanh Thảo',
+      gender: 'Nữ',
+      code: 'GV-CN-2A1',
+      specialty: 'Giáo viên Tiểu học (Khối 2)',
+      qualification: 'Cử nhân Giáo dục Tiểu học · Hạng III',
+      homeroomClass: '2A1',
+    },
+    {
+      phone: '0900000012',
+      email: 'phuongdm@kimdong.edu.vn',
+      fullName: 'Cô Đặng Minh Phương',
+      gender: 'Nữ',
+      code: 'GV-CN-3A1',
+      specialty: 'Giáo viên Tiểu học (Tổ trưởng Khối 3)',
+      qualification: 'Thạc sĩ Giáo dục Tiểu học · Hạng II',
+      homeroomClass: '3A1',
+    },
+    {
+      phone: '0900000013',
+      email: 'huylq@kimdong.edu.vn',
+      fullName: 'Thầy Lê Quang Huy',
+      gender: 'Nam',
+      code: 'GV-CN-4A1',
+      specialty: 'Giáo viên Tiểu học (Tổ trưởng Khối 4)',
+      qualification: 'Cử nhân Giáo dục Tiểu học · Hạng II',
+      homeroomClass: '4A1',
+    },
+    {
+      phone: '0900000014',
+      email: 'yenbh@kimdong.edu.vn',
+      fullName: 'Cô Bùi Hải Yến',
+      gender: 'Nữ',
+      code: 'GV-CN-5A2',
+      specialty: 'Giáo viên Tiểu học (Khối 5)',
+      qualification: 'Cử nhân Giáo dục Tiểu học · Hạng III',
+      homeroomClass: '5A2',
+    },
+    // 4 GV Chuyên biệt
+    {
+      phone: '0900000015',
+      email: 'trangnt@kimdong.edu.vn',
+      fullName: 'Cô Nguyễn Thu Trang',
+      gender: 'Nữ',
+      code: 'GV-BM-TA',
+      specialty: 'Tiếng Anh Tiểu học',
+      qualification: 'Cử nhân Sư phạm Tiếng Anh · IELTS 7.5',
+      homeroomClass: null,
+    },
+    {
+      phone: '0900000016',
+      email: 'vietdh@kimdong.edu.vn',
+      fullName: 'Thầy Đỗ Hoàng Việt',
+      gender: 'Nam',
+      code: 'GV-BM-THCN',
+      specialty: 'Tin học và Công nghệ',
+      qualification: 'Kỹ sư CNTT · Chứng chỉ Nghiệp vụ SP',
+      homeroomClass: null,
+    },
+    {
+      phone: '0900000017',
+      email: 'quanhm@kimdong.edu.vn',
+      fullName: 'Thầy Hoàng Minh Quân',
+      gender: 'Nam',
+      code: 'GV-BM-GDTC',
+      specialty: 'Giáo dục Thể chất',
+      qualification: 'Cử nhân Sư phạm Thể dục Thể thao',
+      homeroomClass: null,
+    },
+    {
+      phone: '0900000018',
+      email: 'lanptn@kimdong.edu.vn',
+      fullName: 'Cô Phan Thị Ngọc Lan',
+      gender: 'Nữ',
+      code: 'GV-BM-NT',
+      specialty: 'Nghệ thuật (Âm nhạc, Mĩ thuật) & HĐTN',
+      qualification: 'Cử nhân Sư phạm Âm nhạc – Mĩ thuật',
+      homeroomClass: null,
     },
   ];
 
-  const teachersByCode: Record<string, { id: string; userId: string; fullName: string }> = {};
-
-  for (const ts of teacherSeeds) {
-    const u = await prisma.user.upsert({
-      where: { phone: ts.phone },
-      update: {},
-      create: {
-        phone: ts.phone,
-        email: ts.email,
-        fullName: ts.fullName,
+  const teacherByCode: Record<string, { teacherId: string; userId: string; fullName: string }> = {};
+  for (const t of teacherSeeds) {
+    const u = await prisma.user.create({
+      data: {
+        phone: t.phone,
+        email: t.email,
+        fullName: t.fullName,
+        gender: t.gender,
         passwordHash: defaultPassword,
       },
     });
-
-    await prisma.userSchoolRole.upsert({
-      where: {
-        userId_schoolId_role: {
-          userId: u.id,
-          schoolId: school.id,
-          role: Role.TEACHER,
-        },
-      },
-      update: {},
-      create: { userId: u.id, schoolId: school.id, role: Role.TEACHER },
+    await prisma.userSchoolRole.create({
+      data: { userId: u.id, schoolId: school.id, role: Role.TEACHER },
     });
-
-    const t = await prisma.teacher.upsert({
-      where: { schoolId_teacherCode: { schoolId: school.id, teacherCode: ts.code } },
-      update: {},
-      create: {
-        userId: u.id,
+    const rec = await prisma.teacher.create({
+      data: {
         schoolId: school.id,
-        teacherCode: ts.code,
-        specialtySubject: ts.specialty,
-        qualification: ts.qualification,
+        userId: u.id,
+        teacherCode: t.code,
+        specialtySubject: t.specialty,
+        qualification: t.qualification,
       },
     });
-    teachersByCode[ts.code] = { id: t.id, userId: u.id, fullName: ts.fullName };
+    teacherByCode[t.code] = { teacherId: rec.id, userId: u.id, fullName: t.fullName };
   }
 
-  // 5. Lớp học (4 lớp)
-  const classSeeds = [
-    { name: '10A1', gradeLevel: 10, room: 'Phòng A201', homeroom: teachersByCode['GV-TOAN-01'].id },
-    { name: '10A2', gradeLevel: 10, room: 'Phòng A202', homeroom: teachersByCode['GV-VAN-02'].id },
-    { name: '10A3', gradeLevel: 10, room: 'Phòng A203', homeroom: null },
-    { name: '11A1', gradeLevel: 11, room: 'Phòng B101', homeroom: teachersByCode['GV-ANH-03'].id },
+  // 5. 9 Môn học chuẩn Chương trình GDPT 2018 Tiểu học
+  const subjectSeeds = [
+    { code: 'TOAN', name: 'Toán', gradeLevel: 1 },
+    { code: 'TV', name: 'Tiếng Việt', gradeLevel: 1 },
+    { code: 'TA', name: 'Tiếng Anh', gradeLevel: 1 },
+    { code: 'TNXH', name: 'Tự nhiên và Xã hội', gradeLevel: 1 },
+    { code: 'KH', name: 'Khoa học', gradeLevel: 4 },
+    { code: 'LSDL', name: 'Lịch sử và Địa lí', gradeLevel: 4 },
+    { code: 'THCN', name: 'Tin học và Công nghệ', gradeLevel: 3 },
+    { code: 'DD', name: 'Đạo đức', gradeLevel: 1 },
+    { code: 'HDTN', name: 'Nghệ thuật & HĐTN', gradeLevel: 1 },
   ];
 
-  const classesByName: Record<string, { id: string; name: string }> = {};
-  for (const cs of classSeeds) {
-    let cls = await prisma.class.findFirst({
-      where: { schoolId: school.id, academicYearId: academicYear.id, name: cs.name },
+  const subjectByCode: Record<string, { id: string; name: string }> = {};
+  for (const s of subjectSeeds) {
+    const rec = await prisma.subject.create({
+      data: { schoolId: school.id, code: s.code, name: s.name, gradeLevel: s.gradeLevel },
     });
-    if (!cls) {
-      cls = await prisma.class.create({
+    subjectByCode[s.code] = { id: rec.id, name: rec.name };
+  }
+
+  // 6. 6 Lớp học trải đều Khối 1 đến Khối 5 (mỗi lớp 1 GVCN riêng)
+  const classSeeds = [
+    { name: '1A1', gradeLevel: 1, room: 'P.101 (Nhà A)', homeroomCode: 'GV-CN-1A1' },
+    { name: '2A1', gradeLevel: 2, room: 'P.102 (Nhà A)', homeroomCode: 'GV-CN-2A1' },
+    { name: '3A1', gradeLevel: 3, room: 'P.201 (Nhà A)', homeroomCode: 'GV-CN-3A1' },
+    { name: '4A1', gradeLevel: 4, room: 'P.202 (Nhà B)', homeroomCode: 'GV-CN-4A1' },
+    { name: '5A1', gradeLevel: 5, room: 'P.301 (Nhà B)', homeroomCode: 'GV-CN-5A1' },
+    { name: '5A2', gradeLevel: 5, room: 'P.302 (Nhà B)', homeroomCode: 'GV-CN-5A2' },
+  ];
+
+  const classByName: Record<string, { id: string; gradeLevel: number; homeroomCode: string }> = {};
+  for (const c of classSeeds) {
+    const rec = await prisma.class.create({
+      data: {
+        schoolId: school.id,
+        academicYearId: academicYear.id,
+        name: c.name,
+        gradeLevel: c.gradeLevel,
+        roomNumber: c.room,
+        homeroomTeacherId: teacherByCode[c.homeroomCode].teacherId,
+      },
+    });
+    classByName[c.name] = { id: rec.id, gradeLevel: c.gradeLevel, homeroomCode: c.homeroomCode };
+  }
+
+  // 7. Ma trận Phân công Giảng dạy chuẩn GDPT 2018 Tiểu học
+  //    - Khối 1-2: GVCN dạy TOAN, TV, TNXH, DD; GV chuyên biệt dạy TA, HDTN
+  //    - Khối 3:   GVCN dạy TOAN, TV, TNXH, DD; GV chuyên biệt dạy TA, THCN, HDTN
+  //    - Khối 4-5: GVCN dạy TOAN, TV, KH, LSDL, DD; GV chuyên biệt dạy TA, THCN, HDTN
+  for (const c of classSeeds) {
+    const cls = classByName[c.name];
+    const gvcnId = teacherByCode[c.homeroomCode].teacherId;
+
+    const gvcnSubjects =
+      c.gradeLevel <= 3 ? ['TOAN', 'TV', 'TNXH', 'DD'] : ['TOAN', 'TV', 'KH', 'LSDL', 'DD'];
+
+    for (const subCode of gvcnSubjects) {
+      await prisma.teacherAssignment.create({
         data: {
-          schoolId: school.id,
-          academicYearId: academicYear.id,
-          gradeLevel: cs.gradeLevel,
-          name: cs.name,
-          roomNumber: cs.room,
-          homeroomTeacherId: cs.homeroom,
+          teacherId: gvcnId,
+          classId: cls.id,
+          subjectId: subjectByCode[subCode].id,
         },
       });
     }
-    classesByName[cs.name] = { id: cls.id, name: cls.name };
-  }
 
-  // 6. Danh mục Môn học
-  const subjectSeeds = [
-    { code: 'TOAN-10', name: 'Toán học', gradeLevel: 10 },
-    { code: 'VAN-10', name: 'Ngữ Văn', gradeLevel: 10 },
-    { code: 'ANH-10', name: 'Tiếng Anh', gradeLevel: 10 },
-    { code: 'LY-10', name: 'Vật Lý', gradeLevel: 10 },
-    { code: 'TIN-10', name: 'Tin học', gradeLevel: 10 },
-  ];
+    // GV Chuyên biệt Tiếng Anh & Nghệ thuật/HĐTN dạy cả 6 lớp
+    await prisma.teacherAssignment.create({
+      data: {
+        teacherId: teacherByCode['GV-BM-TA'].teacherId,
+        classId: cls.id,
+        subjectId: subjectByCode['TA'].id,
+      },
+    });
+    await prisma.teacherAssignment.create({
+      data: {
+        teacherId: teacherByCode['GV-BM-NT'].teacherId,
+        classId: cls.id,
+        subjectId: subjectByCode['HDTN'].id,
+      },
+    });
 
-  const subjectsByCode: Record<string, { id: string; name: string }> = {};
-  for (const ss of subjectSeeds) {
-    const sub = await prisma.subject.upsert({
-      where: {
-        schoolId_code_gradeLevel: {
-          schoolId: school.id,
-          code: ss.code,
-          gradeLevel: ss.gradeLevel,
+    // GV Chuyên biệt Tin học & Công nghệ bắt buộc từ Khối 3 trở lên
+    if (c.gradeLevel >= 3) {
+      await prisma.teacherAssignment.create({
+        data: {
+          teacherId: teacherByCode['GV-BM-THCN'].teacherId,
+          classId: cls.id,
+          subjectId: subjectByCode['THCN'].id,
         },
-      },
-      update: {},
-      create: {
-        schoolId: school.id,
-        name: ss.name,
-        code: ss.code,
-        gradeLevel: ss.gradeLevel,
-      },
-    });
-    subjectsByCode[ss.code] = { id: sub.id, name: sub.name };
+      });
+    }
   }
 
-  // 7. Phân công giảng dạy
-  const assignmentPairs = [
-    { teacherCode: 'GV-TOAN-01', className: '10A1', subjectCode: 'TOAN-10' },
-    { teacherCode: 'GV-VAN-02', className: '10A1', subjectCode: 'VAN-10' },
-    { teacherCode: 'GV-ANH-03', className: '10A1', subjectCode: 'ANH-10' },
-    { teacherCode: 'GV-TOAN-01', className: '10A2', subjectCode: 'TOAN-10' },
-    { teacherCode: 'GV-VAN-02', className: '10A2', subjectCode: 'VAN-10' },
-  ];
-
-  for (const ap of assignmentPairs) {
-    const teacherId = teachersByCode[ap.teacherCode].id;
-    const classId = classesByName[ap.className].id;
-    const subjectId = subjectsByCode[ap.subjectCode].id;
-    await prisma.teacherAssignment.upsert({
-      where: { teacherId_classId_subjectId: { teacherId, classId, subjectId } },
-      update: {},
-      create: { teacherId, classId, subjectId },
-    });
+  // 8. 32 Học sinh trải đều từ Khối 1 đến Khối 5 & 27 Phụ huynh (có 5 gia đình 2 con cùng trường!)
+  interface StudentSeed {
+    code: string;
+    fullName: string;
+    gender: 'Nam' | 'Nữ';
+    dob: string;
+    className: string;
+    studentPhone?: string;
+    parentPhone: string;
+    parentName: string;
+    relationship: string;
+    address: string;
+    scores: { toan: number; tv: number; ta: number; kh?: number; lsdl?: number; thcn?: number };
+    comment: string;
   }
 
-  // 8. Học sinh & Phụ huynh (5 học sinh thực tế)
-  const studentSeeds = [
+  const studentSeeds: StudentSeed[] = [
+    // ===== KHỐI 1 — LỚP 1A1 (6 học sinh · sinh 2020) =====
     {
-      studentPhone: '0900000005',
-      studentCode: 'HS2026-001',
-      fullName: 'Trần Văn C',
-      dob: '2011-05-15',
+      code: 'HS2026-101',
+      fullName: 'Nguyễn Gia Bảo',
       gender: 'Nam',
-      address: 'Quận Ba Đình, Hà Nội',
-      className: '10A1',
-      roll: 1,
-      parentPhone: '0900000004',
-      parentName: 'Trần Văn B',
-      parentEmail: 'phuhuynh.tran@gmail.com',
-      rel: 'Bố',
+      dob: '2020-03-14',
+      className: '1A1',
+      parentPhone: '0911000101',
+      parentName: 'Chị Nguyễn Thị Thu Hà',
+      relationship: 'Mẹ',
+      address: 'Ngõ 24 Kim Đồng, Hoàng Mai, Hà Nội',
+      scores: { toan: 9, tv: 9, ta: 9 },
+      comment: 'Con đọc trơn tốt, biết cộng trừ phạm vi 10 nhanh, ngoan lễ phép.',
     },
     {
-      studentPhone: '0900000021',
-      studentCode: 'HS2026-002',
-      fullName: 'Nguyễn Minh Anh',
-      dob: '2011-08-20',
+      code: 'HS2026-102',
+      fullName: 'Lê Bảo An',
       gender: 'Nữ',
-      address: 'Quận Tây Hồ, Hà Nội',
-      className: '10A1',
-      roll: 2,
-      parentPhone: '0900000031',
-      parentName: 'Nguyễn Văn Hùng',
-      parentEmail: 'hung.nguyen@gmail.com',
-      rel: 'Bố',
+      dob: '2020-06-21',
+      className: '1A1',
+      parentPhone: '0911000102',
+      parentName: 'Anh Lê Văn Dũng',
+      relationship: 'Bố',
+      address: 'Phố Giải Phóng, Hoàng Mai, Hà Nội',
+      scores: { toan: 10, tv: 10, ta: 9 },
+      comment: 'Chữ viết tròn đều, giữ vở sạch đẹp, rất tự tin khi phát biểu.',
     },
     {
-      studentPhone: '0900000022',
-      studentCode: 'HS2026-003',
-      fullName: 'Lê Hoàng Bảo',
-      dob: '2011-11-03',
+      code: 'HS2026-103',
+      fullName: 'Phạm Minh Quân',
       gender: 'Nam',
-      address: 'Quận Cầu Giấy, Hà Nội',
-      className: '10A1',
-      roll: 3,
-      parentPhone: '0900000032',
-      parentName: 'Phạm Thị Lan',
-      parentEmail: 'lan.pham@gmail.com',
-      rel: 'Mẹ',
+      dob: '2020-09-05',
+      className: '1A1',
+      parentPhone: '0911000103',
+      parentName: 'Chị Phạm Hồng Nhung',
+      relationship: 'Mẹ',
+      address: 'KĐT Định Công, Hoàng Mai, Hà Nội',
+      scores: { toan: 8, tv: 8, ta: 8 },
+      comment: 'Con hòa đồng với bạn, cần luyện thêm nét khuyết trên khi viết chính tả.',
     },
     {
-      studentPhone: '0900000023',
-      studentCode: 'HS2026-004',
-      fullName: 'Phạm Thảo Vy',
-      dob: '2011-03-14',
+      code: 'HS2026-104',
+      fullName: 'Đỗ Khánh Chi',
       gender: 'Nữ',
-      address: 'Quận Đống Đa, Hà Nội',
-      className: '10A2',
-      roll: 1,
-      parentPhone: '0900000033',
-      parentName: 'Lê Thị Hoa',
-      parentEmail: 'hoa.le@gmail.com',
-      rel: 'Mẹ',
+      dob: '2020-01-28',
+      className: '1A1',
+      parentPhone: '0911000104',
+      parentName: 'Anh Đỗ Quốc Hưng',
+      relationship: 'Bố',
+      address: 'Phố Tân Mai, Hoàng Mai, Hà Nội',
+      scores: { toan: 9, tv: 10, ta: 10 },
+      comment: 'Đọc diễn cảm, phản xạ Tiếng Anh tốt, ăn bán trú ngoan.',
     },
     {
-      studentPhone: '0900000024',
-      studentCode: 'HS2026-005',
-      fullName: 'Đỗ Tuấn Kiệt',
-      dob: '2011-09-12',
+      code: 'HS2026-105',
+      fullName: 'Hoàng Tuấn Kiệt',
       gender: 'Nam',
-      address: 'Quận Hoàn Kiếm, Hà Nội',
-      className: '10A2',
-      roll: 2,
-      parentPhone: '0900000034',
-      parentName: 'Đỗ Minh Hải',
-      parentEmail: 'hai.do@gmail.com',
-      rel: 'Bố',
+      dob: '2020-11-11',
+      className: '1A1',
+      parentPhone: '0911000105',
+      parentName: 'Chị Hoàng Lan Anh',
+      relationship: 'Mẹ',
+      address: 'Ngõ 88 Giáp Nhị, Hoàng Mai, Hà Nội',
+      scores: { toan: 7, tv: 8, ta: 8 },
+      comment: 'Con tiến bộ rõ trong tháng 11, cần tập trung hơn khi làm phiếu Toán.',
+    },
+    {
+      code: 'HS2026-106',
+      fullName: 'Vũ Thảo Nhi',
+      gender: 'Nữ',
+      dob: '2020-04-19',
+      className: '1A1',
+      parentPhone: '0911000106',
+      parentName: 'Chị Vũ Mỹ Linh',
+      relationship: 'Mẹ',
+      address: 'Phố Trương Định, Hoàng Mai, Hà Nội',
+      scores: { toan: 9, tv: 9, ta: 9 },
+      comment: 'Cẩn thận, biết tự soạn sách vở và giúp đỡ bạn cùng bàn.',
+    },
+
+    // ===== KHỐI 2 — LỚP 2A1 (5 học sinh · sinh 2019) =====
+    {
+      code: 'HS2026-201',
+      fullName: 'Trần Ngọc Hân',
+      gender: 'Nữ',
+      dob: '2019-05-18',
+      className: '2A1',
+      parentPhone: '0900000004', // Gia đình 2 con: Em gái Trần Minh Khang (5A1)
+      parentName: 'Anh Trần Văn Minh',
+      relationship: 'Bố',
+      address: 'Số 42 Kim Đồng, Hoàng Mai, Hà Nội',
+      scores: { toan: 9, tv: 10, ta: 9 },
+      comment: 'Bé Hân viết chữ rất đẹp, đọc to rõ ràng, yêu thích tiết Mĩ thuật và bán trú ăn hết suất.',
+    },
+    {
+      code: 'HS2026-202',
+      fullName: 'Nguyễn Đức Anh',
+      gender: 'Nam',
+      dob: '2019-02-09',
+      className: '2A1',
+      parentPhone: '0911000202',
+      parentName: 'Anh Nguyễn Thành Công',
+      relationship: 'Bố',
+      address: 'Ngõ 120 Kim Giang, Hoàng Mai, Hà Nội',
+      scores: { toan: 9, tv: 8, ta: 8 },
+      comment: 'Tính nhẩm nhanh bảng cộng có nhớ, chữ viết cần chậm rãi hơn.',
+    },
+    {
+      code: 'HS2026-203',
+      fullName: 'Bùi Hà Vy',
+      gender: 'Nữ',
+      dob: '2019-08-25',
+      className: '2A1',
+      parentPhone: '0911000203',
+      parentName: 'Chị Bùi Ngọc Diệp',
+      relationship: 'Mẹ',
+      address: 'Phố Linh Đàm, Hoàng Mai, Hà Nội',
+      scores: { toan: 10, tv: 9, ta: 10 },
+      comment: 'Hoàn thành tốt mọi bài tập trên lớp, tích cực tham gia hoạt động nhóm.',
+    },
+    {
+      code: 'HS2026-204',
+      fullName: 'Ngô Gia Huy',
+      gender: 'Nam',
+      dob: '2019-10-03',
+      className: '2A1',
+      parentPhone: '0911000204',
+      parentName: 'Anh Ngô Quang Vinh',
+      relationship: 'Bố',
+      address: 'Phố Tam Trinh, Hoàng Mai, Hà Nội',
+      scores: { toan: 8, tv: 7, ta: 8 },
+      comment: 'Năng nổ giờ Thể dục, cần bố mẹ kèm đọc thêm 15 phút mỗi tối.',
+    },
+    {
+      code: 'HS2026-205',
+      fullName: 'Đinh Quỳnh Anh',
+      gender: 'Nữ',
+      dob: '2019-07-12',
+      className: '2A1',
+      parentPhone: '0911000101', // Gia đình 2 con #2 (chị của Nguyễn Gia Bảo 1A1)
+      parentName: 'Chị Nguyễn Thị Thu Hà',
+      relationship: 'Mẹ',
+      address: 'Ngõ 24 Kim Đồng, Hoàng Mai, Hà Nội',
+      scores: { toan: 9, tv: 9, ta: 9 },
+      comment: 'Ngoan ngoãn, lễ phép, đạt giải khuyến khích Viết chữ đẹp cấp trường.',
+    },
+
+    // ===== KHỐI 3 — LỚP 3A1 (5 học sinh · sinh 2018) =====
+    {
+      code: 'HS2026-301',
+      fullName: 'Trương Hoàng Long',
+      gender: 'Nam',
+      dob: '2018-04-08',
+      className: '3A1',
+      parentPhone: '0911000301',
+      parentName: 'Anh Trương Mạnh Hùng',
+      relationship: 'Bố',
+      address: 'KĐT Linh Đàm, Hoàng Mai, Hà Nội',
+      scores: { toan: 10, tv: 9, ta: 9, thcn: 10 },
+      comment: 'Học giỏi Toán và Tin học, gõ phím 10 ngón rất nhanh, tư duy logic tốt.',
+    },
+    {
+      code: 'HS2026-302',
+      fullName: 'Nguyễn Phương Linh',
+      gender: 'Nữ',
+      dob: '2018-09-17',
+      className: '3A1',
+      parentPhone: '0911000302',
+      parentName: 'Chị Nguyễn Minh Nguyệt',
+      relationship: 'Mẹ',
+      address: 'Phố Đại Từ, Hoàng Mai, Hà Nội',
+      scores: { toan: 9, tv: 10, ta: 10, thcn: 9 },
+      comment: 'Viết đoạn văn giàu cảm xúc, phát âm Tiếng Anh chuẩn, gương mẫu lớp phó học tập.',
+    },
+    {
+      code: 'HS2026-303',
+      fullName: 'Lý Bảo Nam',
+      gender: 'Nam',
+      dob: '2018-01-30',
+      className: '3A1',
+      parentPhone: '0911000303',
+      parentName: 'Anh Lý Quốc Tuấn',
+      relationship: 'Bố',
+      address: 'Ngõ 66 Tân Mai, Hoàng Mai, Hà Nội',
+      scores: { toan: 8, tv: 8, ta: 7, thcn: 9 },
+      comment: 'Thuộc bảng nhân chia, cần ôn thêm từ vựng Tiếng Anh Unit 4–5.',
+    },
+    {
+      code: 'HS2026-304',
+      fullName: 'Phan Diệu Linh',
+      gender: 'Nữ',
+      dob: '2018-11-22',
+      className: '3A1',
+      parentPhone: '0911000304',
+      parentName: 'Chị Phan Thanh Tâm',
+      relationship: 'Mẹ',
+      address: 'Phố Nguyễn An Ninh, Hoàng Mai, Hà Nội',
+      scores: { toan: 9, tv: 9, ta: 9, thcn: 9 },
+      comment: 'Chăm chỉ, làm bài tập về nhà đầy đủ, tích cực tham gia CLB Mĩ thuật.',
+    },
+    {
+      code: 'HS2026-305',
+      fullName: 'Đặng Quốc Khánh',
+      gender: 'Nam',
+      dob: '2018-06-02',
+      className: '3A1',
+      parentPhone: '0911000102', // Gia đình 2 con #3 (anh của Lê Bảo An 1A1)
+      parentName: 'Anh Lê Văn Dũng',
+      relationship: 'Bố',
+      address: 'Phố Giải Phóng, Hoàng Mai, Hà Nội',
+      scores: { toan: 8, tv: 9, ta: 8, thcn: 9 },
+      comment: 'Hòa đồng, có tinh thần trách nhiệm khi trực nhật lớp.',
+    },
+
+    // ===== KHỐI 4 — LỚP 4A1 (5 học sinh · sinh 2017) =====
+    {
+      code: 'HS2026-401',
+      fullName: 'Võ Minh Anh',
+      gender: 'Nữ',
+      dob: '2017-03-27',
+      className: '4A1',
+      parentPhone: '0911000401',
+      parentName: 'Chị Võ Thị Kim Oanh',
+      relationship: 'Mẹ',
+      address: 'KĐT Gamuda, Hoàng Mai, Hà Nội',
+      scores: { toan: 10, tv: 10, ta: 10, kh: 10, lsdl: 9, thcn: 10 },
+      comment: 'Học sinh Xuất sắc tiêu biểu Khối 4, trình bày bài giải Toán khoa học.',
+    },
+    {
+      code: 'HS2026-402',
+      fullName: 'Tạ Quang Minh',
+      gender: 'Nam',
+      dob: '2017-07-14',
+      className: '4A1',
+      parentPhone: '0911000402',
+      parentName: 'Anh Tạ Văn Kiên',
+      relationship: 'Bố',
+      address: 'Phố Yên Sở, Hoàng Mai, Hà Nội',
+      scores: { toan: 9, tv: 8, ta: 9, kh: 9, lsdl: 8, thcn: 10 },
+      comment: 'Đam mê môn Khoa học và lập trình Scratch, cần trau chuốt bài Tập làm văn miêu tả.',
+    },
+    {
+      code: 'HS2026-403',
+      fullName: 'Mai Ngọc Diệp',
+      gender: 'Nữ',
+      dob: '2017-10-19',
+      className: '4A1',
+      parentPhone: '0911000403',
+      parentName: 'Chị Mai Hương Giang',
+      relationship: 'Mẹ',
+      address: 'Phố Thịnh Liệt, Hoàng Mai, Hà Nội',
+      scores: { toan: 8, tv: 9, ta: 9, kh: 8, lsdl: 9, thcn: 8 },
+      comment: 'Yêu thích Lịch sử & Địa lí, kể chuyện sinh động, luôn giúp đỡ bạn bè.',
+    },
+    {
+      code: 'HS2026-404',
+      fullName: 'Cao Hải Đăng',
+      gender: 'Nam',
+      dob: '2017-02-05',
+      className: '4A1',
+      parentPhone: '0911000404',
+      parentName: 'Anh Cao Đức Thắng',
+      relationship: 'Bố',
+      address: 'Phố Trương Định, Hoàng Mai, Hà Nội',
+      scores: { toan: 7, tv: 8, ta: 8, kh: 8, lsdl: 8, thcn: 9 },
+      comment: 'Ngoan, trung thực, cần luyện thêm phép chia số có hai chữ số môn Toán.',
+    },
+    {
+      code: 'HS2026-405',
+      fullName: 'Hồ Bảo Trâm',
+      gender: 'Nữ',
+      dob: '2017-08-11',
+      className: '4A1',
+      parentPhone: '0911000103', // Gia đình 2 con #4 (chị của Phạm Minh Quân 1A1)
+      parentName: 'Chị Phạm Hồng Nhung',
+      relationship: 'Mẹ',
+      address: 'KĐT Định Công, Hoàng Mai, Hà Nội',
+      scores: { toan: 9, tv: 9, ta: 9, kh: 9, lsdl: 9, thcn: 9 },
+      comment: 'Học đều tất cả các môn, tích cực tham gia Đội Sao Đỏ của trường.',
+    },
+
+    // ===== KHỐI 5 — LỚP 5A1 (6 học sinh · sinh 2016) =====
+    {
+      code: 'HS2026-501',
+      fullName: 'Trần Minh Khang',
+      gender: 'Nam',
+      dob: '2016-05-12',
+      className: '5A1',
+      studentPhone: '0900000005', // Tài khoản Học sinh chuẩn để đăng nhập Cổng Học sinh!
+      parentPhone: '0900000004', // Tài khoản Phụ huynh chuẩn (2 con: Khang 5A1 & Hân 2A1)!
+      parentName: 'Anh Trần Văn Minh',
+      relationship: 'Bố',
+      address: 'Số 42 Kim Đồng, Hoàng Mai, Hà Nội',
+      scores: { toan: 9, tv: 9, ta: 10, kh: 9, lsdl: 8, thcn: 10 },
+      comment: 'Con tính toán số thập phân rất nhanh, giao tiếp Tiếng Anh tự tin; cần đọc kỹ các mốc sự kiện Lịch sử để đạt điểm tuyệt đối.',
+    },
+    {
+      code: 'HS2026-502',
+      fullName: 'Nguyễn Minh Châu',
+      gender: 'Nữ',
+      dob: '2016-02-19',
+      className: '5A1',
+      parentPhone: '0911000502',
+      parentName: 'Chị Nguyễn Thu Thủy',
+      relationship: 'Mẹ',
+      address: 'Phố Kim Đồng, Hoàng Mai, Hà Nội',
+      scores: { toan: 10, tv: 10, ta: 10, kh: 10, lsdl: 10, thcn: 10 },
+      comment: 'Lớp trưởng gương mẫu, Học sinh Xuất sắc toàn diện, đạt giải Nhất Olympic Tiếng Anh cấp Quận.',
+    },
+    {
+      code: 'HS2026-503',
+      fullName: 'Lê Hoàng Bách',
+      gender: 'Nam',
+      dob: '2016-08-04',
+      className: '5A1',
+      parentPhone: '0911000503',
+      parentName: 'Anh Lê Đình Nam',
+      relationship: 'Bố',
+      address: 'Ngõ 15 Giáp Bát, Hoàng Mai, Hà Nội',
+      scores: { toan: 8, tv: 8, ta: 8, kh: 9, lsdl: 8, thcn: 9 },
+      comment: 'Chăm chỉ, năng động trong CLB Bóng đá nhí, biết lập kế hoạch tự học cuối tuần.',
+    },
+    {
+      code: 'HS2026-504',
+      fullName: 'Phạm Hà Linh',
+      gender: 'Nữ',
+      dob: '2016-11-09',
+      className: '5A1',
+      parentPhone: '0911000504',
+      parentName: 'Chị Phạm Thị Hoa',
+      relationship: 'Mẹ',
+      address: 'Phố Định Công Thượng, Hoàng Mai, Hà Nội',
+      scores: { toan: 9, tv: 10, ta: 9, kh: 9, lsdl: 9, thcn: 9 },
+      comment: 'Bài Tập làm văn tả cảnh có nhiều hình ảnh sáng tạo, chữ viết chuẩn đẹp.',
+    },
+    {
+      code: 'HS2026-505',
+      fullName: 'Đỗ Gia Hưng',
+      gender: 'Nam',
+      dob: '2016-04-23',
+      className: '5A1',
+      parentPhone: '0911000505',
+      parentName: 'Anh Đỗ Văn Hải',
+      relationship: 'Bố',
+      address: 'Phố Tân Mai, Hoàng Mai, Hà Nội',
+      scores: { toan: 7, tv: 7, ta: 8, kh: 8, lsdl: 7, thcn: 8 },
+      comment: 'Con ngoan, lễ phép, cần ôn luyện thêm dạng toán tỉ số phần trăm và chính tả.',
+    },
+    {
+      code: 'HS2026-506',
+      fullName: 'Vũ Ngọc Ánh',
+      gender: 'Nữ',
+      dob: '2016-09-30',
+      className: '5A1',
+      parentPhone: '0911000104', // Gia đình 2 con #5 (chị của Đỗ Khánh Chi 1A1)
+      parentName: 'Anh Đỗ Quốc Hưng',
+      relationship: 'Bố',
+      address: 'Phố Tân Mai, Hoàng Mai, Hà Nội',
+      scores: { toan: 9, tv: 9, ta: 9, kh: 9, lsdl: 9, thcn: 10 },
+      comment: 'Tự giác, có tinh thần hợp tác nhóm tốt, làm sản phẩm STEM rất khéo tay.',
+    },
+
+    // ===== KHỐI 5 — LỚP 5A2 (5 học sinh · sinh 2016) =====
+    {
+      code: 'HS2026-507',
+      fullName: 'Hoàng Gia Khánh',
+      gender: 'Nam',
+      dob: '2016-01-15',
+      className: '5A2',
+      parentPhone: '0911000507',
+      parentName: 'Anh Hoàng Văn Sơn',
+      relationship: 'Bố',
+      address: 'Phố Lĩnh Nam, Hoàng Mai, Hà Nội',
+      scores: { toan: 9, tv: 8, ta: 9, kh: 9, lsdl: 9, thcn: 10 },
+      comment: 'Hoàn thành tốt các bài KTĐK, nổi bật môn Tin học và Khoa học.',
+    },
+    {
+      code: 'HS2026-508',
+      fullName: 'Nguyễn Thảo My',
+      gender: 'Nữ',
+      dob: '2016-06-28',
+      className: '5A2',
+      parentPhone: '0911000508',
+      parentName: 'Chị Nguyễn Hồng Hạnh',
+      relationship: 'Mẹ',
+      address: 'Phố Mai Động, Hoàng Mai, Hà Nội',
+      scores: { toan: 9, tv: 10, ta: 9, kh: 9, lsdl: 10, thcn: 9 },
+      comment: 'Học sinh Xuất sắc, tích cực tham gia Ngày hội Đọc sách và dẫn chương trình Chào cờ.',
+    },
+    {
+      code: 'HS2026-509',
+      fullName: 'Bùi Đức Minh',
+      gender: 'Nam',
+      dob: '2016-10-10',
+      className: '5A2',
+      parentPhone: '0911000509',
+      parentName: 'Anh Bùi Quang Đạt',
+      relationship: 'Bố',
+      address: 'Phố Vĩnh Hưng, Hoàng Mai, Hà Nội',
+      scores: { toan: 8, tv: 8, ta: 9, kh: 8, lsdl: 8, thcn: 9 },
+      comment: 'Tiếp thu nhanh, thích thảo luận nhóm, cần giữ trật tự hơn trong giờ tự học.',
+    },
+    {
+      code: 'HS2026-510',
+      fullName: 'Trịnh Khánh Ngọc',
+      gender: 'Nữ',
+      dob: '2016-03-07',
+      className: '5A2',
+      parentPhone: '0911000510',
+      parentName: 'Chị Trịnh Thị Yến',
+      relationship: 'Mẹ',
+      address: 'KĐT Linh Đàm, Hoàng Mai, Hà Nội',
+      scores: { toan: 10, tv: 9, ta: 9, kh: 10, lsdl: 9, thcn: 9 },
+      comment: 'Tư duy Toán xuất sắc, viết trình bày sạch sẽ, luôn sẵn sàng kèm bạn yếu hơn.',
+    },
+    {
+      code: 'HS2026-511',
+      fullName: 'Dương Thanh Tùng',
+      gender: 'Nam',
+      dob: '2016-12-01',
+      className: '5A2',
+      parentPhone: '0911000511',
+      parentName: 'Anh Dương Quốc Bảo',
+      relationship: 'Bố',
+      address: 'Phố Giải Phóng, Hoàng Mai, Hà Nội',
+      scores: { toan: 8, tv: 7, ta: 8, kh: 8, lsdl: 8, thcn: 9 },
+      comment: 'Ngoan ngoãn, đi học chuyên cần, cần đọc thêm truyện thiếu nhi để mở rộng vốn từ.',
     },
   ];
 
-  const studentsByCode: Record<string, { id: string; userId: string; parentUserId: string }> = {};
+  const parentUserByPhone: Record<string, string> = {};
+  const studentByCode: Record<
+    string,
+    { id: string; classId: string; className: string; parentUserId: string; studentUserId: string | null }
+  > = {};
 
-  for (const st of studentSeeds) {
-    const parentUser = await prisma.user.upsert({
-      where: { phone: st.parentPhone },
-      update: {},
-      create: {
-        phone: st.parentPhone,
-        email: st.parentEmail,
-        fullName: st.parentName,
-        passwordHash: defaultPassword,
-      },
-    });
-    await prisma.userSchoolRole.upsert({
-      where: {
-        userId_schoolId_role: {
-          userId: parentUser.id,
-          schoolId: school.id,
-          role: Role.PARENT,
+  for (const s of studentSeeds) {
+    // Tạo tài khoản Phụ huynh (gộp chung nếu gia đình có 2 con!)
+    let parentUserId = parentUserByPhone[s.parentPhone];
+    if (!parentUserId) {
+      const pUser = await prisma.user.create({
+        data: {
+          phone: s.parentPhone,
+          email: `ph.${s.parentPhone}@gmail.com`,
+          fullName: s.parentName,
+          passwordHash: defaultPassword,
         },
-      },
-      update: {},
-      create: { userId: parentUser.id, schoolId: school.id, role: Role.PARENT },
-    });
+      });
+      await prisma.userSchoolRole.create({
+        data: { userId: pUser.id, schoolId: school.id, role: Role.PARENT },
+      });
+      parentUserId = pUser.id;
+      parentUserByPhone[s.parentPhone] = parentUserId;
+    }
 
-    const studentUser = await prisma.user.upsert({
-      where: { phone: st.studentPhone },
-      update: {},
-      create: {
-        phone: st.studentPhone,
-        fullName: st.fullName,
-        passwordHash: defaultPassword,
-      },
-    });
-    await prisma.userSchoolRole.upsert({
-      where: {
-        userId_schoolId_role: {
-          userId: studentUser.id,
-          schoolId: school.id,
-          role: Role.STUDENT,
+    // Tạo tài khoản Học sinh (ưu tiên cho học sinh đại diện lớp 5A1: 0900000005)
+    let studentUserId: string | null = null;
+    if (s.studentPhone) {
+      const sUser = await prisma.user.create({
+        data: {
+          phone: s.studentPhone,
+          fullName: s.fullName,
+          gender: s.gender,
+          dateOfBirth: new Date(s.dob),
+          passwordHash: defaultPassword,
         },
-      },
-      update: {},
-      create: { userId: studentUser.id, schoolId: school.id, role: Role.STUDENT },
-    });
+      });
+      await prisma.userSchoolRole.create({
+        data: { userId: sUser.id, schoolId: school.id, role: Role.STUDENT },
+      });
+      studentUserId = sUser.id;
+    }
 
-    const student = await prisma.student.upsert({
-      where: { schoolId_studentCode: { schoolId: school.id, studentCode: st.studentCode } },
-      update: { userId: studentUser.id },
-      create: {
-        userId: studentUser.id,
+    const stu = await prisma.student.create({
+      data: {
         schoolId: school.id,
-        studentCode: st.studentCode,
-        fullName: st.fullName,
-        dateOfBirth: new Date(st.dob),
-        gender: st.gender,
-        address: st.address,
+        userId: studentUserId,
+        studentCode: s.code,
+        fullName: s.fullName,
+        gender: s.gender,
+        dateOfBirth: new Date(s.dob),
+        address: s.address,
       },
     });
 
-    await prisma.parentStudentRelation.upsert({
-      where: { parentId_studentId: { parentId: parentUser.id, studentId: student.id } },
-      update: {},
-      create: {
-        parentId: parentUser.id,
-        studentId: student.id,
-        relationship: st.rel,
+    const cls = classByName[s.className];
+    await prisma.classStudent.create({
+      data: { classId: cls.id, studentId: stu.id },
+    });
+
+    await prisma.parentStudentRelation.create({
+      data: {
+        parentId: parentUserId,
+        studentId: stu.id,
+        relationship: s.relationship,
         isPrimaryContact: true,
       },
     });
 
-    const classId = classesByName[st.className].id;
-    await prisma.classStudent.upsert({
-      where: { classId_studentId: { classId, studentId: student.id } },
-      update: { rollNumber: st.roll },
-      create: { classId, studentId: student.id, rollNumber: st.roll },
-    });
-
-    studentsByCode[st.studentCode] = {
-      id: student.id,
-      userId: studentUser.id,
-      parentUserId: parentUser.id,
+    studentByCode[s.code] = {
+      id: stu.id,
+      classId: cls.id,
+      className: s.className,
+      parentUserId,
+      studentUserId,
     };
-  }
 
-  // 9. Thời khóa biểu mẫu lưu vào School.settings.timetables
-  const currentSettings = ((school.settings as Record<string, any>) ?? {}) as Record<string, any>;
-  if (!currentSettings.timetables) {
-    const cls10A1Id = classesByName['10A1'].id;
-    const cls10A2Id = classesByName['10A2'].id;
-    await prisma.school.update({
-      where: { id: school.id },
-      data: {
-        settings: {
-          ...currentSettings,
-          timetables: {
-            [cls10A1Id]: [
-              { dayOfWeek: 2, period: 1, startTime: '07:15', endTime: '08:00', subjectName: 'Chào cờ & Sinh hoạt đầu tuần', teacherName: 'Nguyễn Văn A', teacherId: teachersByCode['GV-TOAN-01'].id, room: 'Sân trường' },
-              { dayOfWeek: 2, period: 2, startTime: '08:05', endTime: '08:50', subjectName: 'Toán học', teacherName: 'Nguyễn Văn A', teacherId: teachersByCode['GV-TOAN-01'].id, room: 'Phòng A201' },
-              { dayOfWeek: 2, period: 3, startTime: '09:05', endTime: '09:50', subjectName: 'Ngữ Văn', teacherName: 'Phạm Thu Hà', teacherId: teachersByCode['GV-VAN-02'].id, room: 'Phòng A201' },
-              { dayOfWeek: 2, period: 4, startTime: '09:55', endTime: '10:40', subjectName: 'Tiếng Anh', teacherName: 'Lê Mai Anh', teacherId: teachersByCode['GV-ANH-03'].id, room: 'Lab Ngoại ngữ' },
-              { dayOfWeek: 3, period: 1, startTime: '07:15', endTime: '08:00', subjectName: 'Toán học', teacherName: 'Nguyễn Văn A', teacherId: teachersByCode['GV-TOAN-01'].id, room: 'Phòng A201' },
-              { dayOfWeek: 3, period: 2, startTime: '08:05', endTime: '08:50', subjectName: 'Ngữ Văn', teacherName: 'Phạm Thu Hà', teacherId: teachersByCode['GV-VAN-02'].id, room: 'Phòng A201' },
-              { dayOfWeek: 4, period: 1, startTime: '07:15', endTime: '08:00', subjectName: 'Tiếng Anh', teacherName: 'Lê Mai Anh', teacherId: teachersByCode['GV-ANH-03'].id, room: 'Phòng A201' },
-              { dayOfWeek: 5, period: 1, startTime: '07:15', endTime: '08:00', subjectName: 'Toán học', teacherName: 'Nguyễn Văn A', teacherId: teachersByCode['GV-TOAN-01'].id, room: 'Phòng A201' },
-              { dayOfWeek: 6, period: 4, startTime: '09:55', endTime: '10:40', subjectName: 'Sinh hoạt lớp 10A1', teacherName: 'Nguyễn Văn A', teacherId: teachersByCode['GV-TOAN-01'].id, room: 'Phòng A201' },
-            ],
-            [cls10A2Id]: [
-              { dayOfWeek: 2, period: 1, startTime: '07:15', endTime: '08:00', subjectName: 'Chào cờ đầu tuần', teacherName: 'Phạm Thu Hà', teacherId: teachersByCode['GV-VAN-02'].id, room: 'Sân trường' },
-              { dayOfWeek: 2, period: 2, startTime: '08:05', endTime: '08:50', subjectName: 'Ngữ Văn', teacherName: 'Phạm Thu Hà', teacherId: teachersByCode['GV-VAN-02'].id, room: 'Phòng A202' },
-              { dayOfWeek: 3, period: 3, startTime: '09:05', endTime: '09:50', subjectName: 'Toán học', teacherName: 'Nguyễn Văn A', teacherId: teachersByCode['GV-TOAN-01'].id, room: 'Phòng A202' },
-            ],
-          },
-        },
-      },
-    });
-  }
+    // 9. Điểm Kiểm tra Định kỳ (thang điểm nguyên chuẩn Thông tư 27) + Nhận xét GV
+    const gvcnUserId = teacherByCode[cls.homeroomCode].userId;
+    const taUserId = teacherByCode['GV-BM-TA'].userId;
+    const thcnUserId = teacherByCode['GV-BM-THCN'].userId;
 
-  // 10. Điểm số mẫu Học kỳ 1 (nếu chưa có)
-  const existingGradesCount = await prisma.gradeEntry.count({ where: { schoolId: school.id } });
-  if (existingGradesCount === 0) {
-    const gradeSample = [
-      { code: 'HS2026-001', sub: 'TOAN-10', scores: { ORAL: 9, MINUTE_15: 9.5, MINUTE_45: 8.5, MID_TERM: 8.5, FINAL_TERM: 9 }, comment: 'Tư duy logic tốt, tích cực phát biểu' },
-      { code: 'HS2026-001', sub: 'VAN-10', scores: { ORAL: 8, MINUTE_15: 8, MINUTE_45: 8.5, MID_TERM: 8, FINAL_TERM: 8.5 }, comment: 'Diễn đạt mạch lạc, giàu cảm xúc' },
-      { code: 'HS2026-001', sub: 'ANH-10', scores: { ORAL: 9, MINUTE_15: 9, MINUTE_45: 9, MID_TERM: 8.5, FINAL_TERM: 9 }, comment: 'Phát âm chuẩn, tự tin giao tiếp' },
-      { code: 'HS2026-002', sub: 'TOAN-10', scores: { ORAL: 8, MINUTE_15: 8.5, MINUTE_45: 8, MID_TERM: 7.5, FINAL_TERM: 8.5 }, comment: 'Tiếp thu nhanh, trình bày sạch sẽ' },
-      { code: 'HS2026-003', sub: 'TOAN-10', scores: { ORAL: 7, MINUTE_15: 6.5, MINUTE_45: 7, MID_TERM: 6.5, FINAL_TERM: 7 }, comment: 'Cần rèn thêm phần hình học' },
-      { code: 'HS2026-004', sub: 'TOAN-10', scores: { ORAL: 9.5, MINUTE_15: 9, MINUTE_45: 9, MID_TERM: 9, FINAL_TERM: 9.5 }, comment: 'Học lực xuất sắc' },
-      { code: 'HS2026-005', sub: 'TOAN-10', scores: { ORAL: 6, MINUTE_15: 5.5, MINUTE_45: 6, MID_TERM: 5.5, FINAL_TERM: 6 }, comment: 'Chú ý làm đầy đủ bài tập về nhà' },
+    const gradeSpecs: Array<{
+      subCode: string;
+      score: number;
+      enteredBy: string;
+      comment?: string;
+    }> = [
+      { subCode: 'TOAN', score: s.scores.toan, enteredBy: gvcnUserId, comment: s.comment },
+      { subCode: 'TV', score: s.scores.tv, enteredBy: gvcnUserId },
+      { subCode: 'TA', score: s.scores.ta, enteredBy: taUserId },
     ];
+    if (s.scores.kh !== undefined) {
+      gradeSpecs.push({ subCode: 'KH', score: s.scores.kh, enteredBy: gvcnUserId });
+    }
+    if (s.scores.lsdl !== undefined) {
+      gradeSpecs.push({ subCode: 'LSDL', score: s.scores.lsdl, enteredBy: gvcnUserId });
+    }
+    if (s.scores.thcn !== undefined) {
+      gradeSpecs.push({ subCode: 'THCN', score: s.scores.thcn, enteredBy: thcnUserId });
+    }
 
-    for (const g of gradeSample) {
-      const studentId = studentsByCode[g.code].id;
-      const subjectId = subjectsByCode[g.sub].id;
-      for (const [type, val] of Object.entries(g.scores)) {
-        await prisma.gradeEntry.create({
-          data: {
+    for (const gs of gradeSpecs) {
+      await prisma.gradeEntry.createMany({
+        data: [
+          {
             schoolId: school.id,
-            studentId,
-            subjectId,
+            studentId: stu.id,
+            subjectId: subjectByCode[gs.subCode].id,
             semesterId: semester1.id,
-            assessmentType: type as AssessmentType,
-            score: val,
-            comment: g.comment,
-            enteredBy: teachersByCode['GV-TOAN-01'].userId,
+            assessmentType: AssessmentType.MID_TERM,
+            score: Math.max(6, Math.min(10, gs.score)),
+            comment: gs.comment ?? null,
+            enteredBy: gs.enteredBy,
           },
-        });
-      }
+          {
+            schoolId: school.id,
+            studentId: stu.id,
+            subjectId: subjectByCode[gs.subCode].id,
+            semesterId: semester1.id,
+            assessmentType: AssessmentType.FINAL_TERM,
+            score: gs.score,
+            comment: null,
+            enteredBy: gs.enteredBy,
+          },
+        ],
+      });
     }
   }
 
-  // 11. Điểm danh hôm nay & Đơn xin nghỉ mẫu
+  // 10. Thời khóa biểu 2 buổi/ngày (35 phút/tiết) lưu trong School.settings.timetables
+  const buildPrimaryTimetable = (
+    clsName: string,
+    gvcnName: string,
+    gvcnId: string,
+    room: string,
+    gradeLevel: number,
+  ) => {
+    const sciName = gradeLevel <= 3 ? 'Tự nhiên và Xã hội' : 'Khoa học';
+    const slots = [
+      // Thứ 2
+      { dayOfWeek: 2, period: 1, startTime: '07:30', endTime: '08:05', subjectName: 'Chào cờ & Sinh hoạt dưới cờ', teacherName: gvcnName, teacherId: gvcnId, room: 'Sân trường' },
+      { dayOfWeek: 2, period: 2, startTime: '08:15', endTime: '08:50', subjectName: 'Tiếng Việt (Tập đọc)', teacherName: gvcnName, teacherId: gvcnId, room },
+      { dayOfWeek: 2, period: 3, startTime: '09:10', endTime: '09:45', subjectName: 'Toán', teacherName: gvcnName, teacherId: gvcnId, room },
+      { dayOfWeek: 2, period: 4, startTime: '09:55', endTime: '10:30', subjectName: 'Đạo đức', teacherName: gvcnName, teacherId: gvcnId, room },
+      { dayOfWeek: 2, period: 5, startTime: '14:00', endTime: '14:35', subjectName: 'Tiếng Anh', teacherName: 'Cô Nguyễn Thu Trang', teacherId: teacherByCode['GV-BM-TA'].teacherId, room: 'Phòng Ngoại ngữ' },
+      { dayOfWeek: 2, period: 6, startTime: '14:45', endTime: '15:20', subjectName: 'Nghệ thuật (Âm nhạc)', teacherName: 'Cô Phan Thị Ngọc Lan', teacherId: teacherByCode['GV-BM-NT'].teacherId, room: 'Phòng Âm nhạc' },
+      // Thứ 3
+      { dayOfWeek: 3, period: 1, startTime: '07:30', endTime: '08:05', subjectName: 'Toán', teacherName: gvcnName, teacherId: gvcnId, room },
+      { dayOfWeek: 3, period: 2, startTime: '08:15', endTime: '08:50', subjectName: 'Tiếng Việt (Chính tả)', teacherName: gvcnName, teacherId: gvcnId, room },
+      { dayOfWeek: 3, period: 3, startTime: '09:10', endTime: '09:45', subjectName: sciName, teacherName: gvcnName, teacherId: gvcnId, room },
+      { dayOfWeek: 3, period: 4, startTime: '09:55', endTime: '10:30', subjectName: 'Giáo dục Thể chất', teacherName: 'Thầy Hoàng Minh Quân', teacherId: teacherByCode['GV-BM-GDTC'].teacherId, room: 'Sân thể chất' },
+      { dayOfWeek: 3, period: 5, startTime: '14:00', endTime: '14:35', subjectName: gradeLevel >= 3 ? 'Tin học và Công nghệ' : 'Luyện viết chữ đẹp', teacherName: gradeLevel >= 3 ? 'Thầy Đỗ Hoàng Việt' : gvcnName, teacherId: gradeLevel >= 3 ? teacherByCode['GV-BM-THCN'].teacherId : gvcnId, room: gradeLevel >= 3 ? 'Phòng Tin học 1' : room },
+      // Thứ 4
+      { dayOfWeek: 4, period: 1, startTime: '07:30', endTime: '08:05', subjectName: 'Tiếng Việt (Luyện từ & câu)', teacherName: gvcnName, teacherId: gvcnId, room },
+      { dayOfWeek: 4, period: 2, startTime: '08:15', endTime: '08:50', subjectName: 'Toán', teacherName: gvcnName, teacherId: gvcnId, room },
+      { dayOfWeek: 4, period: 3, startTime: '09:10', endTime: '09:45', subjectName: 'Tiếng Anh', teacherName: 'Cô Nguyễn Thu Trang', teacherId: teacherByCode['GV-BM-TA'].teacherId, room: 'Phòng Ngoại ngữ' },
+      { dayOfWeek: 4, period: 4, startTime: '09:55', endTime: '10:30', subjectName: gradeLevel >= 4 ? 'Lịch sử và Địa lí' : 'Đọc thư viện', teacherName: gvcnName, teacherId: gvcnId, room: gradeLevel >= 4 ? room : 'Thư viện trường' },
+      // Thứ 5
+      { dayOfWeek: 5, period: 1, startTime: '07:30', endTime: '08:05', subjectName: 'Toán', teacherName: gvcnName, teacherId: gvcnId, room },
+      { dayOfWeek: 5, period: 2, startTime: '08:15', endTime: '08:50', subjectName: 'Tiếng Việt (Tập làm văn)', teacherName: gvcnName, teacherId: gvcnId, room },
+      { dayOfWeek: 5, period: 3, startTime: '09:10', endTime: '09:45', subjectName: sciName, teacherName: gvcnName, teacherId: gvcnId, room },
+      { dayOfWeek: 5, period: 4, startTime: '09:55', endTime: '10:30', subjectName: 'Nghệ thuật (Mĩ thuật)', teacherName: 'Cô Phan Thị Ngọc Lan', teacherId: teacherByCode['GV-BM-NT'].teacherId, room: 'Phòng Mĩ thuật' },
+      // Thứ 6
+      { dayOfWeek: 6, period: 1, startTime: '07:30', endTime: '08:05', subjectName: 'Tiếng Việt (Kể chuyện)', teacherName: gvcnName, teacherId: gvcnId, room },
+      { dayOfWeek: 6, period: 2, startTime: '08:15', endTime: '08:50', subjectName: 'Toán (Thực hành)', teacherName: gvcnName, teacherId: gvcnId, room },
+      { dayOfWeek: 6, period: 3, startTime: '09:10', endTime: '09:45', subjectName: 'Tiếng Anh', teacherName: 'Cô Nguyễn Thu Trang', teacherId: teacherByCode['GV-BM-TA'].teacherId, room: 'Phòng Ngoại ngữ' },
+      { dayOfWeek: 6, period: 4, startTime: '09:55', endTime: '10:30', subjectName: 'Hoạt động trải nghiệm & Sinh hoạt lớp', teacherName: gvcnName, teacherId: gvcnId, room },
+    ];
+    return slots.map((s) => ({ ...s, className: clsName }));
+  };
+
+  const timetables: Record<string, any[]> = {};
+  for (const c of classSeeds) {
+    const cls = classByName[c.name];
+    const gvcn = teacherByCode[c.homeroomCode];
+    timetables[cls.id] = buildPrimaryTimetable(c.name, gvcn.fullName, gvcn.teacherId, c.room, c.gradeLevel);
+  }
+
+  await prisma.school.update({
+    where: { id: school.id },
+    data: {
+      settings: {
+        level: 'PRIMARY',
+        gradeLevels: [1, 2, 3, 4, 5],
+        evaluationCircular: 'Thông tư 27/2020/TT-BGDĐT',
+        themeColor: '#1e40af',
+        schoolYear: '2026-2027',
+        lockedSemesters: [],
+        timetables,
+      },
+    },
+  });
+
+  // 11. Điểm danh hôm nay cho toàn bộ 32 học sinh (Có mặt, Đi muộn, Vắng có phép kèm cắt cơm bán trú)
   const todayUtc = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
-  const existingAttCount = await prisma.attendanceRecord.count({ where: { schoolId: school.id } });
-  if (existingAttCount === 0) {
-    await prisma.attendanceRecord.createMany({
-      data: [
-        {
-          schoolId: school.id,
-          classId: classesByName['10A1'].id,
-          studentId: studentsByCode['HS2026-001'].id,
-          date: todayUtc,
-          status: AttendanceStatus.PRESENT,
-          recordedBy: teachersByCode['GV-TOAN-01'].userId,
-        },
-        {
-          schoolId: school.id,
-          classId: classesByName['10A1'].id,
-          studentId: studentsByCode['HS2026-002'].id,
-          date: todayUtc,
-          status: AttendanceStatus.EXCUSED_ABSENCE,
-          reason: 'Nghỉ ốm có đơn xin phép của phụ huynh',
-          recordedBy: teachersByCode['GV-TOAN-01'].userId,
-        },
-        {
-          schoolId: school.id,
-          classId: classesByName['10A1'].id,
-          studentId: studentsByCode['HS2026-003'].id,
-          date: todayUtc,
-          status: AttendanceStatus.PRESENT,
-          recordedBy: teachersByCode['GV-TOAN-01'].userId,
-        },
-      ],
+  for (const s of studentSeeds) {
+    const rec = studentByCode[s.code];
+    const cls = classByName[s.className];
+    const recorderId = teacherByCode[cls.homeroomCode].userId;
+
+    let status: AttendanceStatus = AttendanceStatus.PRESENT;
+    let reason: string | null = null;
+    if (s.code === 'HS2026-505') {
+      status = AttendanceStatus.EXCUSED_ABSENCE;
+      reason = 'Bé sốt nhẹ, gia đình đã báo cắt cơm bán trú trước 07:30';
+    } else if (s.code === 'HS2026-105') {
+      status = AttendanceStatus.LATE;
+      reason = 'Trời mưa, phụ huynh đưa đến lúc 07:40';
+    } else if (s.code === 'HS2026-303') {
+      status = AttendanceStatus.EXCUSED_ABSENCE;
+      reason = 'Bé đi tiêm phòng nhắc lại buổi sáng';
+    }
+
+    await prisma.attendanceRecord.create({
+      data: {
+        schoolId: school.id,
+        studentId: rec.id,
+        classId: rec.classId,
+        date: todayUtc,
+        status,
+        reason,
+        recordedBy: recorderId,
+      },
     });
   }
 
-  const existingLeaveCount = await prisma.leaveRequest.count({ where: { schoolId: school.id } });
-  if (existingLeaveCount === 0) {
-    await prisma.leaveRequest.create({
-      data: {
+  // 12. Đơn xin nghỉ học mẫu (1 đơn đã duyệt + 2 đơn đang chờ duyệt cho GVCN 5A1 & 1A1)
+  await prisma.leaveRequest.createMany({
+    data: [
+      {
         schoolId: school.id,
-        studentId: studentsByCode['HS2026-001'].id,
-        fromDate: todayUtc,
-        toDate: todayUtc,
-        reason: 'Con có lịch tái khám răng định kỳ buổi chiều, gia đình xin phép GVCN.',
-        attachments: [],
+        studentId: studentByCode['HS2026-501'].id,
+        fromDate: new Date('2026-12-10T00:00:00.000Z'),
+        toDate: new Date('2026-12-10T00:00:00.000Z'),
+        reason: 'Bé Minh Khang đi khám răng định kỳ buổi sáng, xin phép nghỉ 1 buổi và cắt cơm bán trú.',
+        status: LeaveStatus.APPROVED,
+        reviewedBy: teacherByCode['GV-CN-5A1'].userId,
+        reviewNote: 'Cô Mai đã duyệt đơn và báo nhà bếp cắt cơm bán trú cho con.',
+        reviewedAt: new Date('2026-12-09T19:30:00.000Z'),
+      },
+      {
+        schoolId: school.id,
+        studentId: studentByCode['HS2026-503'].id,
+        fromDate: new Date('2026-12-18T00:00:00.000Z'),
+        toDate: new Date('2026-12-18T00:00:00.000Z'),
+        reason: 'Gia đình có việc cưới hỏi ở quê, xin phép cho bé Hoàng Bách nghỉ ngày Thứ Sáu.',
         status: LeaveStatus.PENDING,
       },
-    });
-  }
-
-  // 12. Bài tập về nhà & Lịch thi mẫu
-  const existingHwCount = await prisma.homework.count({ where: { schoolId: school.id } });
-  if (existingHwCount === 0) {
-    const hw1 = await prisma.homework.create({
-      data: {
+      {
         schoolId: school.id,
-        classId: classesByName['10A1'].id,
-        subjectId: subjectsByCode['TOAN-10'].id,
-        title: 'Hoàn thành bộ đề cương Chương III — Hệ thức lượng trong tam giác',
-        description: 'Làm bài tập 1–6 trang 68 SGK Toán 10',
-        dueDate: new Date('2026-12-20'),
-        createdBy: teachersByCode['GV-TOAN-01'].userId,
+        studentId: studentByCode['HS2026-103'].id,
+        fromDate: new Date('2026-12-17T00:00:00.000Z'),
+        toDate: new Date('2026-12-17T00:00:00.000Z'),
+        reason: 'Bé Minh Quân hơi ho nhẹ, xin phép cho con ở nhà theo dõi và cắt cơm bán trú.',
+        status: LeaveStatus.PENDING,
       },
-    });
-    await prisma.homework.create({
-      data: {
+    ],
+  });
+
+  // 13. Bài tập về nhà & Lịch Kiểm tra Định kỳ HK1 chuẩn Tiểu học
+  const hw1 = await prisma.homework.create({
+    data: {
+      schoolId: school.id,
+      classId: classByName['5A1'].id,
+      subjectId: subjectByCode['TOAN'].id,
+      title: 'Phiếu bài tập cuối tuần 14: Phép nhân chia số thập phân',
+      description: 'Hoàn thành bài 1 đến bài 4 trong Phiếu ôn tập cuối tuần, trình bày sạch sẽ vào vở ô li.',
+      dueDate: new Date('2026-12-20T00:00:00.000Z'),
+      createdBy: teacherByCode['GV-CN-5A1'].userId,
+    },
+  });
+  await prisma.homework.createMany({
+    data: [
+      {
         schoolId: school.id,
-        classId: classesByName['10A1'].id,
-        subjectId: subjectsByCode['ANH-10'].id,
-        title: 'Unit 5 Writing: Viết đoạn văn 150 từ chủ đề AI in Education',
-        dueDate: new Date('2026-12-22'),
-        createdBy: teachersByCode['GV-ANH-03'].userId,
+        classId: classByName['5A1'].id,
+        subjectId: subjectByCode['TV'].id,
+        title: 'Tập làm văn: Viết đoạn văn tả buổi sáng trên sân trường Kim Đồng',
+        description: 'Viết khoảng 10–12 câu, chú ý sử dụng ít nhất 2 hình ảnh so sánh hoặc nhân hóa.',
+        dueDate: new Date('2026-12-19T00:00:00.000Z'),
+        createdBy: teacherByCode['GV-CN-5A1'].userId,
       },
-    });
-    const hwDone = await prisma.homework.create({
-      data: {
+      {
         schoolId: school.id,
-        classId: classesByName['10A1'].id,
-        subjectId: subjectsByCode['VAN-10'].id,
-        title: 'Soạn bài phân tích tác phẩm văn học dân gian Việt Nam',
-        dueDate: new Date('2026-12-10'),
-        createdBy: teachersByCode['GV-VAN-02'].userId,
+        classId: classByName['5A1'].id,
+        subjectId: subjectByCode['TA'].id,
+        title: 'Nghe & luyện đọc Unit 6: Our School Rooms (Global Success 5)',
+        description: 'Thực hành nói 5 câu giới thiệu các phòng học ở trường cùng bố mẹ.',
+        dueDate: new Date('2026-12-21T00:00:00.000Z'),
+        createdBy: teacherByCode['GV-BM-TA'].userId,
       },
-    });
-    await prisma.homeworkCompletion.create({
-      data: {
+      {
         schoolId: school.id,
-        homeworkId: hwDone.id,
-        studentId: studentsByCode['HS2026-001'].id,
+        classId: classByName['1A1'].id,
+        subjectId: subjectByCode['TV'].id,
+        title: 'Luyện đọc bài 45 & viết 2 dòng chữ cỡ nhỡ trong vở Luyện viết',
+        description: 'Bố mẹ ngồi cùng con đọc to 10 phút trước khi đi ngủ.',
+        dueDate: new Date('2026-12-19T00:00:00.000Z'),
+        createdBy: teacherByCode['GV-CN-1A1'].userId,
       },
-    });
-    void hw1;
-  }
+    ],
+  });
+  await prisma.homeworkCompletion.create({
+    data: {
+      schoolId: school.id,
+      homeworkId: hw1.id,
+      studentId: studentByCode['HS2026-501'].id,
+    },
+  });
 
-  const existingExamCount = await prisma.examSchedule.count({ where: { schoolId: school.id } });
-  if (existingExamCount === 0) {
-    await prisma.examSchedule.createMany({
-      data: [
-        {
-          schoolId: school.id,
-          gradeLevel: 10,
-          subjectId: subjectsByCode['TOAN-10'].id,
-          semesterId: semester1.id,
-          title: 'Toán học (Cuối Học kỳ 1)',
-          examDate: new Date('2026-12-24'),
-          timeSlot: '07:30 - 09:00 (90 phút)',
-          room: 'Phòng thi 04',
-        },
-        {
-          schoolId: school.id,
-          gradeLevel: 10,
-          subjectId: subjectsByCode['VAN-10'].id,
-          semesterId: semester1.id,
-          title: 'Ngữ Văn (Cuối Học kỳ 1)',
-          examDate: new Date('2026-12-25'),
-          timeSlot: '07:30 - 09:00 (90 phút)',
-          room: 'Phòng thi 04',
-        },
-        {
-          schoolId: school.id,
-          gradeLevel: 10,
-          subjectId: subjectsByCode['ANH-10'].id,
-          semesterId: semester1.id,
-          title: 'Tiếng Anh (Cuối Học kỳ 1)',
-          examDate: new Date('2026-12-26'),
-          timeSlot: '07:30 - 08:30 (60 phút)',
-          room: 'Phòng thi 04',
-        },
-      ],
-    });
-  }
+  await prisma.examSchedule.createMany({
+    data: [
+      {
+        schoolId: school.id,
+        gradeLevel: 5,
+        subjectId: subjectByCode['TV'].id,
+        semesterId: semester1.id,
+        title: 'Kiểm tra Định kỳ Cuối HK1 — Tiếng Việt (Đọc hiểu & Viết)',
+        examDate: new Date('2026-12-24T00:00:00.000Z'),
+        timeSlot: '08:00 - 09:15',
+        room: 'Phòng học lớp 5A1, 5A2',
+        notes: 'Mang bút mực tím/xanh, thước kẻ, không dùng bút xóa.',
+      },
+      {
+        schoolId: school.id,
+        gradeLevel: 5,
+        subjectId: subjectByCode['TOAN'].id,
+        semesterId: semester1.id,
+        title: 'Kiểm tra Định kỳ Cuối HK1 — Toán học',
+        examDate: new Date('2026-12-25T00:00:00.000Z'),
+        timeSlot: '08:00 - 08:40',
+        room: 'Phòng học lớp 5A1, 5A2',
+        notes: 'Thời gian làm bài 40 phút, chấm thang điểm 10 số nguyên theo Thông tư 27.',
+      },
+      {
+        schoolId: school.id,
+        gradeLevel: 5,
+        subjectId: subjectByCode['TA'].id,
+        semesterId: semester1.id,
+        title: 'Kiểm tra Định kỳ Cuối HK1 — Tiếng Anh (Nghe - Đọc - Viết - Nói)',
+        examDate: new Date('2026-12-28T00:00:00.000Z'),
+        timeSlot: '08:00 - 08:40',
+        room: 'Phòng Ngoại ngữ',
+        notes: 'Mang bút chì 2B và tẩy.',
+      },
+    ],
+  });
 
-  // 13. Thông báo, Bảng tin & Tin nhắn Chat mẫu
-  const existingNotifCount = await prisma.notification.count({ where: { schoolId: school.id } });
-  if (existingNotifCount === 0) {
-    const allSchoolMeta = JSON.stringify({
-      targetScope: 'ALL_SCHOOL',
-      priority: 'URGENT',
-      readBy: [schoolAdminUser.id],
-    });
-    const classMeta = JSON.stringify({
-      targetScope: 'CLASS',
-      targetClassId: classesByName['10A1'].id,
-      targetClassName: '10A1',
-      priority: 'NORMAL',
-      readBy: [teachersByCode['GV-TOAN-01'].userId],
-    });
-    const feedMeta = JSON.stringify({
-      tags: ['Sự kiện', 'Câu lạc bộ'],
-      pinned: true,
-      likes: [schoolAdminUser.id, teachersByCode['GV-TOAN-01'].userId],
-      comments: [
-        {
-          id: 'seed-cmt-1',
-          userId: teachersByCode['GV-TOAN-01'].userId,
-          authorName: 'Nguyễn Văn A',
-          authorRole: 'TEACHER',
-          content: 'Lớp 10A1 đã có 3 nhóm đăng ký đề tài STEM cấp trường!',
-          createdAt: new Date().toISOString(),
-        },
-      ],
-    });
-    const chatClassMeta = JSON.stringify({
-      roomType: 'CLASS',
-      classId: classesByName['10A1'].id,
-      senderRole: 'TEACHER',
-      attachments: [],
-      readBy: [teachersByCode['GV-TOAN-01'].userId],
-    });
+  // 14. Thông báo, Bảng tin (Feed) & Tin nhắn Chat chuẩn Tiểu học
+  const encodeMeta = (plain: string, meta: Record<string, any>) =>
+    `${plain}\n<!--CLASSO_META:${JSON.stringify(meta)}-->`;
 
-    await prisma.notification.createMany({
-      data: [
-        {
-          schoolId: school.id,
-          senderId: schoolAdminUser.id,
-          title: 'Lịch họp Phụ huynh sơ kết Học kỳ I năm học 2026–2027',
-          content: `Kính mời Quý phụ huynh tham dự buổi họp sơ kết Học kỳ I vào lúc 08:00 Chủ nhật tuần tới tại phòng học từng lớp.\n<!--CLASSO_META:${allSchoolMeta}-->`,
-          category: 'EVENT',
-        },
-        {
-          schoolId: school.id,
-          senderId: teachersByCode['GV-TOAN-01'].userId,
-          title: 'Nhắc lịch ôn tập kiểm tra cuối kỳ môn Toán lớp 10A1',
-          content: `Các em học sinh lớp 10A1 hoàn thành đề cương Chương III trước thứ Năm để thầy chữa bài trên lớp.\n<!--CLASSO_META:${classMeta}-->`,
-          category: 'ACADEMIC',
-        },
-        {
-          schoolId: school.id,
-          senderId: schoolAdminUser.id,
-          title: 'Phát động Hội thi Khoa học Kỹ thuật & STEM cấp Trường 2026–2027',
-          content: `Nhà trường mở cổng đăng ký đề tài nghiên cứu Khoa học Kỹ thuật & STEM dành cho học sinh toàn trường.\n<!--CLASSO_FEED:${feedMeta}-->`,
-          category: 'FEED_POST',
-        },
-        {
-          schoolId: school.id,
-          senderId: teachersByCode['GV-TOAN-01'].userId,
-          title: `class:${classesByName['10A1'].id}`,
-          content: `Chào Quý phụ huynh và các em lớp 10A1! Mọi thông tin học tập của lớp thầy sẽ cập nhật trực tiếp tại nhóm lớp nhé.\n<!--CLASSO_CHAT:${chatClassMeta}-->`,
-          category: 'CHAT_MESSAGE',
-        },
-      ],
-    });
-  }
+  await prisma.notification.createMany({
+    data: [
+      {
+        schoolId: school.id,
+        senderId: principalUser.id,
+        category: 'GENERAL',
+        title: 'Thực đơn Bán trú Tuần 15 (14/12 – 18/12/2026) & Lưu ý cắt cơm',
+        content: encodeMeta(
+          'Thực đơn tuần này: T2 Gà rang gừng + Canh rau ngót + Chuối; T3 Thịt viên sốt cà chua + Canh bí đỏ + Sữa chua; T4 Cá basa kho tộ + Su su xào + Cam; T5 Tôm rim thịt + Canh cải + Sữa học đường; T6 Bò xào hành tây + Canh khoai tây + Táo. Quý phụ huynh báo cắt cơm trước 08:00 sáng trên Classo.',
+          { targetScope: 'ALL_SCHOOL', priority: 'NORMAL', readBy: [] },
+        ),
+      },
+      {
+        schoolId: school.id,
+        senderId: principalUser.id,
+        category: 'EVENT',
+        title: 'Lịch Khám sức khỏe Răng miệng & Mắt học đường toàn trường',
+        content: encodeMeta(
+          'Sáng Thứ Tư 23/12/2026, Trung tâm Y tế Quận Hoàng Mai phối hợp khám nha học đường và đo thị lực miễn phí cho toàn bộ học sinh từ Khối 1 đến Khối 5 tại Nhà Đa năng.',
+          { targetScope: 'ALL_SCHOOL', priority: 'NORMAL', readBy: [] },
+        ),
+      },
+      {
+        schoolId: school.id,
+        senderId: teacherByCode['GV-CN-5A1'].userId,
+        category: 'ACADEMIC',
+        title: 'Nhắc lịch Kiểm tra Định kỳ Cuối HK1 & Ôn tập Lớp 5A1',
+        content: encodeMeta(
+          'Kính gửi Quý phụ huynh lớp 5A1, tuần tới các con bắt đầu Kiểm tra Định kỳ cuối Học kỳ 1 (Tiếng Việt 24/12, Toán 25/12, Tiếng Anh 28/12). Kính nhờ bố mẹ nhắc con đi ngủ sớm trước 21:30 và mang đủ bút mực, thước kẻ.',
+          {
+            targetScope: 'CLASS',
+            targetClassId: classByName['5A1'].id,
+            targetClassName: '5A1',
+            priority: 'URGENT',
+            readBy: [],
+          },
+        ),
+      },
+      {
+        schoolId: school.id,
+        senderId: principalUser.id,
+        category: 'FEED_POST',
+        title: 'Phát động Hội thi "Giữ vở sạch – Viết chữ đẹp" & Ngày hội Đọc sách 2026',
+        content: `Nhằm rèn luyện tính cẩn thận và niềm yêu thích đọc sách cho học sinh Tiểu học, Trường Tiểu học Kim Đồng tổ chức Hội thi Viết chữ đẹp các khối 1–5 vào ngày 29/12/2026 và Ngày hội Đọc sách Gia đình tại sân trường.\n<!--CLASSO_FEED:${JSON.stringify({ tags: ['Sự kiện', 'Tiểu học'], pinned: true, likes: [principalUser.id, parentUserByPhone['0900000004']], comments: [] })}-->`,
+      },
+      {
+        schoolId: school.id,
+        senderId: teacherByCode['GV-CN-5A1'].userId,
+        category: 'FEED_POST',
+        title: 'Chúc mừng tập thể Lớp 5A1 đạt Cờ Thi đua Chuyên cần tháng 11',
+        content: `Cảm ơn Quý phụ huynh lớp 5A1 đã luôn phối hợp đưa đón các con đúng giờ, đảm bảo an toàn cổng trường và giúp lớp đạt tỷ lệ chuyên cần 99.1% trong tháng 11!\n<!--CLASSO_FEED:${JSON.stringify({ tags: ['Thi đua', 'Lớp 5A1'], pinned: false, likes: [parentUserByPhone['0900000004']], comments: [] })}-->`,
+      },
+      {
+        schoolId: school.id,
+        senderId: teacherByCode['GV-CN-5A1'].userId,
+        category: 'CHAT_MESSAGE',
+        title: `class:${classByName['5A1'].id}`,
+        content: `Chào Quý phụ huynh lớp 5A1! Chiều nay cô đã phát Phiếu ôn tập cuối tuần 14 cho các con, bố mẹ xem mục Bài tập trên Classo để đồng hành cùng con nhé ạ!\n<!--CLASSO_CHAT:${JSON.stringify({ roomType: 'CLASS', classId: classByName['5A1'].id, senderRole: 'TEACHER', attachments: [], readBy: [teacherByCode['GV-CN-5A1'].userId] })}-->`,
+      },
+    ],
+  });
 
-  console.log('🎉 Comprehensive seed completed successfully!');
+  const parentCount = Object.keys(parentUserByPhone).length;
+  console.log('🎉 Hoàn tất khởi tạo 100% dữ liệu Trường Tiểu học Kim Đồng!');
   console.log('--------------------------------------------------');
-  console.log('DANH SÁCH TÀI KHOẢN THẬT TRONG DB (Mật khẩu: Password@123):');
-  console.log('1. BGH / School Admin : 0900000002 (Thầy Lê Hoàng Nam)');
-  console.log('2. GVCN Lớp 10A1      : 0900000003 (Thầy Nguyễn Văn A - Toán)');
-  console.log('3. GVCN Lớp 10A2      : 0900000010 (Cô Phạm Thu Hà - Ngữ Văn)');
-  console.log('4. Phụ huynh (Trần B) : 0900000004 (con Trần Văn C - 10A1)');
-  console.log('5. Học sinh (Trần C)  : 0900000005 (Lớp 10A1)');
+  console.log(`Trường: ${school.name} (${school.code}) · Khối 1–5 (6 lớp)`);
+  console.log(`Tổng số: 1 Hiệu trưởng · ${teacherSeeds.length} Giáo viên (6 GVCN + 4 GV Chuyên biệt) · ${subjectSeeds.length} Môn · ${studentSeeds.length} Học sinh · ${parentCount} Phụ huynh`);
+  console.log('TÀI KHOẢN ĐĂNG NHẬP CHÍNH (Mật khẩu: Password@123):');
+  console.log('1. Hiệu trưởng (BGH)  : 0900000002 (Cô Nguyễn Thị Lan Hương)');
+  console.log('2. GVCN Lớp 5A1       : 0900000003 (Cô Trần Thị Mai)');
+  console.log('3. GVCN Lớp 1A1       : 0900000010 (Cô Phạm Ngọc Ánh)');
+  console.log('4. Phụ huynh (2 con)  : 0900000004 (Anh Trần Văn Minh — con Minh Khang 5A1 & Ngọc Hân 2A1)');
+  console.log('5. Học sinh Lớp 5A1   : 0900000005 (Trần Minh Khang)');
   console.log('--------------------------------------------------');
 }
 

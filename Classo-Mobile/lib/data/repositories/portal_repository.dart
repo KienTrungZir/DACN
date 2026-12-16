@@ -24,7 +24,7 @@ class PortalRepository {
       toDate: '08/12/2026',
       reason: 'Con bị sốt nhẹ cần nghỉ ở nhà theo dõi',
       status: LeaveRequestStatus.approved,
-      reviewNote: 'GVCN Nguyễn Văn A đã duyệt và đồng bộ Điểm danh.',
+      reviewNote: 'GVCN Cô Trần Thị Mai đã duyệt và đồng bộ Điểm danh.',
     ),
   ];
 
@@ -33,8 +33,8 @@ class PortalRepository {
       id: 'feed-1',
       title: 'Phát động Hội thi Khoa học Kỹ thuật & STEM 2026–2027',
       content:
-          'Mở cổng đăng ký đề tài STEM dành cho Khối 10, 11, 12. Hạn nộp đề cương trước 20/12/2026.',
-      authorName: 'Ban Giám Hiệu — THPT Chu Văn An',
+          'Mở cổng đăng ký Hội thi Viết chữ đẹp & Giữ vở sạch dành cho Khối 1–5. Hạn đăng ký trước 20/11/2026.',
+      authorName: 'Ban Giám Hiệu — Trường Tiểu học Kim Đồng',
       tag: 'Sự kiện',
       createdAt: '07/12/2026 07:45',
       pinned: true,
@@ -44,8 +44,8 @@ class PortalRepository {
     const FeedPostItem(
       id: 'feed-2',
       title: 'Vinh danh Top 3 tập thể lớp dẫn đầu Chuyên cần tháng 11',
-      content: 'Chúc mừng lớp 10A1 (98.5%), 11A1 (98.1%) và 10A2 (97.6%) dẫn đầu toàn trường.',
-      authorName: 'Đoàn Thanh Niên THPT Chu Văn An',
+      content: 'Chúc mừng lớp 5A1 (98.5%), 1A1 (98.1%) và 2A1 (97.6%) dẫn đầu chuyên cần tuần này.',
+      authorName: 'Liên đội Trường Tiểu học Kim Đồng',
       tag: 'Thi đua',
       createdAt: '06/12/2026 14:20',
       pinned: false,
@@ -67,19 +67,19 @@ class PortalRepository {
       const ChatMessageItem(
         id: 'm-2',
         roomKey: 'dm:teacherA_parentB',
-        senderName: 'GVCN Nguyễn Văn A',
+        senderName: 'GVCN Cô Trần Thị Mai',
         isMe: false,
         content: 'Cháu C tiến bộ rõ rệt bác ạ! Bài 15p Toán đạt 9.5 và rất hăng hái phát biểu.',
         createdAt: '08:45',
       ),
     ],
-    'class:10A1': [
+    'class:5A1': [
       const ChatMessageItem(
         id: 'm-3',
-        roomKey: 'class:10A1',
-        senderName: 'GVCN Nguyễn Văn A',
+        roomKey: 'class:5A1',
+        senderName: 'GVCN Cô Trần Thị Mai',
         isMe: false,
-        content: 'Chủ nhật 14/12 lúc 08:00 lớp 10A1 họp phụ huynh sơ kết Học kỳ I tại Phòng 201 ạ.',
+        content: 'Chủ nhật 13/12 lúc 08:00 lớp 5A1 họp phụ huynh sơ kết Học kỳ I tại Phòng A301 ạ.',
         createdAt: '08:05',
       ),
     ],
@@ -102,11 +102,11 @@ class PortalRepository {
   Future<AttendanceToday?> fetchTodayAttendance(AuthSession session) async {
     if (session.isDemo) {
       return const AttendanceToday(
-        studentName: 'Trần Văn C',
-        className: '10A1',
+        studentName: 'Trần Minh Khang',
+        className: '5A1',
         status: AttendanceStatus.present,
         statusLabel: 'Đã đến trường đúng giờ',
-        recordedBy: 'GVCN Nguyễn Văn A · Chuyên cần 98.5%',
+        recordedBy: 'GVCN Cô Trần Thị Mai · Chuyên cần 98.5%',
       );
     }
 
@@ -256,9 +256,9 @@ class PortalRepository {
       return const [
         LeaveInboxItem(
           id: 'inbox-1',
-          studentName: 'Trần Văn C',
-          className: '10A1',
-          parentName: 'Trần Văn B',
+          studentName: 'Trần Minh Khang',
+          className: '5A1',
+          parentName: 'Trần Văn Minh',
           fromDate: '2026-12-16',
           toDate: '2026-12-16',
           reason: 'Cháu đi khám định kỳ buổi sáng',
@@ -332,14 +332,14 @@ class PortalRepository {
         period: 1,
         timeRange: '07:15 - 08:00',
         subjectName: 'Chào cờ & Sinh hoạt đầu tuần',
-        teacherName: 'GVCN Nguyễn Văn A',
+        teacherName: 'GVCN Cô Trần Thị Mai',
         room: 'Sân trường',
       ),
       TimetableSlot(
         period: 2,
         timeRange: '08:05 - 08:50',
         subjectName: 'Toán học (Đại số)',
-        teacherName: 'Thầy Nguyễn Văn A',
+        teacherName: 'Cô Trần Thị Mai',
         room: 'Phòng 201',
       ),
       TimetableSlot(
@@ -483,7 +483,7 @@ class PortalRepository {
         id: 'ntf-1',
         title: 'Lịch họp Phụ huynh sơ kết Học kỳ I',
         content: 'Kính mời Quý phụ huynh tham dự buổi họp lúc 08:00 Chủ nhật 14/12/2026 tại phòng 201.',
-        senderName: 'Ban Giám Hiệu — THPT Chu Văn An',
+        senderName: 'Ban Giám Hiệu — Trường Tiểu học Kim Đồng',
         category: 'EVENT',
         createdAt: '07/12/2026 07:30',
         isUrgent: true,
@@ -491,9 +491,9 @@ class PortalRepository {
       ),
       AppNotification(
         id: 'ntf-2',
-        title: 'Nhắc lịch ôn tập cuối kỳ môn Toán lớp 10A1',
+        title: 'Nhắc lịch ôn tập cuối kỳ môn Toán lớp 5A1',
         content: 'Các em hoàn thành bộ đề cương Chương III trước thứ Năm để thầy chữa bài trên lớp.',
-        senderName: 'GVCN Nguyễn Văn A',
+        senderName: 'GVCN Cô Trần Thị Mai',
         category: 'ACADEMIC',
         createdAt: '06/12/2026 16:45',
         isUrgent: false,
@@ -501,9 +501,9 @@ class PortalRepository {
       ),
       AppNotification(
         id: 'ntf-3',
-        title: 'Kế hoạch tham quan hướng nghiệp Khối 10',
+        title: 'Kế hoạch tham quan trải nghiệm Khối 5',
         content: 'Chương trình trải nghiệm STEM & Hướng nghiệp khởi hành lúc 07:00 thứ Bảy tại sân trường.',
-        senderName: 'Ban Giám Hiệu — THPT Chu Văn An',
+        senderName: 'Ban Giám Hiệu — Trường Tiểu học Kim Đồng',
         category: 'GENERAL',
         createdAt: '05/12/2026 10:15',
         isUrgent: false,
@@ -679,13 +679,13 @@ class PortalRepository {
     return const [
       ChatRoomSummary(
         roomKey: 'dm:teacherA_parentB',
-        name: 'GVCN Nguyễn Văn A (1-1)',
+        name: 'GVCN Cô Trần Thị Mai (1-1)',
         subtitle: 'Trao đổi riêng GV - Phụ huynh',
         roomType: 'DIRECT',
       ),
       ChatRoomSummary(
-        roomKey: 'class:10A1',
-        name: 'Nhóm Lớp 10A1',
+        roomKey: 'class:5A1',
+        name: 'Nhóm Lớp 5A1',
         subtitle: 'Kênh chung lớp học',
         roomType: 'CLASS',
       ),

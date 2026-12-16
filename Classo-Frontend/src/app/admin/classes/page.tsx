@@ -52,7 +52,7 @@ export default function ClassesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingClass, setEditingClass] = useState<ClassItem | null>(null);
   const [formName, setFormName] = useState('');
-  const [formGradeLevel, setFormGradeLevel] = useState(10);
+  const [formGradeLevel, setFormGradeLevel] = useState(1);
   const [formRoomNumber, setFormRoomNumber] = useState('');
   const [formTeacherId, setFormTeacherId] = useState('');
 
@@ -81,7 +81,7 @@ export default function ClassesPage() {
   const openCreateModal = () => {
     setEditingClass(null);
     setFormName('');
-    setFormGradeLevel(10);
+    setFormGradeLevel(1);
     setFormRoomNumber('');
     setFormTeacherId('');
     setIsModalOpen(true);
@@ -167,7 +167,7 @@ export default function ClassesPage() {
   const totalClasses = classes.length;
   const unassignedClasses = classes.filter((c) => !c.homeroomTeacher).length;
   const totalStudents = classes.reduce((sum, c) => sum + c.studentCount, 0);
-  const gradeLevels = Array.from(new Set([10, 11, 12, ...classes.map((c) => c.gradeLevel)])).sort(
+  const gradeLevels = Array.from(new Set([1, 2, 3, 4, 5, ...classes.map((c) => c.gradeLevel)])).sort(
     (a, b) => a - b,
   );
 
@@ -443,9 +443,11 @@ export default function ClassesPage() {
                   onChange={(e) => setFormGradeLevel(Number(e.target.value))}
                   className="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm bg-white"
                 >
-                  <option value={10}>Khối 10</option>
-                  <option value={11}>Khối 11</option>
-                  <option value={12}>Khối 12</option>
+                  <option value={1}>Khối 1</option>
+                  <option value={2}>Khối 2</option>
+                  <option value={3}>Khối 3</option>
+                  <option value={4}>Khối 4</option>
+                  <option value={5}>Khối 5</option>
                 </select>
               </div>
 

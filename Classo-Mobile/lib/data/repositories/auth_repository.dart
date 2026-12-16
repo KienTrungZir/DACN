@@ -58,10 +58,10 @@ class AuthRepository extends ChangeNotifier {
     _session = AuthSession(
       accessToken: 'demo-token',
       userId: role == UserRole.student ? 'demo-student-1' : 'demo-parent-1',
-      schoolId: 'demo-school-cva',
-      schoolName: 'THPT Chu Văn An',
-      fullName: role == UserRole.student ? 'Trần Văn C' : 'Bác Trần Văn B',
-      phone: role == UserRole.student ? '0901000004' : '0901000003',
+      schoolId: 'demo-school-kimdong',
+      schoolName: 'Trường Tiểu học Kim Đồng',
+      fullName: role == UserRole.student ? 'Trần Minh Khang' : 'Anh Trần Văn Minh',
+      phone: role == UserRole.student ? '0900000005' : '0900000004',
       role: role,
       isDemo: true,
     );
@@ -74,7 +74,7 @@ class AuthRepository extends ChangeNotifier {
     if (_session == null) return;
     _session = _session!.copyWith(
       role: role,
-      fullName: role == UserRole.student ? 'Trần Văn C' : 'Bác Trần Văn B',
+      fullName: role == UserRole.student ? 'Trần Minh Khang' : 'Anh Trần Văn Minh',
     );
     _cacheService?.saveSession(_session!).ignore();
     notifyListeners();

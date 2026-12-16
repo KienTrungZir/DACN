@@ -16,6 +16,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('CLASSO PHỤ HUYNH'), findsOneWidget);
-    expect(find.text('Thời khóa biểu hôm nay (Lớp 10A1)'), findsOneWidget);
+    expect(find.text('Thời khóa biểu hôm nay (Lớp 5A1)'), findsOneWidget);
   });
 }

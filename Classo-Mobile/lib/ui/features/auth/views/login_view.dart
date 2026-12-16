@@ -110,7 +110,7 @@ class _LoginViewState extends State<LoginView> {
                           ),
                           const SizedBox(height: 4),
                           const Text(
-                            'Dành cho Phụ huynh & Học sinh THPT Chu Văn An',
+                            'Dành cho Phụ huynh & Học sinh Trường Tiểu học Kim Đồng',
                             style: TextStyle(fontSize: 12, color: ClassoColors.textSecondary),
                           ),
                           const SizedBox(height: 16),

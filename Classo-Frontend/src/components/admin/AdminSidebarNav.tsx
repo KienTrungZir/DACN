@@ -91,7 +91,7 @@ export function AdminSidebarNav() {
           ) : (
             <CheckSquare className="w-4 h-4" />
           )}
-          <span>Cổng Giáo Viên (GVCN 10A1)</span>
+          <span>Cổng Giáo Viên (GVCN 5A1)</span>
         </button>
         <button
           type="button"

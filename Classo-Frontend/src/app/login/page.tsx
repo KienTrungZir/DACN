@@ -85,7 +85,7 @@ function LoginContent() {
     },
     {
       role: 'TEACHER',
-      title: 'Giáo viên (GVCN 10A1)',
+      title: 'Giáo viên (GVCN 5A1)',
       subtitle: 'SĐT: 0900000003 · Điểm danh & Sổ điểm',
       icon: CheckSquare,
       colorClass:
@@ -100,7 +100,7 @@ function LoginContent() {
     },
     {
       role: 'STUDENT',
-      title: 'Học sinh Lớp 10A1',
+      title: 'Học sinh Lớp 5A1',
       subtitle: 'SĐT: 0900000005 · TKB, Điểm & Bài tập',
       icon: GraduationCap,
       colorClass:

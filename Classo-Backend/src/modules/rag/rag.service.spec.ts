@@ -11,7 +11,7 @@ import { RagService } from './rag.service';
 import { RagToolsService } from './rag-tools.service';
 
 describe('Classo AI RAG Core (Sprint 17 — Chunker, PII Masker, Pre-Filter Retrieval & Audit)', () => {
-  it('chunks the 4 default Vietnamese school policy documents cleanly with section headings', () => {
+  it('chunks the 7 default Vietnamese Primary School Kim Dong handbooks cleanly with section headings', () => {
     const chunker = new RagChunkerService();
     let totalChunks = 0;
     for (const doc of DEFAULT_SCHOOL_POLICY_DOCS) {
@@ -20,7 +20,8 @@ describe('Classo AI RAG Core (Sprint 17 — Chunker, PII Masker, Pre-Filter Retr
       expect(chunks.every((c) => c.content.length <= 1450)).toBe(true);
       totalChunks += chunks.length;
     }
-    expect(totalChunks).toBeGreaterThanOrEqual(18);
+    expect(DEFAULT_SCHOOL_POLICY_DOCS.length).toBe(7);
+    expect(totalChunks).toBeGreaterThanOrEqual(28);
   });
 
   it('masks Vietnamese phone numbers, CCCD, email, and student names before LLM call and unmasks names safely', () => {
@@ -50,8 +51,8 @@ describe('Classo AI RAG Core (Sprint 17 — Chunker, PII Masker, Pre-Filter Retr
           {
             student: {
               id: 'stu-child-A',
-              fullName: 'Trần Văn C',
-              classes: [{ class: { id: 'class-10a1', gradeLevel: 10 } }],
+              fullName: 'Trần Minh Khang',
+              classes: [{ class: { id: 'class-5a1', gradeLevel: 5 } }],
             },
           },
         ]),
@@ -96,7 +97,7 @@ describe('Classo AI RAG Core (Sprint 17 — Chunker, PII Masker, Pre-Filter Retr
 
   it('refuses gracefully when no relevant chunks exist and always logs ASK_RAG to AuditLog', async () => {
     const prismaMock: any = {
-      school: { findUnique: jest.fn().mockResolvedValue({ name: 'THPT Chu Văn An' }) },
+      school: { findUnique: jest.fn().mockResolvedValue({ name: 'Trường Tiểu học Kim Đồng' }) },
       parentStudentRelation: { findMany: jest.fn().mockResolvedValue([]) },
       $queryRawUnsafe: jest.fn().mockResolvedValue([]),
     };
@@ -134,7 +135,7 @@ describe('Classo AI RAG Core (Sprint 17 — Chunker, PII Masker, Pre-Filter Retr
   it('extracts Vietnamese UTF-8 text accurately from a real ZIP-compressed .docx buffer and validates audience scope', async () => {
     const chunker = new RagChunkerService();
     const xml =
-      '<?xml version="1.0" encoding="UTF-8"?><w:document><w:body><w:p><w:r><w:t>Điều 1. Quy định đồng phục THPT Chu Văn An</w:t></w:r></w:p><w:p><w:r><w:t>Học sinh mặc áo sơ mi trắng có phù hiệu trường.</w:t></w:r></w:p></w:body></w:document>';
+      '<?xml version="1.0" encoding="UTF-8"?><w:document><w:body><w:p><w:r><w:t>Điều 1. Quy định đồng phục Trường Tiểu học Kim Đồng</w:t></w:r></w:p><w:p><w:r><w:t>Học sinh mặc áo sơ mi trắng có phù hiệu trường.</w:t></w:r></w:p></w:body></w:document>';
     const compressed = zlib.deflateRawSync(Buffer.from(xml, 'utf8'));
     const entryName = Buffer.from('word/document.xml', 'utf8');
     const header = Buffer.alloc(30);
@@ -149,7 +150,7 @@ describe('Classo AI RAG Core (Sprint 17 — Chunker, PII Masker, Pre-Filter Retr
 
     const docxBuffer = Buffer.concat([header, entryName, compressed]);
     const extracted = chunker.extractTextFromBuffer(docxBuffer, 'noi-quy.docx');
-    expect(extracted).toContain('Điều 1. Quy định đồng phục THPT Chu Văn An');
+    expect(extracted).toContain('Điều 1. Quy định đồng phục Trường Tiểu học Kim Đồng');
     expect(extracted).toContain('Học sinh mặc áo sơ mi trắng có phù hiệu trường.');
 
     const ragService = new RagService(

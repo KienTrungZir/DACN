@@ -25,12 +25,12 @@ void main() {
       expect(feedAfter.first.likes, beforeLikes + 1);
 
       final chatUpdated = await repo.sendChatMessage(
-        roomKey: 'class:10A1',
-        senderName: 'PH Trần Văn B',
-        content: 'Cảm ơn thầy nhiều ạ!',
+        roomKey: 'class:5A1',
+        senderName: 'PH Trần Văn Minh',
+        content: 'Cảm ơn cô nhiều ạ!',
         isDemo: true,
       );
-      expect(chatUpdated.last.content, 'Cảm ơn thầy nhiều ạ!');
+      expect(chatUpdated.last.content, 'Cảm ơn cô nhiều ạ!');
     });
   });
 }

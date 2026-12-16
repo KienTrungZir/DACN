@@ -63,25 +63,25 @@ class _AiAssistantViewState extends State<AiAssistantView> {
     switch (role) {
       case UserRole.student:
         return const [
-          'Bảng điểm của em hiện tại thế nào?',
-          'Em còn bài tập và lịch thi nào sắp tới?',
-          'Quy chế phòng thi cho mang máy tính gì?',
+          'Kết quả học tập của con hiện tại thế nào?',
+          'Con còn phiếu bài tập và lịch kiểm tra nào sắp tới?',
+          'Trường Tiểu học Kim Đồng có CLB năng khiếu nào?',
         ];
       case UserRole.teacher:
         return const [
           'Hiện có bao nhiêu đơn nghỉ chờ duyệt?',
-          'Quy định sửa điểm và khóa sổ điểm?',
+          'Quy định đánh giá học sinh theo Thông tư 27?',
         ];
       case UserRole.schoolAdmin:
         return const [
-          'Thống kê chuyên cần toàn trường hôm nay?',
-          'Tỷ lệ học lực Giỏi/Khá toàn trường?',
+          'Thống kê chuyên cần toàn trường Tiểu học Kim Đồng hôm nay?',
+          'Tỷ lệ học sinh Hoàn thành tốt toàn trường?',
         ];
       case UserRole.parent:
         return const [
-          'Tháng này con nghỉ mấy buổi và môn nào tụt điểm?',
+          'Tháng này 2 con Minh Khang và Ngọc Hân học tập thế nào?',
           'Hôm nay mình bỏ lỡ thông báo hay bài tập nào?',
-          'Nghỉ không phép mấy buổi thì bị hạ hạnh kiểm?',
+          'Tiền ăn bán trú bao nhiêu và báo cắt cơm trước mấy giờ?',
         ];
     }
   }

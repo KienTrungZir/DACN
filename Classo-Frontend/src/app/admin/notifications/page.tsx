@@ -227,7 +227,7 @@ export default function AdminNotificationsPage() {
             <div className="grid grid-cols-2 gap-2">
               {[
                 { value: 'ALL_SCHOOL' as TargetScope, label: 'Toàn trường', desc: 'Tất cả GV, PH & HS' },
-                { value: 'GRADE' as TargetScope, label: 'Theo Khối', desc: 'Chọn Khối 10 / 11 / 12' },
+                { value: 'GRADE' as TargetScope, label: 'Theo Khối', desc: 'Chọn Khối 1 – 5' },
                 { value: 'CLASS' as TargetScope, label: 'Theo Lớp', desc: 'Phụ huynh & HS 1 lớp' },
                 { value: 'USER' as TargetScope, label: 'Cá nhân', desc: 'Gửi riêng 1 tài khoản' },
               ].map((opt) => (
@@ -256,7 +256,7 @@ export default function AdminNotificationsPage() {
                 onChange={(e) => setGrade(Number(e.target.value))}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm"
               >
-                {[10, 11, 12].map((g) => (
+                {[1, 2, 3, 4, 5].map((g) => (
                   <option key={g} value={g}>
                     Khối {g} ({recipients?.gradeCounts?.[g] ?? 0} tài khoản)
                   </option>

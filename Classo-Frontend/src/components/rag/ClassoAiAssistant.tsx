@@ -48,25 +48,25 @@ interface DigestData {
 
 const ROLE_PROMPTS: Record<'PARENT' | 'STUDENT' | 'TEACHER' | 'SCHOOL_ADMIN', string[]> = {
   PARENT: [
-    'Tháng này con nghỉ mấy buổi và môn nào đang tụt điểm?',
-    'Hôm nay mình bỏ lỡ thông báo, bài tập hay lịch thi nào?',
-    'Nghỉ không phép mấy buổi thì bị hạ hạnh kiểm?',
+    'Tháng này 2 con Minh Khang và Ngọc Hân học tập và điểm danh thế nào?',
+    'Hôm nay mình bỏ lỡ thông báo, bài tập hay lịch kiểm tra nào?',
     'Tiền ăn bán trú bao nhiêu và báo cắt cơm trước mấy giờ?',
+    'Thực đơn bán trú tuần này và quy định dặn uống thuốc ra sao?',
   ],
   STUDENT: [
-    'Bảng điểm của em hiện tại thế nào và môn nào cần cải thiện?',
-    'Em còn bài tập về nhà và lịch thi nào sắp tới?',
-    'Quy chế phòng thi cho mang máy tính loại nào?',
-    'Điều kiện nhận học bổng khuyến học là gì?',
+    'Kết quả học tập của con hiện tại thế nào và môn nào cần ôn thêm?',
+    'Con còn phiếu bài tập và lịch kiểm tra định kỳ nào sắp tới?',
+    'Trường Tiểu học Kim Đồng có những Câu lạc bộ năng khiếu nào?',
+    'Tiêu chuẩn đạt Học sinh Xuất sắc theo Thông tư 27 là gì?',
   ],
   TEACHER: [
-    'Hiện có bao nhiêu đơn xin nghỉ đang chờ duyệt?',
+    'Hiện có bao nhiêu đơn xin nghỉ của phụ huynh đang chờ duyệt?',
     'Lịch dạy của tôi trong tuần này thế nào?',
-    'Quy định chỉnh sửa điểm và khóa sổ điểm theo Thông tư 22?',
+    'Quy định đánh giá học sinh tiểu học theo Thông tư 27 và khóa sổ điểm?',
   ],
   SCHOOL_ADMIN: [
-    'Thống kê chuyên cần và sĩ số toàn trường hôm nay?',
-    'Tỷ lệ học lực Giỏi/Khá toàn trường hiện tại ra sao?',
+    'Thống kê chuyên cần và sĩ số toàn trường Tiểu học Kim Đồng hôm nay?',
+    'Tỷ lệ học sinh Hoàn thành tốt toàn trường hiện tại ra sao?',
     'Gần đây có ai chỉnh sửa điểm hoặc thao tác nhạy cảm trong Audit Log không?',
   ],
 };

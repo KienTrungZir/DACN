@@ -1,6 +1,6 @@
 /**
- * Bộ 4 văn bản quy chế, nội quy, hướng dẫn chuẩn của Trường THPT Chu Văn An
- * dùng làm kho tri thức mẫu (Seed Corpus) cho hệ thống Classo AI RAG (~65-85 chunks sau khi cắt).
+ * Bộ 7 văn bản quy chế, nội quy, bán trú & cẩm nang chuẩn của Trường Tiểu học Kim Đồng (Cấp 1 · Khối 1–5)
+ * dùng làm kho tri thức mẫu (Seed Corpus) cho hệ thống Classo AI RAG (~45–60 chunks sau khi cắt).
  */
 export interface SeedPolicyDoc {
   title: string;
@@ -10,194 +10,209 @@ export interface SeedPolicyDoc {
 
 export const DEFAULT_SCHOOL_POLICY_DOCS: SeedPolicyDoc[] = [
   {
-    title: 'Nội quy Học sinh & Quy chế Rèn luyện Hạnh kiểm THPT Chu Văn An (2026–2027)',
-    fileName: 'noi-quy-hoc-sinh-2026-2027.md',
-    content: `# CHƯƠNG I: QUY ĐỊNH CHUNG VỀ GIỜ GIẤC VÀ CHUYÊN CẦN
+    title: 'Nội quy Học sinh Tiểu học Kim Đồng & Quy định Đưa đón An toàn (2026–2027)',
+    fileName: 'noi-quy-tieu-hoc-kim-dong-2026-2027.md',
+    content: `# CHƯƠNG I: GIỜ GIẤC HỌC TẬP 2 BUỔI/NGÀY VÀ ĐIỂM DANH
 
-Điều 1. Giờ vào học và điểm danh
-- Buổi sáng: Học sinh có mặt tại trường trước 07:05 để ổn định nề nếp, trống vào tiết 1 lúc 07:15, kết thúc tiết 5 lúc 11:30.
-- Buổi chiều (các ngày học tăng cường/CLB): Bắt đầu lúc 13:45 và kết thúc lúc 16:30.
-- Giáo viên chủ nhiệm hoặc giáo viên tiết 1 thực hiện điểm danh 1-chạm trên hệ thống Classo trong 10 phút đầu giờ. Trạng thái điểm danh (Có mặt, Đi muộn, Vắng có phép, Vắng không phép) được gửi thông báo tức thì tới Phụ huynh.
+Điều 1. Khung giờ học chính khóa (Mỗi tiết 35 phút)
+- Buổi sáng: Phụ huynh đưa học sinh đến cổng trường từ 07:15 đến 07:30. Học sinh tập trung truy bài đầu giờ lúc 07:35, vào Tiết 1 lúc 07:45 và kết thúc Tiết 4 lúc 10:55.
+- Nghỉ trưa và ăn bán trú: Học sinh ăn trưa tại lớp/nhà ăn từ 11:00 đến 11:45, ngủ trưa từ 11:50 đến 13:45 dưới sự trông nom của cô giáo quản nhiệm bán trú.
+- Buổi chiều: Vào Tiết 5 lúc 14:00, kết thúc Tiết 7 lúc 16:15 (Khối 1 và Khối 2 tan học sớm hơn lúc 16:05 để tránh ùn tắc cổng trường).
+- Giáo viên chủ nhiệm thực hiện điểm danh 1-chạm trên Classo trước 08:00 sáng. Trạng thái Có mặt, Đi muộn, Vắng có phép hoặc Vắng không phép được gửi thông báo tức thì tới điện thoại Phụ huynh.
 
-Điều 2. Quy định về nghỉ học không phép và hạ bậc Hạnh kiểm (Rèn luyện)
-- Học sinh nghỉ học bắt buộc phải có đơn xin phép của Phụ huynh gửi qua Cổng Phụ huynh Classo trước 07:00 sáng ngày nghỉ.
-- Nghỉ không phép 1 buổi: Giáo viên chủ nhiệm nhắc nhở trực tiếp và thông báo cho gia đình qua Classo.
-- Nghỉ không phép từ 3 buổi trở lên trong 1 học kỳ (không có lý do chính đáng): Học sinh bị hạ 1 bậc xếp loại Rèn luyện (Hạnh kiểm) của học kỳ đó (từ Tốt xuống Khá, hoặc từ Khá xuống Đạt).
-- Nghỉ không phép từ 5 buổi trở lên trong 1 học kỳ: Mời Phụ huynh làm việc với Ban Giám Hiệu, viết bản kiểm điểm và xét xếp loại Rèn luyện mức Đạt hoặc Chưa đạt.
-- Theo quy định của Bộ GD&ĐT (Thông tư 22/2021/TT-BGDĐT), học sinh nghỉ học quá 45 buổi trong một năm học (tính cả có phép và không phép) sẽ không đủ điều kiện lên lớp.
+Điều 2. Quy định đưa đón học sinh an toàn tại cổng trường
+- Nhà trường phân làn đón con rõ ràng: Cổng Chính (Số 15 Phố Kim Đồng) dành cho Khối 1, Khối 2 và Khối 3; Cổng Phụ (Ngõ 18 Kim Đồng) dành cho Khối 4 và Khối 5.
+- Phụ huynh đi xe máy/ô tô bắt buộc xếp xe gọn gàng ngoài vạch vàng, không đỗ xe trước lòng cổng gây cản trở giao thông.
+- Để đảm bảo an toàn tuyệt đối cho trẻ em, Giáo viên chủ nhiệm chỉ bàn giao học sinh cho Bố, Mẹ hoặc người thân đã đăng ký sẵn danh sách ủy quyền đón con trên ứng dụng Classo.
+- Trường hợp đột xuất nhờ người khác đón hộ, Phụ huynh bắt buộc nhắn tin xác nhận kèm họ tên và số điện thoại người đón cho Giáo viên chủ nhiệm qua Chat Classo trước 15:30.
 
-Điều 3. Quy định về đi muộn
-- Học sinh đến sau 07:15 được ghi nhận trạng thái Đi muộn trên sổ điểm danh điện tử.
-- Đi muộn 3 lần trong 1 tháng được quy đổi tương đương 1 buổi vắng không phép khi xét thi đua tuần của lớp và xét rèn luyện cuối kỳ.
+# CHƯƠNG II: ĐỒNG PHỤC, NỀ NẾP VÀ ĐỒ DÙNG HỌC TẬP
 
-# CHƯƠNG II: ĐỒNG PHỤC, TÁC PHONG VÀ THIẾT BỊ ĐIỆN TỬ
+Điều 3. Quy định đồng phục học sinh Tiểu học Kim Đồng
+- Thứ Hai chào cờ và ngày lễ: Học sinh mặc áo sơ mi trắng ngắn tay có logo Trường Tiểu học Kim Đồng, quần xanh tím than (nam) hoặc chân váy xếp ly xanh tím than (nữ), thắt khăn quàng đỏ đối với Đội viên (Khối 4, Khối 5) và đeo thẻ học sinh.
+- Thứ Ba đến Thứ Sáu: Áo polo đồng phục xanh trắng của trường, đi giày thể thao hoặc dép có quai hậu (tuyệt đối không đi dép lê tránh trơn trượt cầu thang).
+- Ngày có tiết Giáo dục Thể chất: Mặc bộ đồng phục thể dục của trường và mang theo bình nước cá nhân có ghi rõ họ tên, lớp.
 
-Điều 4. Quy định về đồng phục
-- Thứ Hai và các ngày lễ chào cờ: Nữ mặc áo dài trắng truyền thống (hoặc áo sơ mi trắng thắt nơ trường), Nam mặc áo sơ mi trắng cổ đức, quần tây xanh tím than, đeo phù hiệu THPT Chu Văn An bên ngực trái.
-- Thứ Ba đến Thứ Sáu: Áo sơ mi trắng có logo trường, quần tây/váy đồng phục dài quá gối, đi giày hoặc dép có quai hậu.
-- Tiết Giáo dục thể chất: Mặc đồng phục thể dục của trường và đi giày thể thao.
+Điều 4. Sử dụng đồng hồ thông minh và đồ dùng cá nhân
+- Học sinh Tiểu học không mang điện thoại di động, đồ chơi nguy hiểm, vật sắc nhọn hoặc tiền mặt mệnh giá lớn đến trường.
+- Học sinh được phép đeo đồng hồ định vị trẻ em để phụ huynh tiện liên hệ lúc tan học, nhưng bắt buộc bật chế độ "Trong lớp học" (Im lặng/Khóa màn hình) từ 07:45 đến 16:15.
+- Phụ huynh vui lòng ghi tên và lớp của con lên áo khoác, mũ, bình nước và hộp bút để tránh thất lạc.
 
-Điều 5. Sử dụng điện thoại di động trong trường học
-- Học sinh không được sử dụng điện thoại di động, tai nghe, đồng hồ thông minh để nhắn tin, chơi game hoặc quay phim trong giờ học.
-- Điện thoại chỉ được phép sử dụng khi giáo viên bộ môn yêu cầu phục vụ mục đích học tập (tra cứu tài liệu, làm bài tập trắc nghiệm trên Classo) và phải để chế độ im lặng trong suốt buổi học.
-- Vi phạm lần 1: Giáo viên nhắc nhở và thu giữ đến cuối buổi học. Vi phạm từ lần 2 trở lên: Thu giữ, lập biên bản và chỉ bàn giao lại khi Phụ huynh trực tiếp đến nhận.
+# CHƯƠNG III: KHEN THƯỞNG VÀ RÈN LUYỆN TÍCH CỰC
 
-# CHƯƠNG III: KHEN THƯỞNG VÀ KỶ LUẬT
-
-Điều 6. Khen thưởng cuối kỳ và cuối năm
-- Danh hiệu "Học sinh Xuất sắc": Rèn luyện cả năm mức Tốt, Học tập cả năm mức Tốt và có ít nhất 6 môn học đánh giá bằng điểm số đạt điểm trung bình cả năm từ 9.0 trở lên.
-- Danh hiệu "Học sinh Giỏi": Rèn luyện cả năm mức Tốt và Học tập cả năm mức Tốt.
-- Khen thưởng tập thể lớp dẫn đầu chuyên cần hàng tháng (tỷ lệ đi học đạt từ 97.5% trở lên, không có học sinh vắng không phép).`,
+Điều 5. Nguyên tắc giáo dục kỷ luật tích cực tại cấp Tiểu học
+- Trường Tiểu học Kim Đồng không áp dụng hình thức hạ hạnh kiểm hay kỷ luật tiêu cực đối với học sinh cấp 1; giáo viên luôn phối hợp với gia đình để động viên, uốn nắn thói quen tốt.
+- Cuối mỗi tuần, Giáo viên chủ nhiệm trao Phiếu Bé Ngoan và điểm Sao Tích Cực cho học sinh đi học đúng giờ, lễ phép, biết giúp đỡ bạn bè và giữ gìn vệ sinh lớp học.`,
   },
   {
-    title: 'Quy chế Đánh giá, Cho điểm & Xếp loại Học lực (Thông tư 22/2021/TT-BGDĐT)',
-    fileName: 'quy-che-danh-gia-hoc-luc-tt22.md',
-    content: `# MỤC 1: CÁC ĐẦU ĐIỂM VÀ HỆ SỐ TRỌNG SỐ
+    title: 'Quy chế Đánh giá Học sinh Tiểu học (Thông tư 27/2020/TT-BGDĐT)',
+    fileName: 'quy-che-danh-gia-thong-tu-27.md',
+    content: `# MỤC 1: NGUYÊN TẮC ĐÁNH GIÁ HỌC SINH TIỂU HỌC THEO THÔNG TƯ 27
 
-Điều 1. Cấu trúc cột điểm trên Sổ điểm điện tử Classo
-- Đánh giá thường xuyên (Hệ số 1): Bao gồm điểm Kiểm tra Miệng (ORAL) và điểm Kiểm tra 15 phút (MINUTE_15). Mỗi môn học có từ 2 đến 4 đầu điểm thường xuyên trong một học kỳ tùy số tiết/tuần.
-- Đánh giá giữa kỳ (Hệ số 2): Bao gồm điểm Kiểm tra 45 phút (MINUTE_45) và điểm Thi Giữa kỳ (MID_TERM).
-- Đánh giá cuối kỳ (Hệ số 3): Điểm Thi Cuối kỳ (FINAL_TERM), tổ chức tập trung theo phòng thi do Ban Giám Hiệu phân công.
+Điều 1. Kết hợp đánh giá bằng nhận xét và điểm số nguyên
+- Thực hiện Thông tư 27/2020/TT-BGDĐT của Bộ GD&ĐT, học sinh Trường Tiểu học Kim Đồng được đánh giá thường xuyên bằng lời nhận xét động viên, chỉ rõ ưu điểm và nội dung cần rèn thêm.
+- Các môn học đánh giá kết hợp bằng nhận xét và điểm số kiểm tra định kỳ (điểm nguyên từ 0 đến 10, không cho điểm thập phân):
+  + Lớp 1, Lớp 2, Lớp 3: Toán và Tiếng Việt (kiểm tra cuối học kỳ I và cuối năm học). Riêng Lớp 3 có thêm môn Tiếng Anh và Tin học & Công nghệ kiểm tra cuối kỳ.
+  + Lớp 4, Lớp 5: Toán, Tiếng Việt (kiểm tra giữa kỳ và cuối kỳ); Tiếng Anh, Khoa học, Lịch sử & Địa lí, Tin học & Công nghệ (kiểm tra cuối kỳ I và cuối năm).
+- Các môn học đánh giá hoàn toàn bằng nhận xét (mức Hoàn thành tốt - T, Hoàn thành - H, Chưa hoàn thành - C): Đạo đức, Tự nhiên & Xã hội (lớp 1–3), Giáo dục Thể chất, Nghệ thuật (Âm nhạc, Mỹ thuật), Hoạt động Trải nghiệm.
 
-Điều 2. Công thức tính Điểm Trung Bình môn học kỳ (ĐTBmhk)
-- Điểm trung bình môn học kỳ được hệ thống Classo tự động tính theo công thức chuẩn:
-  ĐTBmhk = (Tổng điểm hệ số 1 × 1 + Điểm giữa kỳ × 2 + Điểm cuối kỳ × 3) / (Số đầu điểm hệ số 1 + 2 + 3).
-- Điểm trung bình được làm tròn đến 1 chữ số thập phân (ví dụ: 8.46 làm tròn thành 8.5).
-- Điểm trung bình cả năm (ĐTBmcn) = (ĐTB HK1 + 2 × ĐTB HK2) / 3.
+Điều 2. Đánh giá 5 Phẩm chất chủ yếu và 3 Năng lực cốt lõi
+- 5 Phẩm chất chủ yếu: Yêu nước, Nhân ái, Chăm chỉ, Trung thực, Trách nhiệm.
+- 3 Năng lực cốt lõi chung: Tự chủ và tự học, Giao tiếp và hợp tác, Giải quyết vấn đề và sáng tạo.
+- Kết quả rèn luyện phẩm chất và năng lực được xếp theo 3 mức: Tốt (T), Đạt (Đ), Cần cố gắng (C).
 
-# MỤC 2: TIÊU CHUẨN XẾP LOẠI HỌC LỰC VÀ KHÓA SỔ ĐIỂM
+# MỤC 2: TIÊU CHUẨN XÉT KHEN THƯỞNG CUỐI NĂM HỌC
 
-Điều 3. Xếp loại mức độ đạt được của học sinh
-- Mức Tốt (Giỏi): Điểm trung bình các môn từ 8.0 trở lên, tất cả các môn đánh giá bằng nhận xét đạt mức Đạt, không có môn nào dưới 6.5 và có ít nhất 6 môn đạt từ 8.0 trở lên.
-- Mức Khá: Điểm trung bình các môn từ 6.5 trở lên, không có môn nào dưới 5.0 và có ít nhất 6 môn đạt từ 6.5 trở lên.
-- Mức Đạt (Trung bình): Điểm trung bình từ 5.0 trở lên, tối đa 1 môn dưới 5.0 nhưng không dưới 3.5.
-- Mức Chưa đạt (Yếu): Các trường hợp còn lại. Học sinh mức Chưa đạt được tham gia kiểm tra, đánh giá lại trong dịp hè.
+Điều 3. Danh hiệu "Học sinh Xuất sắc" (Hoàn thành xuất sắc các nội dung học tập và rèn luyện)
+- Kết quả đánh giá tất cả các môn học và hoạt động giáo dục đạt mức Hoàn thành tốt (T).
+- Các phẩm chất và năng lực đều đạt mức Tốt (T).
+- Bài kiểm tra định kỳ cuối năm học của tất cả các môn có điểm số đều đạt từ 9 điểm trở lên (9 hoặc 10 điểm).
 
-Điều 4. Quy định chỉnh sửa điểm và Khóa sổ điểm (Audit Trail)
-- Giáo viên bộ môn chỉ được phép nhập và chỉnh sửa điểm cho đúng lớp và môn mình được Ban Giám Hiệu phân công.
-- Khi chỉnh sửa một con điểm đã lưu trước đó trên Classo, giáo viên BẮT BUỘC phải nhập rõ lý do chỉnh sửa (ví dụ: phúc khảo bài thi, nhập nhầm cột). Hệ thống tự động lưu vết vào Nhật ký Kiểm toán (Audit Log) gồm người sửa, thời gian, giá trị cũ, giá trị mới và lý do.
-- Sau khi kết thúc học kỳ 5 ngày làm việc, Ban Giám Hiệu tiến hành Khóa sổ điểm học kỳ. Khi sổ điểm đã khóa, mọi thao tác sửa điểm của giáo viên bị chặn hoàn toàn; trường hợp đặc biệt phải làm đơn giải trình để Hiệu trưởng mở khóa tạm thời.`,
+Điều 4. Danh hiệu "Học sinh Tiêu biểu hoàn thành tốt trong học tập và rèn luyện"
+- Dành cho học sinh chưa đạt mức Xuất sắc nhưng có thành tích nổi bật ít nhất một môn học hoặc có tiến bộ rõ rệt ít nhất một phẩm chất, năng lực và được tập thể lớp công nhận.
+- Học sinh đạt giải trong các kỳ thi cấp Quận, Thành phố (Viết chữ đẹp, Trạng Nguyên Tiếng Việt, Tin học trẻ, Thể dục thể thao) được Hiệu trưởng tặng Giấy khen riêng.
+
+# MỤC 3: QUY ĐỊNH CHỈNH SỬA ĐIỂM VÀ BẢO MẬT HỌC BẠ ĐIỆN TỬ
+
+Điều 5. Nhật ký Kiểm toán (Audit Trail) và Khóa sổ điểm
+- Giáo viên chủ nhiệm và giáo viên bộ môn chỉ được nhập điểm và nhận xét cho đúng lớp, đúng môn được Ban Giám Hiệu phân công trên Classo.
+- Mọi thao tác chỉnh sửa điểm kiểm tra định kỳ đã lưu đều bắt buộc ghi rõ lý do và được lưu vết vĩnh viễn trong Audit Log. Phụ huynh chỉ xem được kết quả của con em mình, tuyệt đối không công khai xếp hạng thứ bậc học sinh giữa lớp.`,
   },
   {
-    title: 'Hướng dẫn Quy trình Xin nghỉ học, Bán trú & An toàn Học đường',
-    fileName: 'huong-dan-nghi-hoc-ban-tru.md',
-    content: `# MỤC 1: QUY TRÌNH XIN PHÉP NGHỈ HỌC TRỰC TUYẾN
+    title: 'Quy định Bán trú, Thực đơn Dinh dưỡng Tuần & Dị ứng Thực phẩm',
+    fileName: 'quy-dinh-ban-tru-thuc-don-dinh-duong.md',
+    content: `# MỤC 1: DỊCH VỤ BÁN TRÚ VÀ QUY TRÌNH BÁO CẮT CƠM
 
-Điều 1. Đối tượng và thời hạn gửi đơn
-- Chỉ Phụ huynh đã liên kết hồ sơ học sinh trên Classo mới có quyền gửi đơn xin nghỉ học trực tuyến (học sinh không tự gửi đơn nghỉ phép để đảm bảo an toàn trẻ em theo Nghị định 13/2023/NĐ-CP).
-- Thời hạn gửi đơn: Trước 07:00 sáng của ngày học sinh nghỉ. Trường hợp ốm đột xuất, phụ huynh cần gửi đơn trước 08:30 và nhắn tin trực tiếp cho GVCN qua mục Chat 1-1 trên Classo.
-- Nếu học sinh nghỉ liên tiếp từ 2 ngày trở lên vì lý do sức khỏe, phụ huynh vui lòng chụp ảnh đơn thuốc hoặc giấy xác nhận của cơ sở y tế đính kèm trực tiếp trên đơn xin nghỉ.
-- Một đơn xin nghỉ tối đa không quá 30 ngày liên tiếp.
+Điều 1. Chi phí và suất ăn bán trú năm học 2026–2027
+- Tiền ăn bán trú của học sinh Trường Tiểu học Kim Đồng là 35.000 đồng/ngày (bao gồm 1 bữa trưa chính 3 món mặn-xào-canh + tráng miệng hoa quả tươi và 1 bữa xế chiều lúc 14:35 gồm sữa tươi/sữa chua/bánh ngọt).
+- Phí chăm sóc bán trú (quản nhiệm buổi trưa): 150.000 đồng/tháng. Tiền ăn được quyết toán công khai theo số ngày ăn thực tế của từng học sinh vào cuối tháng.
 
-Điều 2. Quy trình phê duyệt và đồng bộ Điểm danh
-- Ngay khi phụ huynh bấm Gửi đơn, Giáo viên chủ nhiệm nhận thông báo realtime trên Web và App di động.
-- Khi GVCN bấm Phê duyệt, hệ thống tự động cập nhật trạng thái "Vắng có phép" (EXCUSED_ABSENCE) vào sổ điểm danh của toàn bộ các ngày nghỉ đã đăng ký, đồng thời gửi thông báo xác nhận về máy Phụ huynh.
+Điều 2. Quy định báo cắt cơm bán trú trong ngày
+- Khi học sinh nghỉ học hoặc không ăn bán trú trong ngày, Phụ huynh BẮT BUỘC gửi Đơn xin nghỉ học trên ứng dụng Classo (hoặc báo cho GVCN) trước 08:00 sáng.
+- Hệ thống sẽ tự động tổng hợp danh sách cắt cơm gửi Nhà bếp lúc 08:15 và hoàn trừ đủ 35.000 đồng/ngày vào bảng quyết toán cuối tháng.
+- Các trường hợp báo sau 08:00 sáng khi Nhà bếp đã sơ chế thực phẩm sẽ không thể hoàn tiền ăn của ngày hôm đó.
 
-# MỤC 2: DỊCH VỤ BÁN TRÚ, Y TẾ HỌC ĐƯỜNG VÀ LIÊN HỆ KHẨN CẤP
+# MỤC 2: THỰC ĐƠN DINH DƯỠNG MẪU TRONG TUẦN
 
-Điều 3. Quy định bán trú và nghỉ trưa
-- Học sinh đăng ký bán trú ăn trưa tại nhà ăn lúc 11:35 và nghỉ trưa tại phòng ngủ bán trú từ 12:15 đến 13:30 dưới sự quản lý của thầy cô quản nhiệm.
-- Phụ huynh muốn báo cắt cơm bán trú trong ngày phải gửi đơn xin nghỉ trước 07:30 sáng để nhà bếp kịp điều chỉnh suất ăn và hoàn trừ tiền ăn cuối tháng.
+Điều 3. Thực đơn tuần chuẩn đảm bảo an toàn thực phẩm
+- Thứ Hai: Thịt gà kho gừng, đậu phụ sốt cà chua, canh rau cải nấu thịt băm, tráng miệng chuối tiêu; Bữa xế: Sữa tươi tiệt trùng TH True Milk.
+- Thứ Ba: Cá thu sốt cà chua (đã lọc xương kỹ), trứng rán ngải cứu, canh bí đỏ hầm xương, tráng miệng dưa hấu; Bữa xế: Sữa chua nha đam.
+- Thứ Tư: Bò hầm khoai tây cà rốt, su su xào tỏi, canh mồng tơi nấu tôm khô, tráng miệng cam sành; Bữa xế: Bánh bông lan trứng muối + sữa đậu nành.
+- Thứ Năm: Tôm rim thịt ba chỉ, bắp cải luộc chấm trứng, canh chua cá lóc (lọc xương), tráng miệng táo đỏ; Bữa xế: Cháo thịt bằm cà rốt.
+- Thứ Sáu: Sườn xào chua ngọt, đậu cô ve xào thịt, canh rau ngót nấu thịt, tráng miệng ổi ngọt; Bữa xế: Sữa tươi có đường + bánh quy bơ.
 
-Điều 4. Phòng Y tế và Liên hệ văn phòng nhà trường
-- Phòng Y tế trường đặt tại tầng 1 nhà A, trực liên tục từ 07:00 đến 17:00 các ngày thứ Hai đến thứ Sáu.
-- Văn phòng Trường THPT Chu Văn An: Số 10 Thụy Khuê, Tây Hồ, Hà Nội. Email liên hệ: vanphong@chuvanan.edu.vn.`,
+# MỤC 3: QUẢN LÝ DỊ ỨNG THỰC PHẨM VÀ GIẤC NGỦ TRƯA
+
+Điều 4. Khai báo dị ứng thực phẩm cho học sinh
+- Phụ huynh có con bị dị ứng hải sản (tôm, cua, cá), dị ứng sữa bò, đậu phộng hoặc các thực phẩm đặc thù cần ghi rõ trong Hồ sơ Y tế học sinh và nhắn trực tiếp cho Giáo viên chủ nhiệm.
+- Nhà bếp chuẩn bị khay cơm riêng có dán tên học sinh dị ứng (thay tôm/cá bằng thịt nạc thăn hoặc trứng) và lưu mẫu thức ăn 24 giờ theo đúng quy định của Bộ Y tế.
+- Học sinh ngủ trưa tại lớp có điều hòa 2 chiều (mùa hè 26–27°C, mùa đông giữ ấm), mỗi học sinh sử dụng chăn gối cá nhân được gửi về nhà giặt vào chiều Thứ Sáu hàng tuần.`,
   },
   {
-    title: 'Kế hoạch Năm học 2026–2027, Lịch thi, CLB Ngoại khóa & Sổ tay Classo',
-    fileName: 'ke-hoach-nam-hoc-2026-2027.md',
+    title: 'Hướng dẫn Xin nghỉ học, Dặn uống thuốc & Y tế Học đường Cấp 1',
+    fileName: 'huong-dan-nghi-hoc-y-te-hoc-duong.md',
+    content: `# MỤC 1: QUY TRÌNH XIN PHÉP NGHỈ HỌC TRỰC TUYẾN TRÊN CLASSO
+
+Điều 1. Đối tượng gửi đơn và thời hạn duyệt
+- Theo quy định bảo vệ trẻ em (Nghị định 13/2023/NĐ-CP), chỉ Phụ huynh đã liên kết tài khoản với con trên Classo mới có quyền tạo Đơn xin nghỉ học trực tuyến.
+- Thời hạn gửi đơn: Trước 07:30 sáng ngày nghỉ (hoặc trước 08:00 sáng để tự động cắt cơm bán trú).
+- Khi Giáo viên chủ nhiệm bấm Phê duyệt đơn, trạng thái điểm danh của con tự động chuyển sang "Vắng có phép" (EXCUSED_ABSENCE) và Phụ huynh nhận thông báo xác nhận ngay lập tức.
+- Trường hợp con bị bệnh truyền nhiễm (sốt xuất huyết, cúm A, thủy đậu, tay chân miệng, đau mắt đỏ), Phụ huynh vui lòng cho con nghỉ ở nhà điều trị dứt điểm, đính kèm giấy khám bác sĩ để nhà trường chủ động khử khuẩn lớp học.
+
+# MỤC 2: QUY ĐỊNH DẶN UỐNG THUỐC TẠI TRƯỜNG
+
+Điều 2. Nguyên tắc gửi thuốc cho cô giáo
+- Nhà trường chỉ nhận hỗ trợ cho học sinh uống thuốc theo đơn bác sĩ khi Phụ huynh gửi kèm lời dặn rõ ràng qua Chat Classo hoặc ghi giấy dán ngoài túi thuốc: Họ tên học sinh, lớp, tên thuốc, liều lượng từng cữ, uống trước hay sau bữa ăn trưa.
+- Tuyệt đối không tự ý gửi thuốc kháng sinh không rõ nguồn gốc hoặc không chia sẵn liều lượng.
+- Cô giáo quản nhiệm và Cán bộ Y tế sẽ đối chiếu đúng tên học sinh trước khi cho uống và xác nhận lại với Phụ huynh sau bữa trưa.
+
+# MỤC 3: PHÒNG Y TẾ HỌC ĐƯỜNG VÀ KHÁM SỨC KHỎE ĐỊNH KỲ
+
+Điều 3. Trực Y tế và xử trí sơ cứu ban đầu
+- Phòng Y tế Trường Tiểu học Kim Đồng đặt tại Tầng 1 Nhà A, có điều dưỡng trực liên tục từ 07:15 đến 16:45 từ Thứ Hai đến Thứ Sáu.
+- Nếu học sinh có biểu hiện sốt từ 38°C trở lên, đau bụng, nôn hoặc chấn thương nhẹ trong giờ học, cán bộ y tế sẽ sơ cứu tại chỗ và gọi điện ngay cho Phụ huynh để phối hợp đón con đi khám.
+- Hàng năm, nhà trường phối hợp với Trung tâm Y tế Quận Hoàng Mai tổ chức Khám sức khỏe tổng quát, khám mắt (phòng chống cận thị học đường) và khám nha khoa miễn phí cho 100% học sinh vào đầu tháng 12.
+
+Điều 4. Thông tin liên hệ Văn phòng Trường Tiểu học Kim Đồng
+- Địa chỉ: Số 15 Phố Kim Đồng, Phường Giáp Bát, Quận Hoàng Mai, Hà Nội.
+- Email Văn phòng: c1kimdong@hanoiedu.vn · Hotline Trực ban & Y tế: 024.3864.1515.`,
+  },
+  {
+    title: 'Kế hoạch Năm học 2026–2027, Lịch Kiểm tra Định kỳ & Sự kiện Tiểu học',
+    fileName: 'ke-hoach-nam-hoc-tieu-hoc-2026-2027.md',
     content: `# MỤC 1: MỐC THỜI GIAN NĂM HỌC 2026–2027
 
-Điều 1. Lịch học kỳ và nghỉ lễ
-- Khai giảng năm học mới: 05/09/2026.
-- Học kỳ I: Từ 05/09/2026 đến 15/01/2027. Thi Giữa kỳ I vào tuần 10 (tháng 11/2026); Thi Cuối kỳ I từ 22/12/2026 đến 30/12/2026.
-- Nghỉ Tết Dương lịch 2027: Thứ Sáu ngày 01/01/2027 (học sinh đi học lại bình thường vào Thứ Hai 04/01/2027).
-- Họp Phụ huynh sơ kết Học kỳ I: 08:00 Chủ nhật ngày 14/12/2026 tại phòng học của từng lớp.
-- Học kỳ II: Từ 18/01/2027 đến 25/05/2027. Tổng kết năm học vào cuối tháng 5/2027.
+Điều 1. Lịch tựu trường, học kỳ và nghỉ lễ
+- Tựu trường Khối 1 (Tuần lễ làm quen): Thứ Hai ngày 24/08/2026. Khai giảng toàn trường: 05/09/2026.
+- Học kỳ I: Từ 05/09/2026 đến 15/01/2027 (18 tuần thực học).
+- Học kỳ II: Từ 18/01/2027 đến 25/05/2027 (17 tuần thực học). Bế giảng và Lễ ra trường học sinh Khối 5 vào ngày 28/05/2027.
+- Nghỉ Tết Dương lịch 2027: Thứ Sáu ngày 01/01/2027; học sinh đi học lại bình thường vào Thứ Hai 04/01/2027.
 
-# MỤC 2: CÂU LẠC BỘ NGOẠI KHÓA VÀ HỘI THI STEM
+# MỤC 2: LỊCH KIỂM TRA ĐỊNH KỲ (KTĐK) HỌC KỲ I
 
-Điều 2. Hội thi Khoa học Kỹ thuật & STEM 2026–2027
-- Đối tượng tham gia: Học sinh toàn trường (Khối 10, 11, 12), đăng ký theo nhóm từ 1 đến 2 học sinh cùng 1 giáo viên hướng dẫn.
-- Hạn nộp đề cương dự án STEM: Trước 17:00 ngày 20/12/2026 qua Giáo viên chủ nhiệm hoặc Văn phòng Đoàn trường.
-- Các lĩnh vực dự thi: Trí tuệ nhân tạo & Robotics, Năng lượng tái tạo, Phần mềm giáo dục thông minh, Hóa sinh & Môi trường.
+Điều 2. Lịch kiểm tra tập trung toàn trường
+- Kiểm tra Giữa Học kỳ I (dành cho Khối 4 và Khối 5): Tuần 10 (tháng 11/2026), gồm 2 môn Toán và Tiếng Việt.
+- Kiểm tra Cuối Học kỳ I (Khối 1 đến Khối 5):
+  + Thứ Hai ngày 21/12/2026 (08:00 – 08:40): Môn Toán (thời lượng 40 phút, làm bài ngay tại phòng học của lớp).
+  + Thứ Ba ngày 22/12/2026 (08:00 – 09:00): Môn Tiếng Việt (phần Đọc hiểu & Viết chính tả/Tập làm văn).
+  + Thứ Tư ngày 23/12/2026 (08:00 – 08:35): Môn Tiếng Anh (Khối 3, 4, 5) và Khoa học / Lịch sử & Địa lí (Khối 4, 5).
+- Quy định phòng kiểm tra: Học sinh mang đầy đủ bút mực tím (Khối 2–5) hoặc bút chì 2B (Khối 1), thước kẻ, tẩy; không sử dụng bút xóa nước.
 
-Điều 3. Các Câu lạc bộ học sinh hoạt động định kỳ
-- CLB Tin học & Lập trình (Classo Dev Club): Sinh hoạt chiều Thứ Tư hàng tuần tại Phòng Lab Tin học 1.
-- CLB Tiếng Anh (CVA English Club): Sinh hoạt chiều Thứ Năm tại Lab Ngoại ngữ 2.
-- CLB Bóng rổ & Thể thao: Sinh hoạt chiều Thứ Sáu tại Sân thể chất.
+# MỤC 3: CÁC SỰ KIỆN VÀ HỘI THI NỔI BẬT
 
-# MỤC 3: QUYỀN RIÊNG TƯ & HƯỚNG DẪN DÙNG CLASSO
-
-Điều 4. Bảo mật dữ liệu trẻ em trên Classo (Nghị định 13/2023/NĐ-CP)
-- Mỗi tài khoản Phụ huynh chỉ được xem hồ sơ, điểm danh, điểm số và đơn xin nghỉ của đúng con mình.
-- Học sinh chỉ được xem bảng điểm và chuyên cần của bản thân, không xem được điểm cá nhân của bạn khác.
-- Tin nhắn Chat 1-1 giữa Giáo viên và Phụ huynh là kênh riêng tư, người thứ ba không thể truy cập.`,
+Điều 3. Hội thi, Ngày hội Đọc sách và Tham quan Trải nghiệm
+- Hội thi "Viết chữ đẹp – Giữ vở sạch" cấp trường: Tổ chức vào sáng Thứ Bảy ngày 28/11/2026 cho học sinh tiêu biểu từ Khối 1 đến Khối 5.
+- Ngày hội Đọc sách "Trang sách tuổi thơ": Tổ chức vào tháng 03/2027 tại Sân trường Kim Đồng, khuyến khích mỗi học sinh quyên góp 1 cuốn truyện thiếu nhi cho Thư viện Xanh.
+- Chương trình Tham quan Học tập Trải nghiệm (Trang trại Giáo dục Erahouse / Bảo tàng Dân tộc học): Dự kiến tổ chức 1 lần/học kỳ với sự đồng hành của Ban đại diện Cha mẹ học sinh từng lớp.`,
   },
   {
-    title: 'Cẩm nang Phụ huynh THPT Chu Văn An — Đồng hành, Bán trú, Học phí & Liên lạc GVCN',
-    fileName: 'cam-nang-phu-huynh-2026-2027.md',
-    content: `# MỤC 1: ĐỒNG HÀNH CÙNG CON TRÊN SỔ LIÊN LẠC ĐIỆN TỬ CLASSO
+    title: 'Cẩm nang Phụ huynh Tiểu học Kim Đồng (Đồng hành cùng con trên Classo)',
+    fileName: 'cam-nang-phu-huynh-tieu-hoc-kim-dong.md',
+    content: `# MỤC 1: ĐỒNG HÀNH CÙNG CON TỪ LỚP 1 ĐẾN LỚP 5
 
-Điều 1. Theo dõi chuyên cần và cảnh báo vắng mặt tức thì
-- Phụ huynh nhận thông báo đẩy (Push Notification) ngay khi GVCN điểm danh đầu giờ (07:15–07:25).
-- Nếu con bị ghi nhận "Vắng không phép" hoặc "Đi muộn", phụ huynh nên kiểm tra mục Lịch sử điểm danh trên Cổng Phụ huynh và nhắn tin ngay trong phòng Chat 1-1 với GVCN để xác minh an toàn cho con.
-- Phụ huynh có thể hỏi trực tiếp Trợ lý AI Classo các câu như: "Tháng này con nghỉ mấy buổi?", "Môn nào con đang tụt điểm?", "Hôm nay mình bỏ lỡ thông báo nào?".
+Điều 1. Lưu ý dành riêng cho Phụ huynh Khối 1
+- Trong 2 tháng đầu năm học, Phụ huynh không tạo áp lực điểm số hay so sánh con với bạn bè; tập trung rèn tư thế ngồi viết thẳng lưng, cách cầm bút đúng và thói quen tự sắp xếp sách vở theo Thời khóa biểu mỗi tối.
+- Giáo viên chủ nhiệm Khối 1 cập nhật nhận xét tiến độ tập đọc, tập viết hàng tuần trên Sổ liên lạc điện tử Classo để gia đình phối hợp luyện đọc 15 phút mỗi tối cùng con.
 
-Điều 2. Lịch họp Phụ huynh và tiếp phụ huynh định kỳ
-- Họp Phụ huynh đầu năm: Chủ nhật tuần thứ 2 tháng 9 (triển khai kế hoạch học tập và bầu Ban đại diện CMHS).
-- Họp Phụ huynh sơ kết Học kỳ I: 08:00 Chủ nhật ngày 14/12/2026 tại phòng học của từng lớp.
-- Họp Phụ huynh tổng kết năm học: Chủ nhật tuần cuối tháng 5/2027.
-- Giờ tiếp phụ huynh trực tiếp của GVCN: Chiều Thứ Sáu hàng tuần từ 15:30 đến 17:00 tại phòng Hội đồng (đặt lịch trước qua Chat 1-1 Classo).
+Điều 2. Theo dõi nhiều con cùng học tại trường trên một tài khoản Classo
+- Phụ huynh có từ 2 con trở lên đang theo học tại Trường Tiểu học Kim Đồng (ví dụ một bé học Khối 5 và một bé học Khối 2) chỉ cần đăng nhập bằng 1 số điện thoại duy nhất trên Web hoặc App Classo.
+- Tại Cổng Phụ huynh, bố mẹ có thể chuyển đổi nhanh giữa hồ sơ từng con để xem điểm danh sáng nay, thực đơn bán trú, bài tập cuối tuần, điểm kiểm tra định kỳ và nhận xét của từng cô giáo chủ nhiệm.
 
-# MỤC 2: QUY ĐỊNH HỌC PHÍ, BÁN TRÚ VÀ BẢO HIỂM Y TẾ
+# MỤC 2: PHỐI HỢP VỚI GIÁO VIÊN VÀ HỌP PHỤ HUYNH
 
-Điều 3. Mức thu và thời hạn đóng các khoản đầu năm (tham khảo năm học 2026–2027)
-- Học phí công lập theo quy định của HĐND Thành phố: Thu theo kỳ (HK1 nộp trước 15/10/2026, HK2 nộp trước 15/03/2027).
-- Tiền ăn bán trú: 38.000 VNĐ/suất trưa (thu theo số ngày thực ăn; nếu phụ huynh báo cắt cơm qua đơn xin nghỉ trước 07:30 sáng sẽ được khấu trừ vào cuối tháng).
-- Bảo hiểm y tế học sinh bắt buộc: Đóng 1 lần vào đầu năm học theo mức hỗ trợ 30% của Nhà nước.
-- Kênh nộp: Chuyển khoản vào tài khoản Kho bạc/Ngân hàng của Trường THPT Chu Văn An (ghi rõ cú pháp: MaHS_HoTen_Lop_NoiDung).
+Điều 3. Lịch Họp Cha mẹ Học sinh định kỳ
+- Năm học có 3 kỳ họp Cha mẹ Học sinh: Đầu năm (tháng 9), Sơ kết Học kỳ I (08:00 Chủ nhật ngày 13/12/2026 tại phòng học của từng lớp) và Tổng kết năm học (tháng 5/2027).
+- Trong buổi họp, Giáo viên chủ nhiệm chỉ trao đổi riêng kết quả học tập của từng em, không đọc tên phê bình học sinh trước tập thể phụ huynh.
 
-Điều 4. Hỗ trợ tâm lý học đường và tư vấn hướng nghiệp cho phụ huynh
-- Phòng Tham vấn Tâm lý Học đường (Tầng 2 nhà B) mở cửa từ Thứ Hai đến Thứ Sáu (08:00–16:30), hỗ trợ miễn phí cho học sinh và phụ huynh khi con gặp áp lực thi cử, thay đổi tâm lý tuổi vị thành niên hoặc chọn tổ hợp môn/ngành đại học.`,
+Điều 4. Nguyên tắc giao tiếp với Giáo viên qua Classo Chat
+- Phụ huynh nhắn tin trao đổi riêng với Giáo viên chủ nhiệm hoặc Giáo viên bộ môn trong khung giờ từ 07:00 đến 21:00 hàng ngày (trừ trường hợp khẩn cấp về sức khỏe hoặc đón con).
+- Trong giờ lên lớp, giáo viên không sử dụng điện thoại nên sẽ phản hồi tin nhắn của Phụ huynh vào giờ ra chơi, giờ nghỉ trưa hoặc sau 16:30.`,
   },
   {
-    title: 'Sổ tay Học sinh THPT Chu Văn An — Quy chế Phòng thi, Ôn tập & Rèn luyện',
-    fileName: 'so-tay-hoc-sinh-2026-2027.md',
-    content: `# MỤC 1: QUY CHẾ PHÒNG THI GIỮA KỲ VÀ CUỐI KỲ
+    title: 'Sổ tay Bé ngoan Tiểu học Kim Đồng (An toàn, Thư viện & Câu lạc bộ)',
+    fileName: 'so-tay-be-ngoan-tieu-hoc-kim-dong.md',
+    content: `# MỤC 1: 5 THÓI QUEN BÉ NGOAN KIM ĐỒNG
 
-Điều 1. Quy định trước và trong giờ thi
-- Học sinh có mặt tại phòng thi trước giờ phát đề ít nhất 15 phút, mang theo Thẻ học sinh, bút mực xanh/đen, bút chì 2B, tẩy, thước kẻ và máy tính cầm tay không có chức năng soạn thảo văn bản (Casio fx-570VN, fx-580VN X, fx-880BTG).
-- Tuyệt đối không mang điện thoại di động, đồng hồ thông minh, tài liệu hoặc giấy nháp cá nhân vào phòng thi.
-- Nếu đến muộn quá 15 phút sau khi tính giờ làm bài, học sinh không được vào phòng thi và phải làm đơn xin thi bổ sung có xác nhận của Phụ huynh và Ban Giám Hiệu.
+Điều 1. An toàn tại trường học và ngoài cổng trường
+- Khi đến trường: Các con nhớ chào ông bà, bố mẹ, chào bác bảo vệ và thầy cô giáo; đi bộ sát lề phải trên hành lang và cầu thang, không chạy nhảy xô đẩy nhau.
+- Khi tan học: Nếu bố mẹ chưa kịp đến đón, các con đứng chờ ngay trong sân trường cạnh phòng Bảo vệ hoặc đi cùng cô giáo chủ nhiệm, tuyệt đối không đi theo người lạ hoặc tự ý ra ngoài lòng đường.
+- Giờ ra chơi: Chơi các trò chơi lành mạnh như đá cầu, nhảy dây, ô ăn quan, đọc sách tại Thư viện Xanh; bỏ rác đúng nơi quy định và rửa tay bằng xà phòng trước khi ăn cơm bán trú.
 
-Điều 2. Xử lý vi phạm quy chế thi và phúc khảo bài thi
-- Nhìn bài hoặc trao đổi trong phòng thi: Lần 1 bị Khiển trách (trừ 25% điểm bài thi), lần 2 bị Cảnh cáo (trừ 50% điểm bài thi). Mang tài liệu/điện thoại: Đình chỉ thi (điểm 0).
-- Thời hạn nộp đơn phúc khảo: Trong vòng 3 ngày làm việc kể từ khi giáo viên công bố điểm trên Sổ điểm Classo. Kết quả phúc khảo (nếu thay đổi điểm) được giáo viên cập nhật kèm lý do trong Audit Log.
+# MỤC 2: THƯ VIỆN XANH VÀ BÀI TẬP VỀ NHÀ
 
-# MỤC 2: PHƯƠNG PHÁP ÔN TẬP, BÀI TẬP VỀ NHÀ & THƯ VIỆN
+Điều 2. Nội quy mượn sách Thư viện Xanh
+- Thư viện Xanh Trường Tiểu học Kim Đồng mở cửa từ 08:00 đến 16:00 các ngày trong tuần với hơn 5.000 đầu sách thiếu nhi, truyện tranh khoa học, truyện song ngữ Anh–Việt.
+- Mỗi học sinh được mượn tối đa 2 cuốn truyện trong thời hạn 7 ngày, giữ gìn sách phẳng phiu, không viết vẽ lên trang sách.
 
-Điều 3. Quản lý bài tập về nhà và lịch học trên Classo
-- Học sinh kiểm tra mục Bài tập về nhà trên Cổng Học sinh (/student) hoặc App Classo Mobile mỗi tối và tích hoàn thành sau khi làm xong.
-- Khung giờ tự học khuyến nghị: Ôn lại kiến thức bài cũ 30 phút, làm bài tập hệ số 1–2 trước, chuẩn bị đề cương ôn thi cuối kỳ tối thiểu 2 tuần trước lịch thi (22/12/2026).
+Điều 3. Xem bài tập và Thời khóa biểu trên Classo
+- Theo quy định của Bộ GD&ĐT đối với trường học 2 buổi/ngày, học sinh hoàn thành hầu hết bài luyện tập ngay tại lớp; cuối tuần giáo viên chỉ giao Phiếu ôn tập nhẹ nhàng (15–20 phút) hoặc bài tập thực hành đọc sách, vẽ tranh trên mục Bài tập của Classo.
 
-Điều 4. Thư viện trường và Phòng tự học
-- Thư viện THPT Chu Văn An (Tầng 2 nhà A) mở cửa từ 07:30 đến 17:00 (Thứ Hai – Thứ Sáu). Học sinh được mượn tối đa 3 đầu sách tham khảo trong 14 ngày bằng Thẻ học sinh và sử dụng khu vực tự học có Wi-Fi nội bộ.`,
-  },
-  {
-    title: 'Quy chế Học bổng Khuyến học, Thi đua Lớp & Thủ tục Chuyển lớp / Bảo lưu',
-    fileName: 'hoc-bong-thi-dua-chuyen-lop.md',
-    content: `# MỤC 1: HỌC BỔNG KHUYẾN HỌC VÀ KHEN THƯỞNG HỌC SINH
+# MỤC 3: 4 CÂU LẠC BỘ NĂNG KHIẾU SAU GIỜ HỌC
 
-Điều 1. Học bổng Khuyến học Chu Văn An
-- Học bổng Xuất sắc toàn diện (3.000.000 VNĐ/học kỳ): Dành cho top 3 học sinh có điểm trung bình học kỳ cao nhất mỗi khối (tối thiểu từ 9.0 trở lên, không có môn nào dưới 8.0, rèn luyện mức Tốt).
-- Học bổng Vượt khó hiếu học (1.500.000 VNĐ/học kỳ): Dành cho học sinh có hoàn cảnh khó khăn nhưng đạt học lực từ Khá trở lên và rèn luyện mức Tốt.
-- Khen thưởng giải Học sinh Giỏi cấp Thành phố / Quốc gia và Hội thi STEM: Thưởng theo quy chế chi tiêu nội bộ và cộng điểm thi đua cho tập thể lớp.
-
-# MỤC 2: THỦ TỤC CHUYỂN LỚP, ĐỔI TỔ HỢP MÔN VÀ CẤP LẠI THẺ
-
-Điều 2. Quy định đổi tổ hợp môn lựa chọn và chuyển lớp
-- Học sinh chỉ được xem xét đổi môn học lựa chọn (theo chương trình GDPT 2018) vào cuối năm học (lớp 10 lên 11 hoặc lớp 11 lên 12) sau khi có đơn của Phụ huynh, sự đồng ý của Hiệu trưởng và bài kiểm tra bổ sung kiến thức môn mới đạt từ 5.0 trở lên.
-- Thủ tục cấp lại Thẻ học sinh bị mất: Học sinh đăng ký tại Văn phòng Đoàn trường (phí in lại 20.000 VNĐ, nhận thẻ sau 3 ngày làm việc).`,
+Điều 4. Đăng ký Câu lạc bộ ngoại khóa (16:20 – 17:15)
+- CLB Cờ Vua Trí Tuệ: Sinh hoạt Thứ Ba và Thứ Năm tại Phòng Đa năng (dành cho Khối 1–5).
+- CLB Bóng đá & Bóng rổ Mini: Sinh hoạt Thứ Hai và Thứ Tư tại Sân thể chất (dành cho Khối 2–5).
+- CLB Mỹ thuật Sáng tạo & Luyện chữ đẹp: Sinh hoạt Thứ Tư và Thứ Sáu tại Phòng Mỹ thuật (dành cho Khối 1–5).
+- CLB Tiếng Anh Giao tiếp & Hát Tiếng Anh (English Kids Club): Sinh hoạt Thứ Ba và Thứ Sáu tại Phòng Ngoại ngữ (dành cho Khối 1–5).`,
   },
 ];

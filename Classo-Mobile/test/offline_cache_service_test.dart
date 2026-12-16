@@ -18,9 +18,9 @@ void main() {
       const session = AuthSession(
         accessToken: 'jwt-real-token',
         userId: 'user-parent-1',
-        schoolId: 'school-cva',
-        schoolName: 'THPT Chu Văn An',
-        fullName: 'Trần Văn B',
+        schoolId: 'school-kimdong',
+        schoolName: 'Trường Tiểu học Kim Đồng',
+        fullName: 'Trần Văn Minh',
         phone: '0900000004',
         role: UserRole.parent,
       );

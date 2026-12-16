@@ -175,14 +175,15 @@ flutter run
 
 ## 🔑 Tài khoản Demo & Đường dẫn
 
-Sau khi chạy `npx prisma db seed`, hệ thống tự tạo sẵn dữ liệu mẫu cho **Trường THPT Chu Văn An (`THPT-CVA`)**, Niên khóa `2026-2027`, Lớp `10A1` cùng 4 tài khoản đại diện (mật khẩu chung: `Password@123`):
+Sau khi chạy `npx prisma db seed`, hệ thống tự tạo sẵn dữ liệu mẫu chuẩn Cấp 1 cho **Trường Tiểu học Kim Đồng (`TH-KD`)**, Niên khóa `2026-2027`, Khối 1–5 (6 lớp `1A1`, `2A1`, `3A1`, `4A1`, `5A1`, `5A2` · **32 học sinh**, **10 giáo viên**, **27 phụ huynh**, 9 môn GDPT 2018) cùng các tài khoản đại diện (mật khẩu chung: `Password@123`):
 
 | Vai trò | Số điện thoại | Email | Họ tên |
 | :--- | :--- | :--- | :--- |
-| **Ban Giám Hiệu (`SCHOOL_ADMIN`)** | `0900000002` | `hieutruong@chuvanan.edu.vn` | Thầy Lê Hoàng Nam (BGH) |
-| **Giáo Viên Chủ Nhiệm (`TEACHER`)** | `0900000003` | `nguyenvana@chuvanan.edu.vn` | Nguyễn Văn A (GV Toán) |
-| **Phụ Huynh (`PARENT`)** | `0900000004` | `phuhuynh.tran@gmail.com` | Trần Văn B |
-| **Học Sinh (`STUDENT`)** | `0900000005` | — | Trần Văn C (Lớp 10A1) |
+| **Ban Giám Hiệu (`SCHOOL_ADMIN`)** | `0900000002` | `hieutruong@kimdong.edu.vn` | Cô Nguyễn Thị Lan Hương (Hiệu trưởng) |
+| **Giáo Viên Chủ Nhiệm 5A1 (`TEACHER`)** | `0900000003` | `tranmai@kimdong.edu.vn` | Cô Trần Thị Mai (GVCN Lớp 5A1) |
+| **Giáo Viên Chủ Nhiệm 1A1 (`TEACHER`)** | `0900000010` | `ngocanh@kimdong.edu.vn` | Cô Phạm Ngọc Ánh (GVCN Lớp 1A1) |
+| **Phụ Huynh 2 con (`PARENT`)** | `0900000004` | `ph.tranminh@gmail.com` | Anh Trần Văn Minh (con Minh Khang 5A1 & Ngọc Hân 2A1) |
+| **Học Sinh (`STUDENT`)** | `0900000005` | — | Trần Minh Khang (Lớp 5A1) |
 
 ### Các đường dẫn Local chính
 - **Frontend Web**: http://localhost:3100

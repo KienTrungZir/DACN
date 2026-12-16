@@ -77,10 +77,10 @@ interface SearchItem {
 }
 
 const SAMPLE_QUESTIONS = [
-  'Nghỉ không phép mấy buổi thì bị hạ hạnh kiểm?',
-  'Cách tính điểm trung bình môn theo Thông tư 22 như thế nào?',
-  'Phụ huynh cần gửi đơn xin nghỉ học trước mấy giờ?',
-  'Hạn nộp đề cương Hội thi Khoa học Kỹ thuật & STEM là khi nào?',
+  'Tiền ăn bán trú bao nhiêu và báo cắt cơm trước mấy giờ?',
+  'Tiêu chuẩn xét Học sinh Xuất sắc theo Thông tư 27 như thế nào?',
+  'Quy định đưa đón học sinh tại cổng trường Tiểu học Kim Đồng ra sao?',
+  'Lịch kiểm tra định kỳ cuối Học kỳ I môn Toán và Tiếng Việt khi nào?',
   'Giá vé máy bay đi Phú Quốc hôm nay bao nhiêu?',
 ];
 
@@ -103,7 +103,7 @@ export default function AdminRagPage() {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [audience, setAudience] = useState<'ALL_SCHOOL' | 'GRADE' | 'CLASS'>('ALL_SCHOOL');
-  const [gradeLevel, setGradeLevel] = useState<number>(10);
+  const [gradeLevel, setGradeLevel] = useState<number>(1);
   const [classId, setClassId] = useState<string>('');
   const [submittingDoc, setSubmittingDoc] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
@@ -474,9 +474,11 @@ export default function AdminRagPage() {
                   onChange={(e) => setGradeLevel(Number(e.target.value))}
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white"
                 >
-                  <option value={10}>Khối 10</option>
-                  <option value={11}>Khối 11</option>
-                  <option value={12}>Khối 12</option>
+                  <option value={1}>Khối 1</option>
+                  <option value={2}>Khối 2</option>
+                  <option value={3}>Khối 3</option>
+                  <option value={4}>Khối 4</option>
+                  <option value={5}>Khối 5</option>
                 </select>
               </div>
             )}
