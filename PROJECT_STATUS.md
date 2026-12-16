@@ -1,6 +1,6 @@
 # TRẠNG THÁI HIỆN TẠI CỦA DỰ ÁN CLASSO (PROJECT STATUS & ROADMAP)
 
-> **Cập nhật lần cuối:** 15/12/2026  
+> **Cập nhật lần cuối:** 16/12/2026  
 > **Vai trò của AI:** Lead Fullstack Developer phụ trách toàn bộ hệ thống Classo (Web, Backend, Infra, Mobile Flutter & UI Figma).  
 > **🎨 Figma Design File:** [Classo — Web & Mobile UI Design System](https://www.figma.com/design/1WaGMz9J8fCIQ5k6dsoX5S) (`fileKey: 1WaGMz9J8fCIQ5k6dsoX5S`)  
 > **🌐 Cloudflare Tunnel (`testserver`):** Web `https://classo.localexplorerai.site` (`localhost:3100`) | API `https://api-classo.localexplorerai.site` (`localhost:4100`) | Adminer `localhost:8082`  
@@ -299,3 +299,10 @@
    - **Mobile (`Classo-Mobile`)**: Tạo màn hình `AiAssistantView` (`/ai`), bổ sung `askAiAssistant` vào `PortalRepository` và gắn thẻ truy cập nhanh trên `HomeShellView` cho Phụ huynh & Học sinh.
    - **Kiểm chứng**: `Classo-Backend` **12/12 Jest suites (52/52 tests) PASS**, `Classo-Frontend` **26/26 pages PASS**, `Classo-Mobile` **6/6 Flutter tests PASS**.
    - Dời cờ sang **Sprint 19 (Bộ 40 câu đánh giá chất lượng & Kiểm thử chống rò rỉ dữ liệu liên phụ huynh)**.
+
+
+### 📅 Ngày 16/12/2026
+1. **Hoàn thiện trọn bộ Báo cáo Đồ án Chuyên ngành Classo & Xuất file Word (`.docx`) chuẩn học thuật HUTECH**:
+   - Biên soạn đầy đủ 04 phần bản thảo khớp 100% mã nguồn thực tế tại `docs/report/` (`01-mo-dau-chuong-1.md`, `02-chuong-2.md`, `03-chuong-3.md`, `04-chuong-4-tltk.md`):
+     - Trang Bìa, Lời cảm ơn, Nhận xét GVHD, Lời mở đầu, Chương 1 Tổng quan, Chương 2 Cơ sở lý thuyết (Multi-tenant, RBAC/ABAC, Nghị định 13/2023, BullMQ, Socket.io, Next.js/Flutter, Pre-Filtered Hybrid Search + PII Masking), Chương 3 Thiết kế hệ thống & Kết quả thực nghiệm (Use Case, Class Diagram, ERD + Từ điển dữ liệu 23 bảng khớp `schema.prisma`, Activity/Sequence Diagram, 74 REST endpoints, kết quả kiểm thử Jest/Playwright/Flutter và 17 khung chờ ảnh chụp), Chương 4 Kết luận & Kiến nghị, 12 Tài liệu tham khảo.
+   - Xây dựng script `docs/report/build_docx.py` (`python-docx`) và xuất thành công file `docs/report/BaoCao_DoAnChuyenNganh_Classo.docx` (A4, Times New Roman 13pt, giãn dòng 1.5, lề trái 3.5 cm / phải 2 cm / trên-dưới 2 cm, Mục lục / Danh mục hình ảnh (23 hình) / Danh mục bảng biểu (26 bảng) tự cập nhật, đánh số trang từ phần Lời mở đầu).
