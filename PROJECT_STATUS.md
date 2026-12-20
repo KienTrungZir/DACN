@@ -334,3 +334,20 @@
 4. **Thiết kế lại UI hiển thị câu trả lời Chatbot AI dễ đọc & trực quan hơn (`RagAnswerRenderer` & `ClassoAiAssistant`)**:
    - Tạo mới `Classo-Frontend/src/components/rag/RagAnswerRenderer.tsx`: tự động phân tích định dạng Markdown (tiêu đề có thanh nhấn, thẻ nổi bật từng học sinh/mục, danh sách chấm xanh & đánh số, in đậm, code inline) và chuyển mã trích dẫn `[1], [2]` thành badge bấm được để mở ngay nguồn tài liệu.
    - Nâng cấp toàn diện `ClassoAiAssistant.tsx` (dùng chung cho `/parent`, `/student`, `/teacher/*`, `/admin/*`) & `/admin/rag`: thẻ trả lời nền trắng thoáng mắt trên khung hội thoại mở rộng (`440px` có nút phóng to `580px`), tự cuộn mượt, nút **Sao chép** câu trả lời, nút làm mới cuộc trò chuyện, dải nhãn công cụ PostgreSQL (`LIVE_TOOL`), nhãn phân loại phạm vi nguồn trích dẫn (`Dữ liệu thực tế`, `Phụ huynh`, `Học sinh`, `Nghiệp vụ GV`, `Nội bộ BGH`, `Lớp học`) và hiệu ứng Skeleton đang tra cứu.
+
+### 📅 Ngày 20/12/2026
+1. **Hoàn thành Phân hệ Quản lý Camera Lớp học (BGH) & Kiến trúc AI Giám sát An toàn Học đường 2 Tầng (`Classo-Vision` + `CamerasModule` + `/admin/cameras` + `/parent`)**:
+   - **Mở rộng CSDL Multi-tenant chuẩn Quy tắc Mỏ neo (27 bảng)**:
+     - Thêm 2 bảng vệ tinh `ClassroomCamera` (`classroom_cameras`) và `CameraAlertEvent` (`camera_alert_events`) vào `Classo-Backend/prisma/schema.prisma` kèm SQL migration `20261220050000_add_classroom_cameras_and_ai_alerts` (tương thích ngược 100%, giữ nguyên dữ liệu 32 HS / 10 GV / 27 PH).
+   - **Backend (`Classo-Backend/src/modules/cameras/`)**:
+     - Xây dựng `CamerasModule`, `CamerasController`, `CamerasService`, `dto/camera.dto.ts`: CRUD Camera theo lớp & khu vực (`CLASSROOM`, `GATE`, `CANTEEN`, `PLAYGROUND`, `HALLWAY`), kiểm soát quyền Phụ huynh theo khung giờ học (`07:30–11:00` & `14:00–16:15`, tự động khóa giờ ngủ trưa bán trú & cuối tuần), Watermark động Nghị định 13/2023, chặn tuyệt đối `STUDENT` (`403`), Webhook `POST /api/v1/cameras/ai-events` (`X-Vision-Secret`) & `POST /api/v1/cameras/ai-events/simulate` phát **Socket.io `camera:alert` realtime**, `POST /api/v1/cameras/seed-defaults` (9 camera Trường Tiểu học Kim Đồng + 3 sự kiện AI mẫu), `PATCH /api/v1/cameras/alerts/:id/review` (`CONFIRMED`/`FALSE_ALARM`/`RESOLVED`), và đầy đủ `AuditLog`.
+     - Bổ sung tool `getCameraSecuritySummary` vào `RagToolsService` để Ban Giám Hiệu hỏi trực tiếp tình hình camera & cảnh báo AI qua Chatbot RAG.
+     - Viết bộ Unit & Security Test `cameras.service.spec.ts` (4/4 test cases PASS).
+   - **Frontend Web (`Classo-Frontend`)**:
+     - Tạo `CameraStreamPlayer.tsx` (hỗ trợ cả luồng HLS `.m3u8` thật lẫn Live Mô phỏng YOLO11-pose + Blur mặt + Watermark động NĐ 13 + Fullscreen + Snapshot).
+     - Xây dựng trang Ban Giám Hiệu `/admin/cameras` (gắn vào `AdminSidebarNav` & `admin/layout.tsx`): 4 KPI Strip, Live Wall `2×2`/`3×3`, Bảng cấu hình ngưỡng AI (`ARM_SPEED_THR`, `PAIR_DIST_THR`, `MIN_HIT_SEC`, `blurFaces`) & bật/tắt 1-chạm quyền Phụ huynh, Hộp thư Cảnh báo AI 2 tầng Realtime + nút Giả lập sự kiện AI, Modal Audit Log Camera.
+     - Tạo `ParentClassroomCameraCard.tsx` gắn vào `/parent`: Phụ huynh xem trực tiếp lớp của con đang chọn khi BGH mở quyền & đúng khung giờ học.
+   - **Dịch vụ Python `Classo-Vision/` (Pha 2 — Tầng 1 + Tầng 2 + Colab)**:
+     - `detector_stage1.py`: Nâng cấp `YOLO11s-pose` + `BoT-SORT` với **`torso_scale`** (chống phóng đại vận tốc tay khi HS cấp 1 ngồi bàn), **`cond_fall`** kiểm tra vận tốc rơi đầu `vy_head` (chống nhầm cúi nhặt bút), **Zero-cost Face Blur bằng 5 khớp đầu YOLO (`kp[0..4]`)** và profile ngưỡng theo từng khu vực.
+     - `verifier_stage2.py`: Ghép **Contact Sheet 3×2 (6 frame đã làm mờ mặt)** gửi **Gemini Vision API** trả JSON phân loại `FIGHT | PUSHING | FALL | PLAYFUL | NORMAL` và tự động bắn webhook về `Classo-Backend`.
+     - `worker.py` (FastAPI + `RtspLatestFrameReader` `Queue(maxsize=1)` chống trễ) & `Classo_Vision_Colab.ipynb` (Notebook 3 ô sẵn sàng chạy trên Google Colab GPU T4).

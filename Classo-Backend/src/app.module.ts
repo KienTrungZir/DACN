@@ -18,6 +18,7 @@ import { TimetableModule } from './modules/timetable/timetable.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { LearningModule } from './modules/learning/learning.module';
 import { RagModule } from './modules/rag/rag.module';
+import { CamerasModule } from './modules/cameras/cameras.module';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { RagModule } from './modules/rag/rag.module';
     ChatModule,
     LearningModule,
     RagModule,
+    CamerasModule,
   ],
   controllers: [HealthController],
   providers: [

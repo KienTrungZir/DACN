@@ -27,6 +27,7 @@ import {
 } from '@/lib/api';
 import { connectRealtimeSocket } from '@/lib/realtime';
 import { ClassoAiAssistant } from '@/components/rag/ClassoAiAssistant';
+import { ParentClassroomCameraCard } from '@/components/cameras/ParentClassroomCameraCard';
 
 type AttendanceStatus = 'PRESENT' | 'EXCUSED_ABSENCE' | 'UNEXCUSED_ABSENCE' | 'LATE';
 
@@ -490,6 +491,8 @@ export default function ParentPortalPage() {
                 </div>
               )}
             </div>
+            {/* Camera Lớp học của con (BGH mở theo khung giờ NĐ 13/2023) */}
+            <ParentClassroomCameraCard activeClassName={activeChild?.className} />
           </>
         )}
       </div>

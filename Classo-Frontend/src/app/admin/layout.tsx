@@ -31,6 +31,7 @@ const PAGE_TITLES: Array<{ prefix: string; title: string; exact?: boolean }> = [
   { prefix: '/admin/timetable', title: 'Xếp Thời khóa biểu Tuần' },
   { prefix: '/admin/notifications', title: 'Trung tâm Thông báo đẩy Toàn trường' },
   { prefix: '/admin/audit', title: 'Khóa Sổ điểm & Nhật ký Kiểm toán' },
+  { prefix: '/admin/cameras', title: 'Quản lý Camera Lớp học & AI An toàn Học đường' },
   { prefix: '/admin/rag', title: 'Kho Tri Thức AI (Classo RAG · pgvector)' },
   { prefix: '/admin/settings', title: 'Cài đặt Hệ thống & Niên khóa' },
 ];

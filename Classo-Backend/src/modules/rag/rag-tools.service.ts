@@ -71,6 +71,8 @@ export class RagToolsService {
       /bo lo|tom tat|hom nay co gi|moi nhat|chua doc|tong hop|tinh hinh/.test(q);
     const wantsAudit =
       /audit|nhat ky|ai sua|chinh sua diem|xuat excel|kiem toan/.test(q);
+    const wantsCamera =
+      /camera|an ninh|xo xat|danh nhau|te nga|canh bao|giam sat|yolo|san choi/.test(q);
     const wantsSchoolStats =
       /toan truong|thong ke|lop nao|ty le|si so|bao nhieu hoc sinh|bao nhieu lop|bao nhieu giao vien|phan cong|gvcn|chu nhiem/.test(q);
     const wantsTeacherClass =
@@ -137,6 +139,9 @@ export class RagToolsService {
       }
       if (wantsAudit) {
         await this.safePush(outputs, () => this.getAdminAuditSummary(user));
+      }
+      if (wantsCamera) {
+        await this.safePush(outputs, () => this.getAdminCameraSecuritySummary(user));
       }
     }
 
@@ -560,6 +565,39 @@ export class RagToolsService {
       ]
         .filter(Boolean)
         .join('\n'),
+    };
+  }
+
+  private async getAdminCameraSecuritySummary(user: JwtUserPayload): Promise<RagToolOutput | null> {
+    if (!this.prisma) return null;
+    const [cameras, alerts] = await Promise.all([
+      this.prisma.classroomCamera.findMany({
+        where: { schoolId: user.schoolId },
+        include: { class: { select: { name: true } } },
+      }),
+      this.prisma.cameraAlertEvent.findMany({
+        where: { schoolId: user.schoolId },
+        include: { camera: { select: { name: true } } },
+        orderBy: { occurredAt: 'desc' },
+        take: 5,
+      }),
+    ]);
+    if (cameras.length === 0) return null;
+    const online = cameras.filter((c) => c.status === 'ONLINE').length;
+    const parentOpen = cameras.filter((c) => c.parentViewEnabled).map((c) => c.class?.name ?? c.name);
+    const newAlerts = alerts.filter((a) => a.status === 'NEW');
+
+    return {
+      toolName: 'getCameraSecuritySummary',
+      label: '📹 Giám sát Camera & Cảnh báo AI (BGH)',
+      summaryText: [
+        `Hệ thống Camera: ${cameras.length} thiết bị (${online} Online). Đang mở quyền Phụ huynh (${parentOpen.length} lớp): ${parentOpen.length > 0 ? parentOpen.join(', ') : 'Chưa mở lớp nào'}.`,
+        `Cảnh báo AI 2 tầng gần nhất (${newAlerts.length} sự cố mới chưa xử lý):`,
+        ...alerts.map(
+          (a) =>
+            `  • [${a.status}/${a.severity}] ${a.camera.name} — ${a.eventType}${a.stage2Category ? ` (Tầng 2: ${a.stage2Category})` : ''}: ${a.stage2Reason ?? 'Cần kiểm tra'}`,
+        ),
+      ].join('\n'),
     };
   }
 

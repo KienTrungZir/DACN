@@ -73,6 +73,8 @@ model School {
   deviceTokens        DeviceToken[]
   ragDocuments        RagDocument[]
   documentChunks      DocumentChunk[]
+  classroomCameras    ClassroomCamera[]
+  cameraAlertEvents   CameraAlertEvent[]
 
   @@map("schools")
 }
@@ -101,6 +103,7 @@ model User {
   createdHomeworks Homework[]             @relation("HomeworkCreator")
   deviceTokens    DeviceToken[]
   ragDocuments    RagDocument[]          @relation("RagDocumentUploader")
+  reviewedCameraAlerts CameraAlertEvent[] @relation("CameraAlertReviewer")
   auditLogs       AuditLog[]
 
   @@map("users")
@@ -227,6 +230,8 @@ model Class {
   attendances     AttendanceRecord[]
   homeworks       Homework[]
   examSchedules   ExamSchedule[]
+  cameras         ClassroomCamera[]
+  cameraAlerts    CameraAlertEvent[]
 
   @@map("classes")
 }
@@ -514,4 +519,69 @@ model DocumentChunk {
   @@index([schoolId, classId])
   @@index([schoolId, studentId])
   @@map("document_chunks")
+}
+
+
+// 13. Quản lý Camera Lớp học & Giám sát An toàn AI 2 tầng (YOLO11-pose + VLM/Classifier)
+model ClassroomCamera {
+  id                 String    @id @default(uuid())
+  schoolId           String    @map("school_id")
+  classId            String?   @map("class_id")
+  name               String
+  zoneType           String    @default("CLASSROOM") @map("zone_type") // CLASSROOM | GATE | CANTEEN | PLAYGROUND | HALLWAY
+  location           String?
+  streamProtocol     String    @default("DEMO_LIVE") @map("stream_protocol") // DEMO_LIVE | HLS | WEBRTC | RTSP_PROXY
+  streamUrl          String    @map("stream_url")
+  status             String    @default("ONLINE") // ONLINE | OFFLINE | MAINTENANCE
+  resolution         String    @default("1080p")
+  isAudioEnabled     Boolean   @default(false) @map("is_audio_enabled")
+  parentViewEnabled  Boolean   @default(false) @map("parent_view_enabled")
+  parentViewSchedule Json?     @map("parent_view_schedule")
+  aiEnabled          Boolean   @default(true) @map("ai_enabled")
+  aiConfig           Json?     @map("ai_config")
+  lastHeartbeatAt    DateTime? @map("last_heartbeat_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  school School             @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  class  Class?             @relation(fields: [classId], references: [id], onDelete: SetNull)
+  alerts CameraAlertEvent[]
+
+  @@index([schoolId])
+  @@index([schoolId, classId])
+  @@map("classroom_cameras")
+}
+
+model CameraAlertEvent {
+  id             String    @id @default(uuid())
+  schoolId       String    @map("school_id")
+  cameraId       String    @map("camera_id")
+  classId        String?   @map("class_id")
+  eventType      String    @default("FIGHT_SUSPECTED") @map("event_type") // FIGHT_SUSPECTED | FALL_DETECTED | CROWD_ANOMALY
+  severity       String    @default("MEDIUM") // LOW | MEDIUM | HIGH
+  stage1Score    Float?    @map("stage1_score")
+  peakArmSpeed   Float?    @map("peak_arm_speed")
+  maxPairIou     Float?    @map("max_pair_iou")
+  trackIds       Json?     @map("track_ids")
+  stage2Verified Boolean   @default(false) @map("stage2_verified")
+  stage2Category String?   @map("stage2_category") // FIGHT | PUSHING | FALL | PLAYFUL | NORMAL
+  stage2Reason   String?   @map("stage2_reason")
+  clipUrl        String?   @map("clip_url")
+  thumbnailUrl   String?   @map("thumbnail_url")
+  status         String    @default("NEW") // NEW | CONFIRMED | FALSE_ALARM | RESOLVED
+  reviewedBy     String?   @map("reviewed_by")
+  reviewNote     String?   @map("review_note")
+  reviewedAt     DateTime? @map("reviewed_at")
+  occurredAt     DateTime  @default(now()) @map("occurred_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  school   School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  camera   ClassroomCamera @relation(fields: [cameraId], references: [id], onDelete: Cascade)
+  class    Class?          @relation(fields: [classId], references: [id], onDelete: SetNull)
+  reviewer User?           @relation("CameraAlertReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, createdAt])
+  @@index([schoolId, status])
+  @@index([cameraId])
+  @@map("camera_alert_events")
 }
