@@ -71,8 +71,9 @@ export function CameraStreamPlayer({
   }, []);
 
   const isRealVideoUrl =
-    streamProtocol !== 'DEMO_LIVE' &&
-    (streamUrl.startsWith('http://') || streamUrl.startsWith('https://'));
+    streamUrl.startsWith('/videos/') ||
+    (streamProtocol !== 'DEMO_LIVE' &&
+      (streamUrl.startsWith('http://') || streamUrl.startsWith('https://')));
 
   const handleFullscreen = () => {
     if (containerRef.current && containerRef.current.requestFullscreen) {
@@ -108,6 +109,7 @@ export function CameraStreamPlayer({
         <video
           src={streamUrl}
           autoPlay
+          loop
           muted
           playsInline
           controls={false}

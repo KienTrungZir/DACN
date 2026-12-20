@@ -351,3 +351,6 @@
      - `detector_stage1.py`: Nâng cấp `YOLO11s-pose` + `BoT-SORT` với **`torso_scale`** (chống phóng đại vận tốc tay khi HS cấp 1 ngồi bàn), **`cond_fall`** kiểm tra vận tốc rơi đầu `vy_head` (chống nhầm cúi nhặt bút), **Zero-cost Face Blur bằng 5 khớp đầu YOLO (`kp[0..4]`)** và profile ngưỡng theo từng khu vực.
      - `verifier_stage2.py`: Ghép **Contact Sheet 3×2 (6 frame đã làm mờ mặt)** gửi **Gemini Vision API** trả JSON phân loại `FIGHT | PUSHING | FALL | PLAYFUL | NORMAL` và tự động bắn webhook về `Classo-Backend`.
      - `worker.py` (FastAPI + `RtspLatestFrameReader` `Queue(maxsize=1)` chống trễ) & `Classo_Vision_Colab.ipynb` (Notebook 3 ô sẵn sàng chạy trên Google Colab GPU T4).
+2. **Tích hợp 5 Video Camera Giám sát Thật (AIRTLab CCTV Dataset) trực tiếp vào Live Wall `/admin/cameras` & `/parent`**:
+   - Tải 5 clip CCTV Full HD siêu nhẹ (tổng ~7.5 MB) từ bộ dữ liệu nghiên cứu công khai AIRTLab vào `Classo-Frontend/public/videos/` (`cam_normal_1..4.mp4` + `cam_alert_pushing.mp4` cho Sân chơi).
+   - Nâng cấp `CameraStreamPlayer.tsx` phát trực tiếp `/videos/*.mp4` lặp mượt (`autoPlay loop muted playsInline`) kèm đầy đủ HUD `● LIVE`, đồng hồ giây realtime, Watermark động Nghị định 13/2023 và cập nhật mặc định cả 9 camera trong `cameras.service.ts` + PostgreSQL.

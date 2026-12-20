@@ -644,6 +644,13 @@ export class CamerasService {
 
     const createdCameras: Array<{ id: string; name: string; zoneType: string; classId: string | null }> = [];
 
+    const normalVideos = [
+      '/videos/cam_normal_1.mp4',
+      '/videos/cam_normal_2.mp4',
+      '/videos/cam_normal_3.mp4',
+      '/videos/cam_normal_4.mp4',
+    ];
+
     for (let idx = 0; idx < classes.length; idx++) {
       const cls = classes[idx];
       const cam = await this.prisma.classroomCamera.create({
@@ -653,8 +660,8 @@ export class CamerasService {
           name: `Camera 0${idx + 1} — Lớp ${cls.name} (${cls.roomNumber ?? 'Phòng học'})`,
           zoneType: 'CLASSROOM',
           location: `Góc trên bảng đen · ${cls.roomNumber ?? `Khối ${cls.gradeLevel}`}`,
-          streamProtocol: 'DEMO_LIVE',
-          streamUrl: `demo://kimdong/class-${cls.name.toLowerCase()}`,
+          streamProtocol: 'HLS',
+          streamUrl: normalVideos[idx % normalVideos.length],
           status: 'ONLINE',
           resolution: '1080p',
           isAudioEnabled: false,
@@ -674,21 +681,21 @@ export class CamerasService {
         name: 'Camera 07 — Cổng Chính (Số 15 Phố Kim Đồng)',
         zoneType: 'GATE',
         location: 'Làn đón Khối 1, 2, 3 · Cổng Chính',
-        streamUrl: 'demo://kimdong/main-gate',
+        streamUrl: '/videos/cam_normal_3.mp4',
         status: 'ONLINE',
       },
       {
         name: 'Camera 08 — Bếp ăn & Phòng chia suất Bán trú',
         zoneType: 'CANTEEN',
         location: 'Tầng 1 Nhà A · Khu kiểm thực 3 bước',
-        streamUrl: 'demo://kimdong/canteen',
+        streamUrl: '/videos/cam_normal_4.mp4',
         status: 'ONLINE',
       },
       {
         name: 'Camera 09 — Sân chơi & Thư viện Xanh',
         zoneType: 'PLAYGROUND',
         location: 'Sân trường trung tâm · Góc nhà B',
-        streamUrl: 'demo://kimdong/playground',
+        streamUrl: '/videos/cam_alert_pushing.mp4',
         status: 'ONLINE',
       },
     ];
@@ -701,7 +708,7 @@ export class CamerasService {
           name: z.name,
           zoneType: z.zoneType,
           location: z.location,
-          streamProtocol: 'DEMO_LIVE',
+          streamProtocol: 'HLS',
           streamUrl: z.streamUrl,
           status: z.status,
           resolution: '1080p',
