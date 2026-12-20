@@ -72,6 +72,7 @@ interface CameraAlertItem {
   stage2Category: string | null;
   stage2Reason: string | null;
   clipUrl: string | null;
+  thumbnailUrl: string | null;
   status: 'NEW' | 'CONFIRMED' | 'FALSE_ALARM' | 'RESOLVED';
   reviewNote: string | null;
   occurredAt: string;
@@ -157,6 +158,11 @@ export default function AdminCamerasPage() {
   // Audit Drawer
   const [auditOpen, setAuditOpen] = useState(false);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
+  const [previewEvidence, setPreviewEvidence] = useState<{
+    title: string;
+    thumbnailUrl?: string | null;
+    clipUrl?: string | null;
+  } | null>(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -264,7 +270,8 @@ export default function AdminCamerasPage() {
           stage2Category: 'PUSHING',
           stage2Reason:
             'Tầng 1 (YOLO11-pose v=3.65 scales/s, IoU=0.27) + Tầng 2 (Gemini Vision đã làm mờ mặt NĐ 13): Phát hiện xô đẩy mạnh giữa 2 học sinh, cần kiểm tra ngay.',
-          clipUrl: `demo://clips/sim_${Date.now()}.mp4`,
+          clipUrl: '/videos/clips/playground_fight_clip.mp4',
+          thumbnailUrl: '/videos/snapshots/playground_fight_peak.jpg',
         }),
       });
       setActiveTab('alerts');
@@ -981,6 +988,59 @@ export default function AdminCamerasPage() {
                     </div>
                   )}
 
+                  {/* Ảnh chụp khoảnh khắc đánh nhau / té ngã (có khung xương YOLO11-pose) & Clip bằng chứng */}
+                  {(al.thumbnailUrl?.startsWith('/videos/') || al.clipUrl?.startsWith('/videos/')) && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                      {al.thumbnailUrl?.startsWith('/videos/') && (
+                        <div className="rounded-xl border border-rose-200 bg-slate-950 overflow-hidden">
+                          <div className="px-3 py-1.5 bg-rose-600 text-white text-[11px] font-bold flex items-center justify-between">
+                            <span>📸 Ảnh chụp tự động khoảnh khắc đỉnh điểm (YOLO11-pose)</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPreviewEvidence({
+                                  title: `${al.camera.name} — Khoảnh khắc phát hiện`,
+                                  thumbnailUrl: al.thumbnailUrl,
+                                  clipUrl: al.clipUrl,
+                                })
+                              }
+                              className="underline hover:text-amber-200"
+                            >
+                              Phóng to
+                            </button>
+                          </div>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={al.thumbnailUrl}
+                            alt="Khoảnh khắc phát hiện xô xát"
+                            onClick={() =>
+                              setPreviewEvidence({
+                                title: `${al.camera.name} — Khoảnh khắc phát hiện`,
+                                thumbnailUrl: al.thumbnailUrl,
+                                clipUrl: al.clipUrl,
+                              })
+                            }
+                            className="w-full h-48 object-cover cursor-pointer hover:opacity-95 transition"
+                          />
+                        </div>
+                      )}
+                      {al.clipUrl?.startsWith('/videos/') && (
+                        <div className="rounded-xl border border-slate-200 bg-slate-950 overflow-hidden">
+                          <div className="px-3 py-1.5 bg-slate-800 text-slate-200 text-[11px] font-bold">
+                            🎬 Clip bằng chứng cắt tự động (1.5s trước → 1.5s sau)
+                          </div>
+                          <video
+                            src={al.clipUrl}
+                            controls
+                            muted
+                            playsInline
+                            className="w-full h-48 object-cover"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {al.reviewNote && (
                     <div className="text-[11.5px] text-slate-500">
                       <b>Ghi chú BGH{al.reviewer ? ` (${al.reviewer.fullName})` : ''}:</b> {al.reviewNote}
@@ -1190,6 +1250,38 @@ export default function AdminCamerasPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Phóng to Ảnh chụp khoảnh khắc sự cố AI */}
+      {previewEvidence && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewEvidence(null)}
+        >
+          <div
+            className="bg-slate-900 rounded-2xl border border-slate-700 shadow-2xl w-full max-w-4xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between text-white">
+              <div className="text-sm font-bold">{previewEvidence.title}</div>
+              <button
+                type="button"
+                onClick={() => setPreviewEvidence(null)}
+                className="p-1 rounded-lg hover:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {previewEvidence.thumbnailUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={previewEvidence.thumbnailUrl}
+                alt={previewEvidence.title}
+                className="w-full max-h-[75vh] object-contain bg-black"
+              />
+            )}
           </div>
         </div>
       )}

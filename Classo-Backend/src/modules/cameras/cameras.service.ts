@@ -744,7 +744,8 @@ export class CamerasService {
           stage2Category: 'PUSHING',
           stage2Reason:
             'Tầng 2 (Gemini Vision — ảnh đã làm mờ mặt NĐ 13): Hai học sinh xô đẩy mạnh gần khu vực ghế đá sân chơi, cần giáo viên trực ban ra nhắc nhở.',
-          clipUrl: 'demo://clips/event_01_playground_pushing.mp4',
+          clipUrl: '/videos/clips/playground_fight_clip.mp4',
+          thumbnailUrl: '/videos/snapshots/playground_fight_peak.jpg',
           status: 'NEW',
           occurredAt: new Date(now - 18 * 60 * 1000),
         },

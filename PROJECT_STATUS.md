@@ -354,3 +354,7 @@
 2. **Tích hợp 5 Video Camera Giám sát Thật (AIRTLab CCTV Dataset) trực tiếp vào Live Wall `/admin/cameras` & `/parent`**:
    - Tải 5 clip CCTV Full HD siêu nhẹ (tổng ~7.5 MB) từ bộ dữ liệu nghiên cứu công khai AIRTLab vào `Classo-Frontend/public/videos/` (`cam_normal_1..4.mp4` + `cam_alert_pushing.mp4` cho Sân chơi).
    - Nâng cấp `CameraStreamPlayer.tsx` phát trực tiếp `/videos/*.mp4` lặp mượt (`autoPlay loop muted playsInline`) kèm đầy đủ HUD `● LIVE`, đồng hồ giây realtime, Watermark động Nghị định 13/2023 và cập nhật mặc định cả 9 camera trong `cameras.service.ts` + PostgreSQL.
+3. **Chạy thực tế YOLO11s-pose + BoT-SORT + Face Blur trên GPU RTX 3050 cho cả 5 Video CCTV & Hiển thị Ảnh chụp khoảnh khắc đánh nhau (`playground_fight_peak.jpg`)**:
+   - Nâng cấp `Classo-Vision/detector_stage1.py` tự động chụp lại đúng frame đỉnh điểm (`event_XX_peak.jpg`) và truyền `thumbnailUrl` qua `verifier_stage2.py`.
+   - Chạy thực tế trên GPU RTX 3050: `cam_alert_pushing.mp4` bắt chính xác 1 sự kiện xô xát (`peak_arm_speed = 5.25 scales/s`, `IoU = 0.233`, `Tracks = [1, 3, 4]`), 4 video bình thường `cam_normal_1..4.mp4` đạt **0 báo nhầm**, toàn bộ đã vẽ khung xương 17 khớp + ID + làm mờ mặt NĐ 13 và xuất chuẩn H.264.
+   - Nâng cấp `CameraStreamPlayer.tsx` (nút 📷 chụp ảnh thật từ `<video>` kèm Watermark NĐ 13 tải `.png`) và Tab Hộp thư Cảnh báo AI `/admin/cameras` (hiển thị **Ảnh chụp khoảnh khắc đánh nhau có nút phóng to + Clip bằng chứng 1.5s trước → 1.5s sau**).

@@ -186,15 +186,23 @@ def process_video_stage1(
     ev_ids: set = set()
     ev_type = "FIGHT_SUSPECTED"
     ev_start_sec, ev_last_alert, ev_peak_spd, ev_max_iou = 0.0, -999.0, 0.0, 0.0
+    ev_peak_frame: Optional[np.ndarray] = None
     last_ev_end = -999.0
 
     frame_idx, done, t0 = 0, 0, time.time()
 
     def finalize_event(end_sec: float) -> None:
-        nonlocal ev_active, ev_frames, ev_ids, last_ev_end, ev_peak_spd, ev_max_iou, ev_type
+        nonlocal ev_active, ev_frames, ev_ids, last_ev_end, ev_peak_spd, ev_max_iou, ev_type, ev_peak_frame
         ev_idx = len(events) + 1
         clip_p = os.path.join(ev_dir, f"event_{ev_idx:02d}_t{int(ev_start_sec)}s.mp4")
+        snap_p = os.path.join(ev_dir, f"event_{ev_idx:02d}_peak.jpg")
         write_clip(ev_frames, clip_p, eff_fps)
+        if ev_peak_frame is not None:
+            cv2.imwrite(snap_p, ev_peak_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 90])
+        elif ev_frames:
+            cv2.imwrite(snap_p, ev_frames[len(ev_frames) // 2], [int(cv2.IMWRITE_JPEG_QUALITY), 90])
+        else:
+            snap_p = ""
         event_obj = {
             "event_id": ev_idx,
             "event_type": ev_type,
@@ -205,12 +213,13 @@ def process_video_stage1(
             "max_pair_iou": round(ev_max_iou, 3),
             "stage1_score": round(min(0.99, 0.55 + 0.12 * ev_peak_spd), 2),
             "clip_path": clip_p,
+            "snapshot_path": snap_p,
         }
         events.append(event_obj)
         if on_event:
             on_event(event_obj)
         ev_active, ev_frames, ev_ids = False, [], set()
-        ev_peak_spd, ev_max_iou, ev_type = 0.0, 0.0, "FIGHT_SUSPECTED"
+        ev_peak_spd, ev_max_iou, ev_type, ev_peak_frame = 0.0, 0.0, "FIGHT_SUSPECTED", None
         last_ev_end = end_sec
 
     try:
@@ -355,6 +364,8 @@ def process_video_stage1(
             snap = resize_max_w(out, 960)
             if alert_on:
                 ev_last_alert = cur_sec
+                if frame_peak_spd >= ev_peak_spd or ev_peak_frame is None:
+                    ev_peak_frame = snap.copy()
                 ev_peak_spd = max(ev_peak_spd, frame_peak_spd)
                 ev_max_iou = max(ev_max_iou, frame_max_iou)
                 ev_ids.update(involved)

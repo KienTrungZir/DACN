@@ -49,6 +49,7 @@ export function CameraStreamPlayer({
   compact = false,
 }: CameraPlayerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const [clock, setClock] = useState('');
   const [snapshotNotice, setSnapshotNotice] = useState(false);
 
@@ -82,6 +83,30 @@ export function CameraStreamPlayer({
   };
 
   const handleSnapshot = () => {
+    const vid = videoRef.current;
+    if (vid && vid.videoWidth > 0 && vid.videoHeight > 0) {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = vid.videoWidth;
+        canvas.height = vid.videoHeight;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+          // Đóng dấu thời gian & Watermark Nghị định 13/2023 lên ảnh chụp bằng chứng
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          ctx.fillRect(0, canvas.height - 44, canvas.width, 44);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 16px sans-serif';
+          ctx.fillText(`${name} · ${clock} · ${watermarkText}`, 16, canvas.height - 16);
+          const link = document.createElement('a');
+          link.download = `classo-snapshot-${Date.now()}.png`;
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+        }
+      } catch {
+        // ignore cross-origin canvas errors
+      }
+    }
     setSnapshotNotice(true);
     setTimeout(() => setSnapshotNotice(false), 1800);
   };
@@ -107,6 +132,7 @@ export function CameraStreamPlayer({
         </div>
       ) : isRealVideoUrl ? (
         <video
+          ref={videoRef}
           src={streamUrl}
           autoPlay
           loop

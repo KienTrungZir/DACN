@@ -176,6 +176,7 @@ def push_event_to_classo_backend(
         "stage2Category": stage2_result.get("category", "UNVERIFIED"),
         "stage2Reason": stage2_result.get("reason_vi", ""),
         "clipUrl": stage1_event.get("clip_path", ""),
+        "thumbnailUrl": stage1_event.get("snapshot_path", ""),
     }
 
     with httpx.Client(timeout=15.0) as client:
