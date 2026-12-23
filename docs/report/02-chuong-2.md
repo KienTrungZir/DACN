@@ -29,7 +29,7 @@ Classo được tổ chức theo mô hình kho mã nguồn hợp nhất (**Monor
 Tại tầng máy chủ, **NestJS** [3] áp dụng kiến trúc phân tách theo module nghiệp vụ (Modular Architecture) kết hợp cơ chế tiêm phụ thuộc (Dependency Injection – DI). Mỗi phân hệ (`auth`, `academic`, `students`, `attendance`, `leave-requests`, `grades`, `learning`, `timetable`, `notifications`, `feed`, `chat`, `realtime`, `audit`, `rag`, `health`) được đóng gói thành một module độc lập gồm ba lớp trách nhiệm rõ ràng:
 
 - **Controller:** Tiếp nhận yêu cầu HTTP RESTful (theo tiền tố toàn cục `/api/v1`), xác thực đối tượng truyền tải dữ liệu (Data Transfer Object – DTO) thông qua `ValidationPipe` (`whitelist: true`, `forbidNonWhitelisted: true`, `transform: true`) kết hợp `class-validator`, và gắn tài liệu OpenAPI (Swagger).
-- **Service:** Xử lý toàn bộ quy tắc nghiệp vụ, kiểm tra quyền truy cập ABAC, tính toán điểm trung bình trọng số theo Thông tư 22/2021/TT-BGDĐT [2] (cột Miệng và 15 phút hệ số 1, cột 45 phút và Giữa kỳ hệ số 2, cột Cuối kỳ hệ số 3) và điều phối giao dịch dữ liệu.
+- **Service:** Xử lý toàn bộ quy tắc nghiệp vụ, kiểm tra quyền truy cập ABAC, tính toán điểm số và nhận xét theo Thông tư 27/2020/TT-BGDĐT [2] (hỗ trợ điểm nguyên KTĐK và đánh giá 5 phẩm chất, 3 năng lực Tiểu học), kiểm soát khung giờ camera, đối soát giao dịch VietQR idempotent và điều phối giao dịch dữ liệu.
 - **Data Access (`PrismaService`):** Thực thi truy vấn an toàn kiểu xuống PostgreSQL.
 
 ### 2.2.2 Ánh xạ đối tượng – quan hệ với Prisma ORM và Nguyên tắc Mỏ neo
@@ -78,7 +78,7 @@ flowchart LR
     end
 
     subgraph Data["Tầng Lưu trữ & Hàng đợi"]
-        PG[("PostgreSQL 16 + pgvector\n23 bảng Multi-tenant (school_id)")]
+        PG[("PostgreSQL 16 + pgvector\n32 bảng Multi-tenant (school_id)")]
         Redis[("Redis 7 + BullMQ\n4 Hàng đợi nền")]
     end
 

@@ -316,9 +316,9 @@ classDiagram
 
 *Hình 3.2: Biểu đồ Lớp (Class Diagram) chi tiết của hệ thống Classo.*
 
-### 3.1.3 Thiết kế Cơ sở dữ liệu (ERD và Từ điển dữ liệu 23 bảng)
+### 3.1.3 Thiết kế Cơ sở dữ liệu (ERD và Từ điển dữ liệu 32 bảng)
 
-Cơ sở dữ liệu Classo được triển khai trên PostgreSQL 16 tích hợp phần mở rộng `pgvector`, định nghĩa bởi 23 bảng dữ liệu và 05 kiểu liệt kê (`Role`, `AttendanceStatus`, `LeaveStatus`, `AssessmentType`, `SchoolStatus`) trong `Classo-Backend/prisma/schema.prisma`.
+Cơ sở dữ liệu Classo được triển khai trên PostgreSQL 16 tích hợp phần mở rộng `pgvector`, định nghĩa bởi **32 bảng dữ liệu** (tuân thủ nghiêm ngặt kiến trúc **Mỏ neo – Bảng vệ tinh** và cột cách ly đa trường `school_id`) cùng 05 kiểu liệt kê (`Role` gồm 06 vai trò kể cả `SCHOOL_NURSE`, `AttendanceStatus`, `LeaveStatus`, `AssessmentType`, `SchoolStatus`) trong `Classo-Backend/prisma/schema.prisma`.
 
 ```mermaid
 erDiagram
@@ -351,22 +351,32 @@ erDiagram
     students ||--o{ homework_completions : "nop_bai"
     classes ||--o{ exam_schedules : "lich_thi"
     schools ||--o{ notifications : "phat_tin"
+    notifications ||--o{ notification_acknowledgements : "xac_nhan_doc"
     users ||--o{ device_tokens : "thiet_bi_fcm"
     schools ||--o{ audit_logs : "kiem_toan"
     schools ||--o{ rag_documents : "kho_tri_thuc"
     rag_documents ||--o{ document_chunks : "cat_doan_vector"
+    classes ||--o{ classroom_cameras : "gan_camera"
+    classroom_cameras ||--o{ camera_alert_events : "phat_canh_bao_ai"
+    classes ||--o{ consent_forms : "phieu_dong_y"
+    consent_forms ||--o{ consent_responses : "phu_huynh_ky"
+    students ||--o{ consent_responses : "cho_hoc_sinh"
+    students ||--o{ tuition_invoices : "hoa_don_hoc_phi"
+    tuition_invoices ||--o{ tuition_payments : "doi_soat_vietqr"
+    students ||--o{ medication_requests : "phieu_dan_thuoc"
+    medication_requests ||--o{ medication_logs : "nhat_ky_uong_thuoc"
 ```
 
-*Hình 3.3: Sơ đồ thực thể liên kết (ERD) cơ sở dữ liệu đa trường Classo.*
+*Hình 3.3: Sơ đồ thực thể liên kết (ERD) cơ sở dữ liệu đa trường Classo (32 bảng).*
 
-Dưới đây là từ điển dữ liệu chi tiết cho toàn bộ **23 bảng** trong cơ sở dữ liệu thực tế:
+Dưới đây là từ điển dữ liệu chi tiết cho toàn bộ **32 bảng** trong cơ sở dữ liệu thực tế:
 
 #### Bảng 3.1.3.1: Bảng `schools` (Trường học – Tenant gốc)
 
 | Tên trường | Kiểu dữ liệu | Khóa | Mô tả |
 |---|---|---|---|
 | `id` | `UUID` | PK | Mã định danh trường học (mặc định `uuid()`) |
-| `code` | `VARCHAR` | Unique, NOT NULL | Mã trường duy nhất (ví dụ: `THPT-CVA`) |
+| `code` | `VARCHAR` | Unique, NOT NULL | Mã trường duy nhất (ví dụ: `TH-KD` – Trường Tiểu học Kim Đồng) |
 | `name` | `VARCHAR` | NOT NULL | Tên đầy đủ của trường học |
 | `address` | `VARCHAR` | Nullable | Địa chỉ trụ sở trường |
 | `phone` | `VARCHAR` | Nullable | Số điện thoại liên hệ nhà trường |
@@ -399,7 +409,7 @@ Dưới đây là từ điển dữ liệu chi tiết cho toàn bộ **23 bảng
 | `id` | `UUID` | PK | Mã định danh bản ghi phân quyền |
 | `user_id` | `UUID` | FK (`users`), Unique tổ hợp | Mã người dùng |
 | `school_id` | `UUID` | FK (`schools`), Unique tổ hợp | Mã trường học |
-| `role` | `Role` | Unique tổ hợp, NOT NULL | Vai trò (`SUPER_ADMIN`, `SCHOOL_ADMIN`, `TEACHER`, `PARENT`, `STUDENT`) |
+| `role` | `Role` | Unique tổ hợp, NOT NULL | Vai trò (`SUPER_ADMIN`, `SCHOOL_ADMIN`, `TEACHER`, `SCHOOL_NURSE`, `PARENT`, `STUDENT`) |
 | `created_at` | `TIMESTAMP` | NOT NULL | Thời điểm gán quyền |
 
 #### Bảng 3.1.3.4: Bảng `academic_years` (Niên khóa)
@@ -666,7 +676,7 @@ Dưới đây là từ điển dữ liệu chi tiết cho toàn bộ **23 bảng
 | `chunk_index` | `INTEGER` | NOT NULL | Thứ tự đoạn trong tài liệu |
 | `section_title` | `VARCHAR` | Nullable | Tiêu đề Chương/Điều/Mục tiếng Việt |
 | `source_type` | `VARCHAR` | Default `POLICY_DOC` | Loại nguồn tài liệu |
-| `audience` | `VARCHAR` | Index tổ hợp | Phạm vi phân quyền (`ALL_SCHOOL`, `GRADE`, `CLASS`, `STUDENT`, `USER`) |
+| `audience` | `VARCHAR` | Index tổ hợp | Phạm vi phân quyền (`ALL_SCHOOL`, `ROLE_ADMIN`, `ROLE_TEACHER`, `ROLE_PARENT`, `ROLE_STUDENT`, `GRADE`, `CLASS`, `STUDENT`, `USER`) |
 | `grade_level` | `INTEGER` | Nullable | Khối được phép truy xuất |
 | `class_id` | `VARCHAR` | Index tổ hợp, Nullable | Lớp được phép truy xuất |
 | `student_id` | `VARCHAR` | Index tổ hợp, Nullable | Học sinh được phép truy xuất |
@@ -675,6 +685,150 @@ Dưới đây là từ điển dữ liệu chi tiết cho toàn bộ **23 bảng
 | `token_count` | `INTEGER` | Default `0` | Ước lượng số lượng token |
 | `embedding` | `vector(768)` | HNSW Index, Nullable | Vector ngữ nghĩa 768 chiều (`pgvector`) |
 | `created_at` | `TIMESTAMP` | NOT NULL | Thời điểm tạo đoạn |
+
+#### Bảng 3.1.3.24: Bảng `classroom_cameras` (Quản lý Camera Lớp học & Khu vực Trường)
+
+| Tên trường | Kiểu dữ liệu | Khóa | Mô tả |
+|---|---|---|---|
+| `id` | `UUID` | PK | Mã định danh thiết bị camera |
+| `school_id` | `UUID` | FK (`schools`), Index | Mã trường học (cách ly đa trường) |
+| `class_id` | `UUID` | FK (`classes`), Nullable | Lớp học gắn camera (`NULL` với Cổng, Bếp bán trú, Sân chơi) |
+| `name` | `VARCHAR` | NOT NULL | Tên camera (VD: `Camera 01 — Lớp 1A1 (P.101)`) |
+| `zone_type` | `VARCHAR` | Default `CLASSROOM` | Khu vực (`CLASSROOM`, `GATE`, `CANTEEN`, `PLAYGROUND`, `HALLWAY`) |
+| `location` | `VARCHAR` | Nullable | Vị trí lắp đặt chi tiết |
+| `stream_protocol` | `VARCHAR` | Default `DEMO_LIVE` | Giao thức phát (`DEMO_LIVE`, `HLS`, `WEBRTC`, `RTSP_PROXY`) |
+| `stream_url` | `VARCHAR` | NOT NULL | Đường dẫn luồng video / HLS `.m3u8` hoặc kênh nội bộ |
+| `status` | `VARCHAR` | Default `ONLINE` | Trạng thái thiết bị (`ONLINE`, `OFFLINE`, `MAINTENANCE`) |
+| `resolution` | `VARCHAR` | Default `1080p` | Độ phân giải luồng phát |
+| `is_audio_enabled` | `BOOLEAN` | Default `false` | Bật/tắt thu âm (mặc định tắt để bảo vệ quyền riêng tư) |
+| `parent_view_enabled` | `BOOLEAN` | Default `false` | Công tắc BGH cho phép phụ huynh lớp đó xem |
+| `parent_view_schedule` | `JSONB` | Nullable | Khung giờ cho phép phụ huynh xem (tự ẩn giờ ngủ trưa bán trú) |
+| `ai_enabled` | `BOOLEAN` | Default `true` | Bật/tắt giám sát AI 2 tầng YOLO11-pose |
+| `ai_config` | `JSONB` | Nullable | Ngưỡng động học theo góc camera (`armSpeedThr`, `pairDistThr`, `blurFaces`) |
+| `last_heartbeat_at` | `TIMESTAMP` | Nullable | Thời điểm kiểm tra kết nối gần nhất |
+| `created_at` / `updated_at` | `TIMESTAMP` | NOT NULL | Thời điểm tạo và cập nhật |
+
+#### Bảng 3.1.3.25: Bảng `camera_alert_events` (Cảnh báo An toàn Học đường AI 2 Tầng)
+
+| Tên trường | Kiểu dữ liệu | Khóa | Mô tả |
+|---|---|---|---|
+| `id` | `UUID` | PK | Mã định danh sự kiện cảnh báo |
+| `school_id` | `UUID` | FK (`schools`), Index | Mã trường học |
+| `camera_id` | `UUID` | FK (`classroom_cameras`), Index | Camera phát hiện sự cố |
+| `class_id` | `UUID` | FK (`classes`), Nullable | Lớp học liên quan (nếu có) |
+| `event_type` | `VARCHAR` | Default `FIGHT_SUSPECTED` | Loại sự cố (`FIGHT_SUSPECTED`, `FALL_DETECTED`, `CROWD_ANOMALY`) |
+| `severity` | `VARCHAR` | Default `MEDIUM` | Mức độ nghiêm trọng (`LOW`, `MEDIUM`, `HIGH`) |
+| `stage1_score` | `FLOAT` | Nullable | Điểm tự tin Tầng 1 (YOLO11-pose) |
+| `peak_arm_speed` | `FLOAT` | Nullable | Vận tốc tay chuẩn hóa cực đại (`scales/giây`) |
+| `max_pair_iou` | `FLOAT` | Nullable | Độ chồng lấn hộp cặp người lớn nhất |
+| `track_ids` | `JSONB` | Nullable | Danh sách ID đối tượng theo dõi (BoT-SORT) |
+| `stage2_verified` | `BOOLEAN` | Default `false` | Kết quả xác minh của Tầng 2 (Gemini Vision Contact Sheet) |
+| `stage2_category` | `VARCHAR` | Nullable | Phân loại Tầng 2 (`FIGHT`, `PUSHING`, `FALL`, `PLAYFUL`, `NORMAL`) |
+| `stage2_reason` | `TEXT` | Nullable | Giải thích ngữ cảnh tiếng Việt từ Tầng 2 |
+| `clip_url` / `thumbnail_url` | `VARCHAR` | Nullable | Clip bằng chứng (`1.5s pre/post`) và ảnh đỉnh điểm đã làm mờ mặt |
+| `status` | `VARCHAR` | Default `NEW`, Index | Quy trình xử lý BGH (`NEW`, `CONFIRMED`, `FALSE_ALARM`, `RESOLVED`) |
+| `reviewed_by` / `review_note` / `reviewed_at` | `UUID`/`TEXT`/`TIMESTAMP` | FK (`users`), Nullable | Thông tin BGH xác nhận hoặc gắn nhãn Hard Negative |
+| `occurred_at` / `created_at` | `TIMESTAMP` | NOT NULL | Thời điểm xảy ra sự kiện và ghi nhận |
+
+#### Bảng 3.1.3.26: Bảng `notification_acknowledgements` (Xác nhận Đã đọc Thông báo Quan trọng)
+
+| Tên trường | Kiểu dữ liệu | Khóa | Mô tả |
+|---|---|---|---|
+| `id` | `UUID` | PK | Mã định danh lượt xác nhận |
+| `school_id` | `UUID` | FK (`schools`), Index | Mã trường học |
+| `notification_id` | `UUID` | FK (`notifications`), Unique tổ hợp | Mã thông báo yêu cầu xác nhận |
+| `user_id` | `UUID` | FK (`users`), Unique tổ hợp | Phụ huynh / người nhận xác nhận |
+| `read_at` | `TIMESTAMP` | NOT NULL | Thời điểm mở đọc thông báo |
+| `acknowledged_at` | `TIMESTAMP` | Nullable | Thời điểm bấm xác nhận đã nắm thông tin |
+| `ip_address` | `VARCHAR` | Nullable | Địa chỉ IP phục vụ kiểm toán |
+
+#### Bảng 3.1.3.27: Bảng `consent_forms` (Phiếu Đồng ý Điện tử)
+
+| Tên trường | Kiểu dữ liệu | Khóa | Mô tả |
+|---|---|---|---|
+| `id` | `UUID` | PK | Mã định danh phiếu đồng ý |
+| `school_id` | `UUID` | FK (`schools`), Index | Mã trường học |
+| `title` / `description` | `VARCHAR` / `TEXT` | NOT NULL | Tiêu đề và nội dung chi tiết cần phụ huynh đồng thuận |
+| `category` | `VARCHAR` | Default `FIELD_TRIP` | Nhóm (`FIELD_TRIP`, `HEALTH_CHECK`, `EXTRACURRICULAR`, `MEDIA_PHOTO`) |
+| `target_scope` | `VARCHAR` | Default `CLASS` | Phạm vi phát hành (`ALL_SCHOOL`, `GRADE`, `CLASS`) |
+| `grade_level` / `class_id` | `INT` / `UUID` | FK (`classes`), Nullable | Khối hoặc lớp nhận phiếu |
+| `deadline` | `TIMESTAMP` | NOT NULL | Hạn chót phụ huynh phản hồi |
+| `attachments` | `JSONB` | Default `[]` | Danh sách tệp đính kèm (kế hoạch, lịch trình) |
+| `status` | `VARCHAR` | Default `OPEN` | Trạng thái phiếu (`OPEN`, `CLOSED`) |
+| `created_by` | `UUID` | FK (`users`), NOT NULL | BGH hoặc GVCN tạo phiếu |
+| `created_at` / `updated_at` | `TIMESTAMP` | NOT NULL | Thời điểm tạo và cập nhật |
+
+#### Bảng 3.1.3.28: Bảng `consent_responses` (Phản hồi Ký xác nhận của Phụ huynh)
+
+| Tên trường | Kiểu dữ liệu | Khóa | Mô tả |
+|---|---|---|---|
+| `id` | `UUID` | PK | Mã định danh phản hồi |
+| `school_id` | `UUID` | FK (`schools`), Index | Mã trường học |
+| `form_id` | `UUID` | FK (`consent_forms`), Unique tổ hợp | Mã phiếu đồng ý |
+| `student_id` | `UUID` | FK (`students`), Unique tổ hợp | Học sinh được phụ huynh xác nhận |
+| `parent_id` | `UUID` | FK (`users`), NOT NULL | Phụ huynh thực hiện ký xác nhận |
+| `decision` | `VARCHAR` | NOT NULL | Quyết định (`APPROVED` – Đồng ý / `DECLINED` – Từ chối) |
+| `note` | `TEXT` | Nullable | Ghi chú kèm theo của phụ huynh |
+| `ip_address` / `responded_at` | `VARCHAR` / `TIMESTAMP` | Nullable / NOT NULL | Dấu vết IP và thời điểm phản hồi |
+
+#### Bảng 3.1.3.29: Bảng `tuition_invoices` (Hóa đơn Học phí & Bán trú)
+
+| Tên trường | Kiểu dữ liệu | Khóa | Mô tả |
+|---|---|---|---|
+| `id` | `UUID` | PK | Mã định danh hóa đơn |
+| `school_id` | `UUID` | FK (`schools`), Index | Mã trường học |
+| `student_id` | `UUID` | FK (`students`), Index | Học sinh phát sinh khoản thu |
+| `semester_id` | `UUID` | FK (`semesters`), Nullable | Học kỳ áp dụng |
+| `invoice_code` | `VARCHAR` | Unique, NOT NULL | Mã hóa đơn định danh cho nội dung chuyển khoản VietQR (VD: `CLS26120001`) |
+| `title` | `VARCHAR` | NOT NULL | Tên đợt thu (VD: *Tiền ăn & chăm sóc bán trú tháng 12/2026*) |
+| `items` | `JSONB` | Default `[]` | Chi tiết từng khoản thu `[{ name, amount }]` |
+| `total_amount` / `paid_amount` | `INTEGER` | NOT NULL / Default `0` | Tổng số tiền phải thu và số tiền đã đối soát |
+| `due_date` | `DATE` | NOT NULL | Hạn thanh toán |
+| `status` | `VARCHAR` | Default `UNPAID`, Index | Trạng thái (`UNPAID`, `PARTIAL`, `PAID`, `OVERDUE`, `CANCELLED`) |
+| `paid_at` / `created_by` | `TIMESTAMP` / `UUID` | Nullable / FK (`users`) | Thời điểm thanh toán đủ và người phát hành |
+
+#### Bảng 3.1.3.30: Bảng `tuition_payments` (Giao dịch Đối soát Thanh toán VietQR / Kế toán)
+
+| Tên trường | Kiểu dữ liệu | Khóa | Mô tả |
+|---|---|---|---|
+| `id` | `UUID` | PK | Mã định danh giao dịch |
+| `school_id` | `UUID` | FK (`schools`), Index | Mã trường học |
+| `invoice_id` | `UUID` | FK (`tuition_invoices`), Index | Hóa đơn được đối soát |
+| `amount` | `INTEGER` | NOT NULL | Số tiền giao dịch thực nhận (VNĐ) |
+| `method` | `VARCHAR` | Default `VIETQR_WEBHOOK` | Phương thức (`VIETQR_WEBHOOK`, `BANK_TRANSFER_MANUAL`, `CASH`) |
+| `provider` | `VARCHAR` | Default `SEPAY` | Kênh đối soát (`SEPAY`, `PAYOS`, `CASSO`, `ACCOUNTANT`) |
+| `external_tx_id` | `VARCHAR` | Unique, NOT NULL | Mã giao dịch ngân hàng (đảm bảo idempotent, chống ghi nhận trùng) |
+| `verified_by` / `note` | `UUID` / `TEXT` | FK (`users`), Nullable | Kế toán xác nhận (nếu duyệt thủ công) và ghi chú |
+| `raw_payload` / `paid_at` | `JSONB` / `TIMESTAMP` | Nullable / NOT NULL | Dữ liệu webhook gốc và thời điểm ghi có |
+
+#### Bảng 3.1.3.31: Bảng `medication_requests` (Phiếu Dặn uống thuốc Bán trú)
+
+| Tên trường | Kiểu dữ liệu | Khóa | Mô tả |
+|---|---|---|---|
+| `id` | `UUID` | PK | Mã định danh phiếu dặn thuốc |
+| `school_id` | `UUID` | FK (`schools`), Index | Mã trường học |
+| `student_id` | `UUID` | FK (`students`), Index | Học sinh cần uống thuốc |
+| `parent_id` | `UUID` | FK (`users`), NOT NULL | Phụ huynh gửi phiếu |
+| `medicine_name` / `dosage` | `VARCHAR` | NOT NULL | Tên thuốc và liều lượng từng cữ |
+| `schedule_times` | `JSONB` | Default `[]` | Danh sách khung giờ uống (VD: `["11:30 - Sau ăn trưa"]`) |
+| `start_date` / `end_date` | `DATE` | NOT NULL | Ngày bắt đầu và ngày kết thúc đợt dùng thuốc |
+| `prescription_image_url` | `VARCHAR` | NOT NULL | Ảnh chụp đơn thuốc bác sĩ (bắt buộc để đảm bảo an toàn y tế) |
+| `allergy_notes` | `TEXT` | Nullable | Lưu ý dị ứng thuốc / thực phẩm |
+| `status` | `VARCHAR` | Default `PENDING_NURSE`, Index | Trạng thái (`PENDING_NURSE`, `APPROVED`, `REJECTED`, `COMPLETED`) |
+| `reviewed_by` / `reviewed_at` / `nurse_note` | `UUID`/`TIMESTAMP`/`TEXT` | FK (`users`), Nullable | Cán bộ Y tế trường (`SCHOOL_NURSE`) duyệt và ghi chú chuyên môn |
+
+#### Bảng 3.1.3.32: Bảng `medication_logs` (Nhật ký Cho uống thuốc 3 Đúng)
+
+| Tên trường | Kiểu dữ liệu | Khóa | Mô tả |
+|---|---|---|---|
+| `id` | `UUID` | PK | Mã định danh lượt uống thuốc |
+| `school_id` | `UUID` | FK (`schools`), Index | Mã trường học |
+| `request_id` | `UUID` | FK (`medication_requests`), Index | Phiếu dặn thuốc gốc |
+| `administered_date` | `DATE` | NOT NULL | Ngày thực hiện cho uống thuốc |
+| `time_slot` | `VARCHAR` | NOT NULL | Khung giờ thực hiện cữ thuốc |
+| `administered_by` | `UUID` | FK (`users`), NOT NULL | Y tế trường hoặc GVCN trực tiếp cho uống |
+| `status` | `VARCHAR` | Default `GIVEN` | Kết quả (`GIVEN` – Đã uống đủ / `SKIPPED` – Bỏ cữ có lý do) |
+| `note` / `administered_at` | `TEXT` / `TIMESTAMP` | Nullable / NOT NULL | Ghi chú tình trạng bé sau uống và thời điểm ghi nhận |
 
 ### 3.1.4 Biểu đồ Hoạt động và Tuần tự
 
@@ -722,38 +876,63 @@ sequenceDiagram
     participant Tools as RagToolsService
     participant Ret as RagRetrievalService (pgvector)
     participant PII as PiiMaskerService
-    participant LLM as Google Gemini 2.5 Flash
+    participant LLM as Google Gemini 3.5 Flash Lite
     participant Audit as AuditService
 
-    User->>UI: Nhập câu hỏi (VD: "Điểm Toán của con và điều kiện học bổng?")
+    User->>UI: Nhập câu hỏi (VD: "2 con Minh Khang và Ngọc Hân học thế nào? Báo cắt cơm mấy giờ?")
     UI->>RAG: POST /api/v1/rag/ask (Bearer JWT)
     RAG->>Ret: resolveAccessScope(userId, schoolId, role)
-    Ret-->>RAG: Trả phạm vi {classIds, gradeLevels, studentIds, sensitiveNames}
+    Ret-->>RAG: Trả phạm vi {roleAudience, classIds, gradeLevels, studentIds, sensitiveNames}
     par Tra cứu dữ liệu có cấu trúc đúng quyền
-        RAG->>Tools: Gọi công cụ theo vai trò (VD: getChildGrades)
-        Tools-->>RAG: Dữ liệu điểm số thực từ PostgreSQL
-    and Tìm kiếm lai có Tiền lọc SQL
-        RAG->>Ret: searchHybrid(Pre-Filter school_id + audience + vectorScore/ftsScore)
-        Ret-->>RAG: Top-K đoạn quy chế học bổng kèm điểm hybridScore
+        RAG->>Tools: Gọi công cụ theo vai trò (VD: getChildGrades, getChildAttendance)
+        Tools-->>RAG: Dữ liệu điểm số & chuyên cần thực từ PostgreSQL
+    and Tìm kiếm lai có Tiền lọc SQL (18 bộ tài liệu phân tầng)
+        RAG->>Ret: searchHybrid(Pre-Filter school_id + ROLE_* + GRADE/CLASS/STUDENT + affinity boost)
+        Ret-->>RAG: Top-K đoạn cẩm nang bán trú/Thông tư 27 kèm điểm hybridScore
     end
     RAG->>PII: mask(câu hỏi + ngữ cảnh, sensitiveNames)
     PII-->>RAG: Prompt đã ẩn danh ([HS_1], [SDT_n], [CCCD_n], [EMAIL_n])
-    RAG->>LLM: Gửi prompt đã che PII (yêu cầu trích dẫn [1], [2])
-    LLM-->>RAG: Câu trả lời tiếng Việt kèm mã nguồn trích dẫn
+    RAG->>LLM: Gửi prompt theo Persona vai trò (retry/fallback tự động)
+    LLM-->>RAG: Câu trả lời Markdown tiếng Việt kèm mã trích dẫn [1], [2]
     RAG->>PII: unmask(câu trả lời — chỉ khôi phục tên [HS_1])
     PII-->>RAG: Văn bản phản hồi hoàn chỉnh
     RAG->>Audit: Ghi AuditLog (action = ASK_RAG)
     RAG-->>UI: Trả answer, citations[], toolsUsed[], piiMaskedCount
-    UI-->>User: Hiển thị câu trả lời, nguồn trích dẫn & huy hiệu công cụ
+    UI-->>User: Hiển thị thẻ RagAnswerRenderer, badge nguồn bấm được & nút Sao chép
 ```
 
-*Hình 3.5: Biểu đồ Tuần tự luồng Hỏi đáp Classo AI RAG có Tiền lọc quyền, Che giấu PII và Gọi công cụ.*
+*Hình 3.5: Biểu đồ Tuần tự luồng Hỏi đáp Classo AI RAG phân tầng theo vai trò, che giấu PII và gọi công cụ.*
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Cam as Camera IP / Video CCTV
+    participant S1 as Classo-Vision Tầng 1 (YOLO11s-pose + BoT-SORT)
+    participant S2 as Classo-Vision Tầng 2 (Gemini Vision)
+    participant API as Classo-Backend (/api/v1/cameras/ai-events)
+    participant DB as PostgreSQL (camera_alert_events & audit_logs)
+    participant BGH as Web BGH (/admin/cameras)
+
+    Cam->>S1: Đọc khung hình liên tục (Queue maxsize=1 chống trễ)
+    S1->>S1: Ước lượng 17 khớp xương + torso_scale + vy_head + Blur mặt 5 khớp đầu (NĐ 13)
+    alt Vượt ngưỡng động học >= 0.35s trong cửa sổ 1.0s
+        S1->>S1: Cắt clip 1.5s pre/post + chụp ảnh đỉnh điểm (event_peak.jpg)
+        S1->>S2: Ghép Contact Sheet 3x2 (6 frame đã làm mờ mặt) gửi xác minh
+        S2-->>S1: JSON {is_incident, category, severity, reason_vi}
+        S1->>API: POST /api/v1/cameras/ai-events (Header X-Vision-Secret)
+        API->>DB: Lưu CameraAlertEvent + Ghi AuditLog (CAMERA_AI_ALERT)
+        API-->>BGH: Phát sự kiện Socket.io camera:alert realtime
+        BGH-->>API: BGH xem ảnh đỉnh điểm & clip -> PATCH /alerts/:id/review (CONFIRMED / FALSE_ALARM)
+    end
+```
+
+*Hình 3.5b: Biểu đồ Tuần tự luồng Giám sát An toàn Học đường AI 2 Tầng (`Classo-Vision` ⇄ `Classo-Backend`).*
 
 ### 3.1.5 Thiết kế RESTful API và Sự kiện WebSocket
 
-Toàn bộ giao tiếp giữa máy khách (Web/Mobile) và dịch vụ hậu đài tuân thủ chuẩn RESTful với tiền tố `/api/v1` và được tài liệu hóa tự động bằng Swagger tại `/api/docs`. **Bảng 3.1.5.1** tổng hợp 19 bộ điều khiển (74 điểm cuối REST) và **Bảng 3.1.5.2** liệt kê các sự kiện WebSocket trên không gian tên `/realtime`.
+Toàn bộ giao tiếp giữa máy khách (Web/Mobile/Edge AI) và dịch vụ hậu đài tuân thủ chuẩn RESTful với tiền tố `/api/v1` và được tài liệu hóa tự động bằng Swagger tại `/api/docs`. **Bảng 3.1.5.1** tổng hợp **24 bộ điều khiển (123 điểm cuối REST)** và **Bảng 3.1.5.2** liệt kê các sự kiện WebSocket trên không gian tên `/realtime`.
 
-#### Bảng 3.1.5.1: Tổng hợp các nhóm điểm cuối RESTful API (tiền tố `/api/v1`)
+#### Bảng 3.1.5.1: Tổng hợp các nhóm điểm cuối RESTful API (tiền tố `/api/v1` — 123 điểm cuối)
 
 | Nhóm API (Controller) | Số lượng | Các điểm cuối tiêu biểu | Vai trò được phép |
 |---|---:|---|---|
@@ -761,17 +940,22 @@ Toàn bộ giao tiếp giữa máy khách (Web/Mobile) và dịch vụ hậu đ�
 | `/schools` | 3 | `GET /current`, `PATCH /current`, `GET /dashboard` | Mọi vai trò (xem), `SCHOOL_ADMIN` (sửa/KPI) |
 | `/academic-years` | 5 | `GET /`, `GET /current`, `POST /`, `PATCH /:id/set-current`, `PATCH /semesters/:semesterId/set-current` | `SCHOOL_ADMIN` (quản trị), Mọi vai trò (xem) |
 | `/classes` | 6 | `GET /`, `GET /stats`, `GET /:id`, `POST /`, `PATCH /:id`, `DELETE /:id` | `SCHOOL_ADMIN`, `TEACHER` (xem lớp phụ trách) |
-| `/subjects`, `/teachers`, `/assignments` | 9 | CRUD môn học, hồ sơ giáo viên và ma trận phân công giảng dạy | `SCHOOL_ADMIN` |
+| `/subjects`, `/teachers`, `/assignments` | 9 | CRUD môn học (2), hồ sơ giáo viên (4) và ma trận phân công giảng dạy (3) | `SCHOOL_ADMIN` |
 | `/students` | 11 | CRUD học sinh, `GET /my-children`, `GET /import/template`, `POST /import/preview`, `POST /import/commit`, `GET /import/jobs/:jobId`, `GET /export` | `SCHOOL_ADMIN`, `TEACHER`, `PARENT` (`/my-children`) |
 | `/attendance` | 5 | `GET /stats`, `GET /my-children`, `GET /my-records`, `GET /class/:classId`, `POST /class/:classId/bulk` | `TEACHER`/`SCHOOL_ADMIN` (điểm danh), `PARENT`/`STUDENT` (xem) |
 | `/leave-requests` | 4 | `POST /`, `GET /my-children`, `GET /inbox`, `PATCH /:id/review` | `PARENT` (nộp/xem), `TEACHER`/`SCHOOL_ADMIN` (duyệt) |
 | `/grades` | 6 | `GET /sheet`, `POST /bulk`, `GET /my-children`, `GET /my-grades`, `PATCH /semesters/:semesterId/lock`, `GET /analytics` | `TEACHER` (nhập), `SCHOOL_ADMIN` (khóa/thống kê), `PARENT`/`STUDENT` (xem) |
 | `/learning` | 7 | CRUD `homeworks`, `PATCH /homeworks/:id/toggle`, CRUD `exams` | `TEACHER`/`SCHOOL_ADMIN` (tạo/xóa), `STUDENT` (tích hoàn thành) |
 | `/timetable` | 3 | `GET /my-schedule`, `GET /class/:classId`, `PUT /class/:classId` | `SCHOOL_ADMIN` (cập nhật), Mọi vai trò (xem) |
-| `/notifications` | 9 | `POST /`, `GET /recipients`, `GET /inbox`, `GET /sent`, `PATCH /read-all`, `PATCH /:id/read`, `POST/DELETE/GET /devices/*` | `SCHOOL_ADMIN`/`TEACHER` (gửi), Mọi vai trò (nhận & đăng ký FCM) |
-| `/feed` & `/chat` | 9 | CRUD bài viết/thích/bình luận `/feed/*`; danh sách phòng, gửi/đọc tin `/chat/rooms/*` | Mọi vai trò (theo phạm vi trường & phòng) |
+| `/notifications` | 12 | `POST /`, `GET /recipients`, `GET /inbox`, `GET /sent`, `PATCH /:id/acknowledge`, `GET /:id/receipts`, `POST /:id/remind`, `POST/DELETE/GET /devices/*` | `SCHOOL_ADMIN`/`TEACHER` (gửi/đối soát đọc), Mọi vai trò (nhận & xác nhận) |
+| `/feed` & `/chat` | 9 | CRUD bài viết/thích/bình luận `/feed/*` (5); phòng chat, gửi/đọc tin `/chat/rooms/*` (4) | Mọi vai trò (theo phạm vi trường & phòng) |
 | `/audit-logs` | 1 | `GET /` (lọc theo hành động, tìm kiếm, phân trang) | `SCHOOL_ADMIN` |
-| `/rag` | 8 | `POST /ask`, `GET /digest`, `GET /search`, `GET/POST/DELETE /documents`, `POST /documents/upload`, `POST /reindex-school` | Mọi vai trò (`/ask`, `/digest`), `SCHOOL_ADMIN` (quản trị kho tri thức) |
+| `/rag` | 8 | `POST /ask`, `GET /digest`, `GET /search`, `GET/POST/DELETE /documents`, `POST /documents/upload`, `POST /reindex-school` | Mọi vai trò (`/ask`, `/digest`), `SCHOOL_ADMIN` (quản trị 18 bộ tài liệu) |
+| `/cameras` | 12 | CRUD camera, `POST /seed-defaults`, `POST /:id/ping`, `POST /:id/access-session`, `POST /ai-events`, `POST /ai-events/simulate`, `GET /alerts`, `PATCH /alerts/:id/review`, `GET /audit-logs` | `SCHOOL_ADMIN` (quản trị), `TEACHER`/`PARENT` (xem đúng quyền), `STUDENT` bị chặn `403` |
+| `/consents` | 7 | CRUD phiếu đồng ý điện tử, ký xác nhận (`APPROVED`/`DECLINED`), thống kê chưa phản hồi & nhắc lại | `SCHOOL_ADMIN`/`TEACHER` (tạo/theo dõi), `PARENT` (ký xác nhận) |
+| `/tuition` | 5 | Phát hành hóa đơn theo lớp, sinh mã VietQR động, `POST /webhook/:provider` (SePay/payOS/Casso), `PATCH /invoices/:id/verify-payment` | `SCHOOL_ADMIN` (phát hành/duyệt), `PARENT` (chỉ xem & quét VietQR), Webhook ngân hàng |
+| `/medications` | 5 | Nộp phiếu dặn thuốc (bắt buộc ảnh đơn), Y tế trường duyệt, ghi nhận từng cữ uống thuốc (`MedicationLog`) | `PARENT` (nộp/xem), `SCHOOL_NURSE`/`SCHOOL_ADMIN` (duyệt), `SCHOOL_NURSE`/`TEACHER` (ghi cữ uống) |
+| `/parent` (`parent-portal`) | 2 | `GET /today` (Trung tâm Việc cần làm hôm nay), `GET /weekly-digest` (Tóm tắt tuần cho phụ huynh) | `PARENT` |
 | `/health` | 1 | `GET /` (kiểm tra trạng thái API & PostgreSQL) | Công khai |
 
 #### Bảng 3.1.5.2: Danh mục sự kiện thời gian thực WebSocket (namespace `/realtime`)
@@ -784,6 +968,7 @@ Toàn bộ giao tiếp giữa máy khách (Web/Mobile) và dịch vụ hậu đ�
 | `notification:new` | Server → Client | `school:{id}` / `class:{id}` / `user:{id}` | Đẩy thông báo phân cấp mới vào hộp thư và chuông thông báo |
 | `feed:new` | Server → Client | `school:{id}` | Cập nhật bài đăng mới trên bảng tin trường học |
 | `chat:message` / `chat:typing` | Hai chiều | `chat:{roomKey}` | Truyền tải tin nhắn trò chuyện và trạng thái đang nhập |
+| `camera:alert` | Server → Client | `school:{id}` | Cảnh báo an ninh AI 2 tầng tức thì từ `Classo-Vision` lên Live Wall `/admin/cameras` |
 
 ---
 
@@ -794,8 +979,9 @@ Toàn bộ giao tiếp giữa máy khách (Web/Mobile) và dịch vụ hậu đ�
 Hệ thống được phát triển và kiểm chứng trên môi trường Windows/Linux với các phiên bản công cụ sau:
 
 - **Hạ tầng dữ liệu (`Classo-Infra/docker-compose.yml`):** Docker Desktop vận hành 03 container gồm `pgvector/pgvector:pg16` (cổng `5433:5432`), `redis:7-alpine` bật chế độ lưu bền vững `--appendonly yes` (cổng `6379:6379`) và `adminer:latest` (cổng `8082:8080`). Khởi chạy bằng lệnh `pnpm infra:up`.
-- **Backend (`Classo-Backend`):** Node.js 20+, `pnpm`, chạy `npx prisma migrate deploy` để áp dụng đầy đủ các bản di trú CSDL (bao gồm kích hoạt `pgvector`), chạy `npx prisma db seed` để nạp dữ liệu mẫu trường THPT Chu Văn An, sau đó khởi động máy chủ qua `pnpm dev:backend` (mặc định lắng nghe tại cổng `4100`, tài liệu Swagger tại `/api/docs`).
-- **Frontend Web (`Classo-Frontend`):** Khởi động ứng dụng Next.js 14 bằng `pnpm dev:frontend` (lắng nghe tại cổng `3100`).
+- **Backend (`Classo-Backend`):** Node.js 20+, `pnpm`, chạy `npx prisma migrate deploy` để áp dụng đầy đủ 06 bản di trú CSDL (32 bảng + `pgvector`), chạy `npx prisma db seed` để nạp dữ liệu chuẩn Cấp 1 của **Trường Tiểu học Kim Đồng (`TH-KD`, Khối 1–5, 32 học sinh, 6 lớp `1A1`–`5A2`, 11 CBGV + Y tế trường `SCHOOL_NURSE`, 27 phụ huynh với 5 gia đình 2 con)**, sau đó khởi động máy chủ qua `pnpm dev:backend` (cổng `4100`, Swagger tại `/api/docs`).
+- **Frontend Web (`Classo-Frontend`):** Khởi động ứng dụng Next.js 14 bằng `pnpm dev:frontend` (lắng nghe tại cổng `3100`, gồm 34 trang).
+- **Dịch vụ AI Vision (`Classo-Vision`):** Python 3.12 + PyTorch CUDA (`NVIDIA GeForce RTX 3050`), `ultralytics` (`YOLO11s-pose`), `BoT-SORT`, `FastAPI` (`uvicorn worker:app --port 8100`) và Notebook Google Colab (`Classo_Vision_Colab.ipynb`).
 - **Mobile App (`Classo-Mobile`):** Flutter SDK (`>=3.22.0`) và Android Studio; chạy `flutter pub get`, kiểm thử bằng `flutter test` và chạy trên máy ảo Android/thiết bị thật bằng `flutter run`.
 
 ### 3.2.2 Kiến trúc đóng gói Production bằng Docker và Nginx
@@ -813,9 +999,10 @@ Toàn bộ các phân hệ nghiệp vụ cốt lõi, cơ chế cách ly đa trư
 
 | Thành phần | Công cụ kiểm thử | Phạm vi kiểm thử chính | Kết quả thực tế |
 |---|---|---|---|
-| **Backend Unit & Security** (`Classo-Backend`) | Jest (`ts-jest`) | 12 bộ kiểm thử (`students-excel`, `attendance`, `leave-requests`, `grades`, `audit`, `notifications`, `feed`, `timetable`, `chat`, `learning`, `rag`, `tenant-isolation`) | **12/12 suites – 52/52 tests PASS**, `nest build` PASS (0 lỗi) |
-| **Cách ly Đa trường & Bảo mật** | `tenant-isolation.spec.ts` | Kiểm chứng `RateLimitGuard` (HTTP 429), `RolesGuard` (HTTP 403), chặn đọc chéo `schoolId`, chặn phụ huynh xem đơn của học sinh khác, chặn người thứ ba đọc phòng chat 1-1 | **PASS 100%** |
-| **Frontend Build & E2E** (`Classo-Frontend`) | Next.js Build + Playwright | Kiểm tra biên dịch tĩnh 26 trang và 03 kịch bản E2E (`auth-and-portals`, `leave-attendance-flow`, `security-headers`) | **26/26 pages build PASS** (0 lỗi TS/ESLint); 03 kịch bản Playwright sẵn sàng |
+| **Backend Unit & Security** (`Classo-Backend`) | Jest (`ts-jest`) | 14 bộ kiểm thử (`students-excel`, `attendance`, `leave-requests`, `grades`, `audit`, `notifications`, `feed`, `timetable`, `chat`, `learning`, `rag`, `cameras`, `parent-modules`, `tenant-isolation`) | **14/14 suites – 59/59 tests PASS**, `nest build` PASS (0 lỗi) |
+| **Cách ly Đa trường & Bảo mật** | `tenant-isolation.spec.ts`, `cameras.service.spec.ts` | Kiểm chứng `RateLimitGuard` (429), `RolesGuard` (403), chặn đọc chéo `schoolId`, chặn phụ huynh xem đơn/camera lớp khác hoặc giờ ngủ trưa bán trú, chặn `STUDENT` xem camera, chặn rò rỉ tài liệu RAG liên vai trò | **PASS 100%** |
+| **Frontend Build & E2E** (`Classo-Frontend`) | Next.js Build + Playwright | Kiểm tra biên dịch tĩnh **34 trang** (gồm `/admin/cameras`, `/admin/tuition`, `/parent/weekly-digest`, `/parent/consents`, `/parent/tuition`, `/parent/medications`, `/teacher/consents`, `/teacher/medications`) và 03 kịch bản E2E | **34/34 pages build PASS** (0 lỗi TS/ESLint); 03 kịch bản Playwright sẵn sàng |
+| **AI Vision 2 Tầng** (`Classo-Vision`) | PyTorch CUDA (RTX 3050) + AIRTLab CCTV | Chạy suy luận `YOLO11s-pose + BoT-SORT + Face Blur NĐ 13` trên 05 clip CCTV thật (`cam_alert_pushing.mp4` & `cam_normal_1..4.mp4`) | Bắt chuẩn **1/1 sự cố xô xát** (`v=5.25 scales/s`, `IoU=0.233`), **0 báo nhầm** trên 4 clip thường |
 | **Mobile App** (`Classo-Mobile`) | `flutter test` | 04 tệp kiểm thử (`app_smoke_test`, `auth_repository_test` cho đủ 4 vai trò, `offline_cache_service_test`, `portal_repository_test`) | **6/6 tests PASS** |
 
 ---
@@ -869,7 +1056,7 @@ Phân hệ Giáo viên (`TeacherSidebarNav` tích hợp huy hiệu đếm số �
 
 - **Điểm danh 1-chạm (`/teacher/attendance`):** Giáo viên chọn lớp và ngày, chuyển nhanh 04 trạng thái (*Có mặt*, *Vắng có phép*, *Vắng không phép*, *Đi muộn*) hoặc bấm *“Đánh dấu tất cả Có mặt”*. Các học sinh đã có đơn xin nghỉ được duyệt trong ngày sẽ tự động hiển thị trạng thái nghỉ có phép.
 - **Hộp thư Đơn xin nghỉ học (`/teacher/leave-requests`):** Hiển thị danh sách đơn do phụ huynh gửi kèm ảnh minh chứng; khi giáo viên bấm *Phê duyệt*, hệ thống tự động đồng bộ sang bảng điểm danh và gửi thông báo ngược về phụ huynh.
-- **Sổ điểm điện tử Excel-like & Giao bài tập (`/teacher/grades`):** Cho phép điều hướng ô nhập điểm bằng phím mũi tên và phím `Enter`, tự tính điểm trung bình môn theo trọng số Thông tư 22/2021/TT-BGDĐT [2], bắt buộc nhập lý do chỉnh sửa khi thay đổi điểm đã lưu (ghi `AuditLog`), tự động vô hiệu hóa chỉnh sửa khi Ban Giám Hiệu đã khóa sổ kỳ học, đồng thời tích hợp khu vực giao bài tập về nhà cho lớp.
+- **Sổ điểm điện tử Excel-like & Giao bài tập (`/teacher/grades`):** Cho phép điều hướng ô nhập điểm bằng phím mũi tên và phím `Enter`, hỗ trợ nhập điểm kiểm tra định kỳ nguyên và lời nhận xét theo Thông tư 27/2020/TT-BGDĐT [2], bắt buộc nhập lý do chỉnh sửa khi thay đổi điểm đã lưu (ghi `AuditLog`), tự động vô hiệu hóa chỉnh sửa khi Ban Giám Hiệu đã khóa sổ kỳ học, đồng thời tích hợp khu vực giao bài tập về nhà cho lớp.
 
 > **[Chèn Hình 3.13: Giao diện Điểm danh 1-chạm của Giáo viên (`/teacher/attendance`)]**  
 > *Hướng dẫn chụp:* Đăng nhập tài khoản `TEACHER`, mở `/teacher/attendance`, chụp danh sách học sinh lớp `10A1` với 04 nút trạng thái màu sắc trực quan và thanh KPI chuyên cần phía trên.
@@ -923,3 +1110,25 @@ Hai trang dùng chung cho cả bốn nhóm người dùng kết nối trực ti�
 
 > **[Chèn Hình 3.22: Giao diện Ứng dụng di động Flutter – Trợ lý AI, Đơn nghỉ học và Cài đặt Offline/Push (`Classo-Mobile`)]**  
 > *Hướng dẫn chụp:* Chụp ghép 2–3 màn hình gồm `AiAssistantView`, `LeaveRequestsView` và `ProfileView` hiển thị cài đặt thông báo đẩy và trạng thái bộ nhớ đệm ngoại tuyến.
+
+### 3.3.9 Quản lý Camera Lớp học & Giám sát An toàn AI 2 Tầng (`/admin/cameras` & `/parent`)
+
+Phân hệ Camera Lớp học kết hợp dịch vụ Python `Classo-Vision` (YOLO11s-pose + BoT-SORT + làm mờ mặt 5 khớp đầu NĐ 13 + Gemini Vision Tầng 2) cho phép Ban Giám Hiệu giám sát đồng thời 09 camera (6 lớp `1A1`–`5A2`, Cổng Chính, Bếp ăn bán trú và Sân chơi) trên **Live Wall 2×2/3×3**, tinh chỉnh ngưỡng động học (`ARM_SPEED_THR`, `PAIR_DIST_THR`, `MIN_HIT_SEC`) theo từng khu vực, bật/tắt 1-chạm quyền xem cho Phụ huynh theo khung giờ học (tự ẩn giờ ngủ trưa) và xử lý tức thì các cảnh báo sự cố kèm **ảnh chụp khoảnh khắc đỉnh điểm** (`playground_fight_peak.jpg`) + **clip bằng chứng 1.5s trước → 1.5s sau**.
+
+> **[Chèn Hình 3.23: Giao diện Trung tâm Camera Lớp học Live Wall 3×3 có khung xương YOLO11-pose & Watermark NĐ 13 (`/admin/cameras`)]**  
+> *Hướng dẫn chụp:* Mở `http://localhost:3100/admin/cameras` bằng tài khoản Hiệu trưởng (`0900000002`), chụp lưới 9 camera đang phát video CCTV có vẽ khung xương và làm mờ khuôn mặt.
+
+> **[Chèn Hình 3.24: Hộp thư Cảnh báo AI 2 Tầng hiển thị Ảnh chụp khoảnh khắc xô xát và Clip bằng chứng (`/admin/cameras`)]**  
+> *Hướng dẫn chụp:* Chuyển sang tab "Hộp thư Cảnh báo AI 2 tầng", chụp thẻ sự cố Sân chơi kèm ảnh chụp đỉnh điểm (`v=5.25 scales/s`) và trình phát clip bằng chứng.
+
+### 3.3.10 Các Phân hệ Mở rộng Cổng Phụ huynh, Y tế Học đường & Học phí VietQR (`/parent/*`, `/admin/tuition`, `/teacher/medications`)
+
+Đáp ứng thực tế vận hành trường Tiểu học bán trú, hệ thống bổ sung hoàn chỉnh 05 phân hệ liên kết trực tiếp giữa Phụ huynh, GVCN, Y tế trường (`SCHOOL_NURSE`) và Kế toán/BGH:
+- **Trung tâm Việc cần làm hôm nay (`/parent`) & Tóm tắt tuần (`/parent/weekly-digest`):** Gom gọn chuyên cần, bài tập sắp hạn, điểm mới, hóa đơn chưa thanh toán, phiếu đồng ý và lịch uống thuốc của từng bé.
+- **Xác nhận đã đọc thông báo quan trọng (`/parent/notifications`):** Theo dõi tỷ lệ phụ huynh đã xác nhận (`notification_acknowledgements`) và gửi nhắc lại 1-chạm.
+- **Phiếu đồng ý điện tử (`/parent/consents`, `/teacher/consents`):** Phụ huynh ký đồng ý/từ chối tham quan, khám sức khỏe định kỳ có lưu IP và `AuditLog`.
+- **Học phí & Bán trú đối soát VietQR (`/parent/tuition`, `/admin/tuition`):** Sinh mã VietQR động theo mã hóa đơn; tuyệt đối cấm phụ huynh tự bấm xác nhận đã đóng, chỉ chuyển trạng thái `PAID` qua Webhook ngân hàng (`SePay`/`payOS`/`Casso`, chống trùng theo `externalTxId`) hoặc Kế toán đối soát.
+- **Phiếu dặn uống thuốc bán trú 3 Đúng (`/parent/medications`, `/teacher/medications`):** Phụ huynh bắt buộc tải ảnh đơn thuốc bác sĩ; Y tế trường (`0900000006`) duyệt và ghi nhật ký từng cữ uống (`medication_logs`) báo tức thì về gia đình.
+
+> **[Chèn Hình 3.25: Giao diện Cổng Phụ huynh mở rộng – Phiếu đồng ý, Học phí VietQR và Dặn uống thuốc (`/parent/tuition`, `/parent/medications`)]**  
+> *Hướng dẫn chụp:* Chụp ghép giao diện hóa đơn VietQR (`/parent/tuition`) và phiếu dặn thuốc có duyệt Y tế trường (`/parent/medications`).

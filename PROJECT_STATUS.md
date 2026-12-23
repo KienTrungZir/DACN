@@ -1,6 +1,6 @@
 # TRẠNG THÁI HIỆN TẠI CỦA DỰ ÁN CLASSO (PROJECT STATUS & ROADMAP)
 
-> **Cập nhật lần cuối:** 16/12/2026  
+> **Cập nhật lần cuối:** 23/12/2026  
 > **Vai trò của AI:** Lead Fullstack Developer phụ trách toàn bộ hệ thống Classo (Web, Backend, Infra, Mobile Flutter & UI Figma).  
 > **🎨 Figma Design File:** [Classo — Web & Mobile UI Design System](https://www.figma.com/design/1WaGMz9J8fCIQ5k6dsoX5S) (`fileKey: 1WaGMz9J8fCIQ5k6dsoX5S`)  
 > **🌐 Cloudflare Tunnel (`testserver`):** Web `https://classo.localexplorerai.site` (`localhost:3100`) | API `https://api-classo.localexplorerai.site` (`localhost:4100`) | Adminer `localhost:8082`  
@@ -358,3 +358,23 @@
    - Nâng cấp `Classo-Vision/detector_stage1.py` tự động chụp lại đúng frame đỉnh điểm (`event_XX_peak.jpg`) và truyền `thumbnailUrl` qua `verifier_stage2.py`.
    - Chạy thực tế trên GPU RTX 3050: `cam_alert_pushing.mp4` bắt chính xác 1 sự kiện xô xát (`peak_arm_speed = 5.25 scales/s`, `IoU = 0.233`, `Tracks = [1, 3, 4]`), 4 video bình thường `cam_normal_1..4.mp4` đạt **0 báo nhầm**, toàn bộ đã vẽ khung xương 17 khớp + ID + làm mờ mặt NĐ 13 và xuất chuẩn H.264.
    - Nâng cấp `CameraStreamPlayer.tsx` (nút 📷 chụp ảnh thật từ `<video>` kèm Watermark NĐ 13 tải `.png`) và Tab Hộp thư Cảnh báo AI `/admin/cameras` (hiển thị **Ảnh chụp khoảnh khắc đánh nhau có nút phóng to + Clip bằng chứng 1.5s trước → 1.5s sau**).
+
+
+### 📅 Ngày 23/12/2026
+1. **Hoàn thiện trọn bộ 5 Giai đoạn Mở rộng Cổng Phụ huynh (Action Center, Tóm tắt tuần, Xác nhận Thông báo, Phiếu đồng ý điện tử, Học phí đối soát Webhook/Kế toán, Dặn thuốc có Y tế trường)**:
+   - **CSDL Multi-tenant (`prisma/schema.prisma` + migration `20261223110500_add_parent_portal_modules`)**: Thêm vai trò `SCHOOL_NURSE` và 7 bảng vệ tinh có `school_id` + index: `notification_acknowledgements`, `consent_forms`, `consent_responses`, `tuition_invoices`, `tuition_payments`, `medication_requests`, `medication_logs`.
+   - **Backend (`Classo-Backend`)**:
+     - `ParentPortalModule`: `GET /api/v1/parent/today` (gom điểm danh + cảnh báo vắng chưa có đơn, BTVN sắp hết hạn, điểm mới, học phí, phiếu đồng ý, thông báo chờ xác nhận, dặn thuốc & tin GVCN) và `GET /api/v1/parent/weekly-digest` (tóm tắt tuần theo mẫu chuẩn).
+     - `NotificationsModule`: thêm `requireAcknowledge`, `PATCH /notifications/:id/acknowledge`, `GET /notifications/:id/receipts`, `POST /notifications/:id/remind`.
+     - `ConsentsModule`: CRUD phiếu đồng ý, ký xác nhận theo `ParentStudentRelation` có `AuditLog`, xem ai chưa phản hồi & nhắc lại.
+     - `TuitionModule`: phát hành hóa đơn theo lớp, sinh mã VietQR động cho phụ huynh (**tuyệt đối không cho phụ huynh tự xác nhận đã đóng**), chỉ đổi `PAID` qua Webhook ngân hàng `POST /tuition/webhook/:provider` (SePay/payOS/Casso, idempotent theo `externalTxId`) hoặc Kế toán duyệt (`PATCH /tuition/invoices/:id/verify-payment`).
+     - `MedicationsModule`: phiếu dặn thuốc bắt buộc `startDate`, `endDate` và ảnh đơn thuốc `prescriptionImageUrl`, Y tế trường (`SCHOOL_NURSE` / `SCHOOL_ADMIN`) duyệt, Y tế/GVCN ghi nhận từng cữ uống thuốc báo realtime về phụ huynh.
+   - **Frontend (`Classo-Frontend`)**: Nâng cấp `/parent` ("Hôm nay của con — Việc cần làm"), `/parent/notifications`, thêm `/parent/weekly-digest`, `/parent/consents`, `/parent/tuition`, `/parent/medications`, cùng trang quản lý cho BGH/GVCN/Y tế: `/teacher/consents`, `/admin/tuition`, `/teacher/medications`.
+   - **Kiểm chứng**: `prisma migrate deploy` PASS, `seed.ts` PASS (bổ sung tài khoản Y tế trường `0900000006` + dữ liệu mẫu), `nest build` PASS, **14/14 Jest suites (59/59 tests) PASS**, `next build` PASS (**34/34 static pages**).
+2. **Đồng bộ 100% Báo cáo Đồ án Chuyên ngành & Xuất lại file Word (`docs/report/BaoCao_DoAnChuyenNganh_Classo.docx`) khớp toàn bộ thay đổi mới nhất**:
+   - Cập nhật đồng bộ Chương 1, 2, 3, 4 (`01-mo-dau-chuong-1.md`, `02-chuong-2.md`, `03-chuong-3.md`, `04-chuong-4-tltk.md`):
+     - **Sơ đồ ERD & Từ điển dữ liệu mở rộng từ 23 bảng ➔ 32 bảng Multi-tenant** (bổ sung đầy đủ 09 bảng vệ tinh mới: `classroom_cameras`, `camera_alert_events`, `notification_acknowledgements`, `consent_forms`, `consent_responses`, `tuition_invoices`, `tuition_payments`, `medication_requests`, `medication_logs` và vai trò `SCHOOL_NURSE`).
+     - **Biểu đồ Tuần tự mới**: Cập nhật luồng RAG phân tầng 18 bộ tài liệu (Gemini 3.5 Flash Lite + `RagAnswerRenderer`) và bổ sung **Hình 3.5b** luồng AI Camera An toàn 2 tầng (`Classo-Vision` YOLO11s-pose + BoT-SORT + Face Blur NĐ 13 + Gemini Vision ➔ Webhook ➔ Socket.io `/admin/cameras`).
+     - **Tổng hợp API & Kết quả kiểm thử mới nhất**: **20 modules / 24 Controllers / 123 REST endpoints**, **14/14 Jest suites (59/59 tests PASS)**, **34/34 Next.js pages PASS**, **6/6 Flutter tests PASS**, thực nghiệm RTX 3050 cho `Classo-Vision` và dữ liệu chuẩn **Trường Tiểu học Kim Đồng (`TH-KD`, Thông tư 27/2020/TT-BGDĐT)**.
+     - Bổ sung mục **3.3.9** (Camera Lớp học & AI An toàn 2 tầng) và **3.3.10** (05 phân hệ mở rộng Cổng Phụ huynh: Weekly Digest, Xác nhận thông báo, Phiếu đồng ý, Học phí VietQR, Dặn uống thuốc).
+   - Chạy `python docs/report/build_docx.py` xuất lại `BaoCao_DoAnChuyenNganh_Classo.docx` (`112,055 bytes`).
