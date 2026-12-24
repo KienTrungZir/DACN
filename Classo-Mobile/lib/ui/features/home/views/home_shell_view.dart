@@ -28,6 +28,8 @@ class _HomeShellViewState extends State<HomeShellView> {
   List<LeaveInboxItem> _pendingLeaves = const [];
   List<HomeworkSummary> _homeworks = const [];
   List<TimetableSlot> _slots = const [];
+  List<ParentActionItem> _parentActions = const [];
+  List<MedicationRequestItem> _pendingMeds = const [];
   bool _loading = true;
   String? _loadedKey;
 
@@ -61,7 +63,7 @@ class _HomeShellViewState extends State<HomeShellView> {
     final isDemo = session.isDemo;
 
     final profileFuture = widget.portalRepository.fetchUserProfile(session);
-    final slotsFuture = session.role == UserRole.schoolAdmin
+    final slotsFuture = (session.role == UserRole.schoolAdmin || session.role == UserRole.schoolNurse)
         ? Future.value(const <TimetableSlot>[])
         : widget.portalRepository.fetchTodayTimetable(isDemo: isDemo);
 
@@ -81,6 +83,14 @@ class _HomeShellViewState extends State<HomeShellView> {
         ? widget.portalRepository.fetchHomeworks(isDemo: isDemo)
         : Future.value(const <HomeworkSummary>[]);
 
+    final parentActionsFuture = session.role == UserRole.parent
+        ? widget.portalRepository.fetchParentTodayActions(isDemo: isDemo)
+        : Future.value(const <ParentActionItem>[]);
+
+    final medsFuture = session.role == UserRole.schoolNurse
+        ? widget.portalRepository.fetchMedications(role: session.role, isDemo: isDemo)
+        : Future.value(const <MedicationRequestItem>[]);
+
     final results = await Future.wait([
       profileFuture,
       slotsFuture,
@@ -88,6 +98,8 @@ class _HomeShellViewState extends State<HomeShellView> {
       adminFuture,
       leavesFuture,
       homeworksFuture,
+      parentActionsFuture,
+      medsFuture,
     ]);
 
     if (!mounted) return;
@@ -100,6 +112,10 @@ class _HomeShellViewState extends State<HomeShellView> {
           .where((l) => l.status == LeaveRequestStatus.pending)
           .toList();
       _homeworks = results[5] as List<HomeworkSummary>;
+      _parentActions = results[6] as List<ParentActionItem>;
+      _pendingMeds = (results[7] as List<MedicationRequestItem>)
+          .where((m) => m.status == 'PENDING_NURSE' || m.status == 'APPROVED')
+          .toList();
       _loading = false;
     });
   }
@@ -121,6 +137,8 @@ class _HomeShellViewState extends State<HomeShellView> {
         return const Color(0xFF0F172A);
       case UserRole.teacher:
         return const Color(0xFF0F4C5C);
+      case UserRole.schoolNurse:
+        return const Color(0xFF9F1239);
       case UserRole.student:
         return ClassoColors.indigo;
       case UserRole.parent:
@@ -134,6 +152,8 @@ class _HomeShellViewState extends State<HomeShellView> {
         return 'CLASSO BAN GIÁM HIỆU';
       case UserRole.teacher:
         return 'CLASSO GIÁO VIÊN';
+      case UserRole.schoolNurse:
+        return 'CLASSO Y TẾ TRƯỜNG';
       case UserRole.student:
         return 'CLASSO HỌC SINH';
       case UserRole.parent:
@@ -156,6 +176,8 @@ class _HomeShellViewState extends State<HomeShellView> {
             ? ' · Môn ${p.specialtySubject}'
             : '';
         return '$homeroom$spec$yearPart';
+      case UserRole.schoolNurse:
+        return 'Phòng Y tế học đường · Kiểm duyệt đơn thuốc & Nhật ký uống thuốc$yearPart';
       case UserRole.student:
         final code = (p != null && p.studentCode.isNotEmpty) ? 'Mã HS: ${p.studentCode}' : 'Học sinh';
         final cls = (p != null && p.className.isNotEmpty) ? ' · Lớp ${p.className}' : '';
@@ -246,6 +268,7 @@ class _HomeShellViewState extends State<HomeShellView> {
                   children: [
                     if (role == UserRole.schoolAdmin) ..._buildAdminBody(context),
                     if (role == UserRole.teacher) ..._buildTeacherBody(context),
+                    if (role == UserRole.schoolNurse) ..._buildNurseBody(context),
                     if (role == UserRole.parent) ..._buildParentBody(context),
                     if (role == UserRole.student) ..._buildStudentBody(context),
                   ],
@@ -470,6 +493,112 @@ class _HomeShellViewState extends State<HomeShellView> {
     ];
   }
 
+  List<Widget> _buildNurseBody(BuildContext context) {
+    final waiting = _pendingMeds.where((m) => m.status == 'PENDING_NURSE').toList();
+    final active = _pendingMeds.where((m) => m.status == 'APPROVED').toList();
+
+    return [
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF1F2),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFFECDD3)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'PHÒNG Y TẾ HỌC ĐƯỜNG · HÔM NAY',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: ClassoColors.rose,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${waiting.length} đơn thuốc chờ duyệt · ${active.length} đơn đang cho uống',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF881337),
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Kiểm duyệt ảnh đơn thuốc bác sĩ và ghi nhật ký sau mỗi cữ uống thuốc của học sinh.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF9F1239)),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 14),
+      Row(
+        children: [
+          Expanded(
+            child: _QuickActionTile(
+              icon: Icons.medication_outlined,
+              label: 'Duyệt đơn thuốc',
+              color: ClassoColors.rose,
+              onTap: () => context.push('/medications'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _QuickActionTile(
+              icon: Icons.newspaper,
+              label: 'Bảng tin',
+              color: ClassoColors.sapphireBlue,
+              onTap: () => context.push('/feed'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _QuickActionTile(
+              icon: Icons.chat_bubble_outline,
+              label: 'Trao đổi PH',
+              color: ClassoColors.emerald,
+              onTap: () => context.push('/chat'),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 18),
+      const Text(
+        'Hàng đợi đơn thuốc cần xử lý',
+        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+      ),
+      const SizedBox(height: 8),
+      if (_loading)
+        const Center(child: CircularProgressIndicator())
+      else if (_pendingMeds.isEmpty)
+        const Card(
+          child: ListTile(
+            leading: Icon(Icons.check_circle_outline, color: ClassoColors.emerald),
+            title: Text('Không có đơn thuốc nào cần xử lý lúc này.'),
+          ),
+        )
+      else
+        ..._pendingMeds.take(5).map(
+              (m) => Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                child: ListTile(
+                  title: Text(
+                    '${m.medicineName} · ${m.studentName} (${m.className})',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                  subtitle: Text('${m.dosage} · ${m.startDate} → ${m.endDate}'),
+                  trailing: TextButton(
+                    onPressed: () => context.push('/medications'),
+                    child: const Text('Mở'),
+                  ),
+                ),
+              ),
+            ),
+    ];
+  }
+
   List<Widget> _buildParentBody(BuildContext context) {
     final className = _profile?.primaryClassName ?? '';
     final scheduleTitle = className.isNotEmpty
@@ -478,9 +607,145 @@ class _HomeShellViewState extends State<HomeShellView> {
 
     return [
       _buildAttendanceCard(),
+      if (_parentActions.isNotEmpty) ...[
+        const SizedBox(height: 14),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Việc cần làm hôm nay (${_parentActions.length})',
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: ClassoColors.textPrimary,
+              ),
+            ),
+            TextButton(
+              onPressed: () => context.push('/weekly-digest'),
+              child: const Text('Tóm tắt tuần →', style: TextStyle(fontSize: 12)),
+            ),
+          ],
+        ),
+        ..._parentActions.take(4).map((act) {
+          final sevColor = act.severity == 'HIGH'
+              ? ClassoColors.rose
+              : act.severity == 'MEDIUM'
+                  ? ClassoColors.amber
+                  : ClassoColors.sapphireBlue;
+          return Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: sevColor.withValues(alpha: 0.14),
+                child: Icon(
+                  act.type == 'TUITION'
+                      ? Icons.qr_code_2
+                      : act.type == 'CONSENT'
+                          ? Icons.fact_check_outlined
+                          : act.type == 'MEDICATION'
+                              ? Icons.medication_outlined
+                              : Icons.notifications_active_outlined,
+                  color: sevColor,
+                  size: 18,
+                ),
+              ),
+              title: Text(
+                act.title,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+              subtitle: Text(
+                act.subtitle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11),
+              ),
+              trailing: Text(
+                act.ctaLabel,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: sevColor,
+                ),
+              ),
+              onTap: () => context.push(act.route),
+            ),
+          );
+        }),
+      ],
       const SizedBox(height: 12),
       _buildAiBanner(context, 'Hỏi AI về điểm số, chuyên cần của con & quy chế trường'),
-      const SizedBox(height: 12),
+      const SizedBox(height: 14),
+      const Text(
+        'Tiện ích Phụ huynh',
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.bold,
+          color: ClassoColors.textPrimary,
+        ),
+      ),
+      const SizedBox(height: 8),
+      Row(
+        children: [
+          Expanded(
+            child: _QuickActionTile(
+              icon: Icons.restaurant_menu,
+              label: 'Bán trú & Cơm',
+              color: ClassoColors.emerald,
+              onTap: () => context.push('/meals'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _QuickActionTile(
+              icon: Icons.backpack_outlined,
+              label: 'TKB & Đồ dùng',
+              color: ClassoColors.indigo,
+              onTap: () => context.push('/timetable'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _QuickActionTile(
+              icon: Icons.qr_code_2,
+              label: 'Học phí QR',
+              color: ClassoColors.sapphireBlue,
+              onTap: () => context.push('/tuition'),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Row(
+        children: [
+          Expanded(
+            child: _QuickActionTile(
+              icon: Icons.fact_check_outlined,
+              label: 'Phiếu đồng ý',
+              color: const Color(0xFF7C3AED),
+              onTap: () => context.push('/consents'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _QuickActionTile(
+              icon: Icons.medication_outlined,
+              label: 'Dặn thuốc',
+              color: ClassoColors.rose,
+              onTap: () => context.push('/medications'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _QuickActionTile(
+              icon: Icons.summarize_outlined,
+              label: 'Tóm tắt tuần',
+              color: const Color(0xFF0F766E),
+              onTap: () => context.push('/weekly-digest'),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
       Row(
         children: [
           Expanded(
@@ -512,13 +777,24 @@ class _HomeShellViewState extends State<HomeShellView> {
         ],
       ),
       const SizedBox(height: 20),
-      Text(
-        scheduleTitle,
-        style: const TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.bold,
-          color: ClassoColors.textPrimary,
-        ),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Text(
+              scheduleTitle,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: ClassoColors.textPrimary,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => context.push('/timetable'),
+            child: const Text('Cả tuần & Đồ dùng →', style: TextStyle(fontSize: 12)),
+          ),
+        ],
       ),
       const SizedBox(height: 10),
       ..._buildTimetableList(emptyText: 'Chưa có lịch học được xếp cho lớp hôm nay.'),
@@ -717,12 +993,17 @@ class _HomeShellViewState extends State<HomeShellView> {
             margin: const EdgeInsets.only(bottom: 10),
             child: ListTile(
               leading: CircleAvatar(
-                backgroundColor: ClassoColors.sapphireBlue.withValues(alpha: 0.12),
+                backgroundColor: (slot.isAfternoon
+                        ? ClassoColors.indigo
+                        : ClassoColors.sapphireBlue)
+                    .withValues(alpha: 0.12),
                 child: Text(
                   'T${slot.period}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: ClassoColors.sapphireBlue,
+                    color: slot.isAfternoon
+                        ? ClassoColors.indigo
+                        : ClassoColors.sapphireBlue,
                     fontSize: 13,
                   ),
                 ),
@@ -732,7 +1013,7 @@ class _HomeShellViewState extends State<HomeShellView> {
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
               subtitle: Text(
-                '${slot.timeRange} · ${slot.teacherName}',
+                '${slot.isAfternoon ? 'Chiều' : 'Sáng'} · ${slot.timeRange} · ${slot.teacherName}',
                 style: const TextStyle(fontSize: 12),
               ),
               trailing: Chip(

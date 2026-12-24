@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:classo_mobile/main.dart';
 
@@ -16,6 +17,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('CLASSO PHỤ HUYNH'), findsOneWidget);
+    expect(find.text('Việc cần làm hôm nay (3)'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Thời khóa biểu hôm nay (Lớp 5A1)'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Thời khóa biểu hôm nay (Lớp 5A1)'), findsOneWidget);
   });
 }

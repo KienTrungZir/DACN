@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/portal_repository.dart';
@@ -7,12 +6,18 @@ import '../../data/services/push_notification_service.dart';
 import '../features/ai/views/ai_assistant_view.dart';
 import '../features/auth/views/login_view.dart';
 import '../features/chat/views/chat_view.dart';
+import '../features/consents/views/consents_view.dart';
 import '../features/feed/views/feed_view.dart';
 import '../features/grades/views/grades_view.dart';
 import '../features/home/views/home_shell_view.dart';
 import '../features/leave_requests/views/leave_requests_view.dart';
+import '../features/meals/views/meals_view.dart';
+import '../features/medications/views/medications_view.dart';
 import '../features/notifications/views/notifications_view.dart';
 import '../features/profile/views/profile_view.dart';
+import '../features/timetable/views/timetable_checklist_view.dart';
+import '../features/tuition/views/tuition_view.dart';
+import '../features/weekly_digest/views/weekly_digest_view.dart';
 import 'app_shell_scaffold.dart';
 
 GoRouter createAppRouter({
@@ -60,6 +65,48 @@ GoRouter createAppRouter({
       GoRoute(
         path: '/ai',
         builder: (context, state) => AiAssistantView(
+          authRepository: authRepository,
+          portalRepository: portalRepository,
+        ),
+      ),
+      GoRoute(
+        path: '/meals',
+        builder: (context, state) => MealsView(
+          authRepository: authRepository,
+          portalRepository: portalRepository,
+        ),
+      ),
+      GoRoute(
+        path: '/timetable',
+        builder: (context, state) => TimetableChecklistView(
+          authRepository: authRepository,
+          portalRepository: portalRepository,
+        ),
+      ),
+      GoRoute(
+        path: '/tuition',
+        builder: (context, state) => TuitionView(
+          authRepository: authRepository,
+          portalRepository: portalRepository,
+        ),
+      ),
+      GoRoute(
+        path: '/consents',
+        builder: (context, state) => ConsentsView(
+          authRepository: authRepository,
+          portalRepository: portalRepository,
+        ),
+      ),
+      GoRoute(
+        path: '/medications',
+        builder: (context, state) => MedicationsView(
+          authRepository: authRepository,
+          portalRepository: portalRepository,
+        ),
+      ),
+      GoRoute(
+        path: '/weekly-digest',
+        builder: (context, state) => WeeklyDigestView(
           authRepository: authRepository,
           portalRepository: portalRepository,
         ),

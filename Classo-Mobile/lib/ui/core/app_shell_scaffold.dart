@@ -62,6 +62,29 @@ class AppShellScaffold extends StatelessWidget {
             label: 'Tài khoản',
           ),
         ];
+      case UserRole.schoolNurse:
+        return const [
+          NavigationDestination(
+            icon: Icon(Icons.medical_services_outlined),
+            selectedIcon: Icon(Icons.medical_services, color: ClassoColors.sapphireBlue),
+            label: 'Y tế',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.medication_outlined),
+            selectedIcon: Icon(Icons.medication, color: ClassoColors.sapphireBlue),
+            label: 'Đơn thuốc',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.notifications_outlined),
+            selectedIcon: Icon(Icons.notifications, color: ClassoColors.sapphireBlue),
+            label: 'Thông báo',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person, color: ClassoColors.sapphireBlue),
+            label: 'Tài khoản',
+          ),
+        ];
       case UserRole.student:
         return const [
           NavigationDestination(

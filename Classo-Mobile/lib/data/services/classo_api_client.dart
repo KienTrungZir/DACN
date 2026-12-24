@@ -72,6 +72,17 @@ class ClassoApiClient {
     return _decodeResponse(response);
   }
 
+  Future<Map<String, dynamic>> put(
+    String path, {
+    required Map<String, dynamic> body,
+  }) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final response = await _client
+        .put(uri, headers: _headers, body: jsonEncode(body))
+        .timeout(const Duration(seconds: 10));
+    return _decodeResponse(response);
+  }
+
   Future<Map<String, dynamic>> delete(
     String path, {
     Map<String, dynamic>? body,

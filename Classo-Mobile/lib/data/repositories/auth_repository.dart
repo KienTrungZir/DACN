@@ -55,13 +55,27 @@ class AuthRepository extends ChangeNotifier {
   }
 
   void loginDemo(UserRole role) {
+    final fullName = switch (role) {
+      UserRole.student => 'Trần Minh Khang',
+      UserRole.schoolNurse => 'Cô Nguyễn Thị Hạnh',
+      UserRole.teacher => 'Cô Trần Thị Mai',
+      UserRole.schoolAdmin => 'Cô Nguyễn Thị Lan Hương',
+      UserRole.parent => 'Anh Trần Văn Minh',
+    };
+    final phone = switch (role) {
+      UserRole.student => '0900000005',
+      UserRole.schoolNurse => '0900000006',
+      UserRole.teacher => '0900000003',
+      UserRole.schoolAdmin => '0900000002',
+      UserRole.parent => '0900000004',
+    };
     _session = AuthSession(
       accessToken: 'demo-token',
-      userId: role == UserRole.student ? 'demo-student-1' : 'demo-parent-1',
+      userId: 'demo-${role.name}-1',
       schoolId: 'demo-school-kimdong',
       schoolName: 'Trường Tiểu học Kim Đồng',
-      fullName: role == UserRole.student ? 'Trần Minh Khang' : 'Anh Trần Văn Minh',
-      phone: role == UserRole.student ? '0900000005' : '0900000004',
+      fullName: fullName,
+      phone: phone,
       role: role,
       isDemo: true,
     );
@@ -72,9 +86,16 @@ class AuthRepository extends ChangeNotifier {
 
   void switchDemoRole(UserRole role) {
     if (_session == null) return;
+    final fullName = switch (role) {
+      UserRole.student => 'Trần Minh Khang',
+      UserRole.schoolNurse => 'Cô Nguyễn Thị Hạnh',
+      UserRole.teacher => 'Cô Trần Thị Mai',
+      UserRole.schoolAdmin => 'Cô Nguyễn Thị Lan Hương',
+      UserRole.parent => 'Anh Trần Văn Minh',
+    };
     _session = _session!.copyWith(
       role: role,
-      fullName: role == UserRole.student ? 'Trần Minh Khang' : 'Anh Trần Văn Minh',
+      fullName: fullName,
     );
     _cacheService?.saveSession(_session!).ignore();
     notifyListeners();

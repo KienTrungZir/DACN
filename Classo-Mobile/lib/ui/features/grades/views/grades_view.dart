@@ -92,6 +92,47 @@ class _GradesViewState extends State<GradesView> {
         if (role == UserRole.teacher) {
           return _buildTeacherAssignmentsView(context);
         }
+        if (role == UserRole.schoolNurse) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Quản lý Dặn thuốc Y tế')),
+            body: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircleAvatar(
+                        radius: 28,
+                        backgroundColor: Color(0xFFFFE4E6),
+                        child: Icon(Icons.medication, color: ClassoColors.rose, size: 30),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Hàng đợi Dặn thuốc từ Phụ huynh',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Kiểm duyệt ảnh đơn thuốc bác sĩ, phê duyệt lịch uống và ghi nhận nhật ký cho học sinh uống thuốc mỗi ngày.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 13, color: ClassoColors.textSecondary),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: () => context.push('/medications'),
+                        style: FilledButton.styleFrom(backgroundColor: ClassoColors.rose),
+                        icon: const Icon(Icons.open_in_new, size: 18),
+                        label: const Text('Mở hàng đợi Dặn thuốc'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
         return _buildStudentOrParentGradesView(role);
       },
     );

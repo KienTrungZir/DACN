@@ -391,3 +391,15 @@
      - Trang `/parent/timetable`: TKB 2 buổi Sáng (Tiết 1–4) – Chiều (Tiết 5–7) theo từng con + Checklist đồ dùng cần chuẩn bị cho ngày mai (lưu trạng thái tích).
      - Nâng cấp `/parent/tuition` sang bố cục **Split-View 2 cột** (trái chọn khoản cần đóng / đã đóng lọc theo từng con, phải hiển thị sẵn chi tiết + **mã VietQR động quét ngay** không cần mở modal, biên lai điện tử có nút In).
    - **Kiểm chứng**: `prisma migrate deploy` PASS, `nest build` PASS, `meals.service.spec.ts` (2/2 tests PASS), `next build` PASS (**36/36 static pages**).
+2. **Hoàn thiện đầy đủ luồng quản trị cho BGH / GVCN / Y tế trường & Chuẩn hóa UI Badge**:
+   - **Backend**: Bổ sung `GET/PUT /meals/menu` (chỉnh sửa thực đơn bán trú tuần), `GET/POST/DELETE /timetable/class/:classId/checklist` (GVCN dặn đồ dùng riêng theo lớp lưu tại `schools.settings.classChecklists`), và `GET/PUT /tuition/bank-config` (cấu hình tài khoản VietQR).
+   - **Frontend (`Classo-Frontend`)**:
+     - Tạo mới các trang quản trị: `/admin/meals` (Sửa thực đơn tuần & tổng hợp suất cắt cơm/dị ứng), `/admin/consents`, `/admin/medications`, `/teacher/meals`, `/teacher/checklist`, nâng cấp `/admin/tuition` (Cấu hình VietQR Bank + đối soát kế toán + giả lập SePay Webhook), `/admin/notifications` & `/teacher/notifications` (yêu cầu xác nhận + danh sách chưa đọc + nhắc lại), cho phép `SCHOOL_NURSE` đăng nhập và dùng `TeacherLayout`.
+     - Sửa triệt để lỗi wrap dòng ở 64 badge `rounded-full` trên 32 file TSX (`inline-flex items-center whitespace-nowrap`), bỏ mặc định khối 10 còn sót sang Khối 1–5.
+   - **Kiểm chứng**: `Classo-Backend` (**15/15 Jest suites — 61/61 tests PASS**), `Classo-Frontend` (**41/41 static pages PASS**).
+3. **Đồng bộ trọn bộ Ứng dụng Di động `Classo-Mobile` (Flutter/Dart) với toàn bộ tính năng Phụ huynh & Y tế trường**:
+   - **Vai trò & Tầng Dữ liệu**: Bổ sung `UserRole.schoolNurse` (`SCHOOL_NURSE`, nút điền nhanh `0900000006` trên màn đăng nhập), thêm `put()` vào `ClassoApiClient`, mở rộng `portal_models.dart` & `portal_repository.dart` (cả API thật lẫn Demo mode) cho Action Center, Weekly Digest, Read & Acknowledge, Consents, Tuition VietQR, Medications, Weekly Meals (cắt cơm & dị ứng) và Timetable Checklist.
+   - **Màn hình UI Material 3 mới & nâng cấp**:
+     - Nâng cấp `HomeShellView` ("Việc cần làm hôm nay", lưới tiện ích Phụ huynh 9 ô, hiển thị TKB Sáng/Chiều, và giao diện riêng cho `SCHOOL_NURSE`) & `NotificationsView` (nút 1-chạm **"Tôi đã đọc và xác nhận"**).
+     - Tạo mới 6 màn hình đăng ký vào `GoRouter`: `/meals` (`MealsView`), `/timetable` (`TimetableChecklistView`), `/tuition` (`TuitionView` — VietQR + sao chép STK/nội dung CK, tuyệt đối không cho phụ huynh tự xác nhận), `/consents` (`ConsentsView`), `/medications` (`MedicationsView` — hỗ trợ cả Phụ huynh gửi đơn kèm ảnh & Y tế trường duyệt/ghi nhật ký uống), `/weekly-digest` (`WeeklyDigestView`).
+   - **Kiểm chứng**: `flutter analyze --no-fatal-infos` (**0 errors, 0 warnings**), `flutter test` (**7/7 tests PASS**, bao gồm `auth_repository_test`, `offline_cache_service_test`, `portal_repository_test`, `app_smoke_test`).

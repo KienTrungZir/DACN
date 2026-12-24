@@ -2,6 +2,7 @@ enum UserRole {
   parent,
   student,
   teacher,
+  schoolNurse,
   schoolAdmin;
 
   static UserRole fromApi(String? value) {
@@ -10,6 +11,8 @@ enum UserRole {
         return UserRole.student;
       case 'TEACHER':
         return UserRole.teacher;
+      case 'SCHOOL_NURSE':
+        return UserRole.schoolNurse;
       case 'SCHOOL_ADMIN':
       case 'SUPER_ADMIN':
         return UserRole.schoolAdmin;
@@ -27,6 +30,8 @@ enum UserRole {
         return 'STUDENT';
       case UserRole.teacher:
         return 'TEACHER';
+      case UserRole.schoolNurse:
+        return 'SCHOOL_NURSE';
       case UserRole.schoolAdmin:
         return 'SCHOOL_ADMIN';
     }
@@ -40,6 +45,8 @@ enum UserRole {
         return 'Học sinh';
       case UserRole.teacher:
         return 'Giáo viên';
+      case UserRole.schoolNurse:
+        return 'Y tế trường';
       case UserRole.schoolAdmin:
         return 'Ban Giám Hiệu';
     }

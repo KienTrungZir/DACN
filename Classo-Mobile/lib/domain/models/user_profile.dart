@@ -7,6 +7,7 @@ class ChildSummary {
     required this.id,
     required this.fullName,
     required this.studentCode,
+    this.classId = '',
     required this.className,
     required this.homeroomTeacherName,
   });
@@ -14,6 +15,7 @@ class ChildSummary {
   final String id;
   final String fullName;
   final String studentCode;
+  final String classId;
   final String className;
   final String homeroomTeacherName;
 }
@@ -104,6 +106,7 @@ class UserProfile {
         id: (m['id'] ?? '').toString(),
         fullName: (m['fullName'] ?? '').toString(),
         studentCode: (m['studentCode'] ?? '').toString(),
+        classId: (cls?['id'] ?? '').toString(),
         className: (cls?['name'] ?? 'Chưa xếp lớp').toString(),
         homeroomTeacherName: _homeroomName(cls),
       );
@@ -161,6 +164,13 @@ class UserProfile {
             TeachingAssignment(className: '5A1', subjectName: 'Tiếng Việt'),
           ],
         );
+      case UserRole.schoolNurse:
+        return UserProfile(
+          role: session.role,
+          fullName: session.fullName,
+          schoolName: session.schoolName,
+          academicYearName: '2026-2027',
+        );
       case UserRole.schoolAdmin:
         return UserProfile(
           role: session.role,
@@ -179,6 +189,7 @@ class UserProfile {
               id: 'demo-student-1',
               fullName: 'Trần Minh Khang',
               studentCode: 'HS5A1-01',
+              classId: 'demo-class-5a1',
               className: '5A1',
               homeroomTeacherName: 'Cô Trần Thị Mai',
             ),

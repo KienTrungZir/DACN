@@ -72,6 +72,11 @@ class _AiAssistantViewState extends State<AiAssistantView> {
           'Hiện có bao nhiêu đơn nghỉ chờ duyệt?',
           'Quy định đánh giá học sinh theo Thông tư 27?',
         ];
+      case UserRole.schoolNurse:
+        return const [
+          'Quy định tiếp nhận đơn thuốc và cho học sinh uống thuốc tại trường?',
+          'Các lưu ý an toàn thực phẩm và dị ứng bán trú?',
+        ];
       case UserRole.schoolAdmin:
         return const [
           'Thống kê chuyên cần toàn trường Tiểu học Kim Đồng hôm nay?',

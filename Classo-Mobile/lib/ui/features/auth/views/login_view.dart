@@ -212,6 +212,13 @@ class _LoginViewState extends State<LoginView> {
                                   _passwordController.text = 'Password@123';
                                 },
                               ),
+                              ActionChip(
+                                label: const Text('Y tế trường', style: TextStyle(fontSize: 11)),
+                                onPressed: () {
+                                  _phoneController.text = '0900000006';
+                                  _passwordController.text = 'Password@123';
+                                },
+                              ),
                             ],
                           ),
                           const SizedBox(height: 10),

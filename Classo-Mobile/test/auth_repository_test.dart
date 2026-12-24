@@ -61,6 +61,20 @@ void main() {
         },
       });
       expect(studentSession.role, UserRole.student);
+
+      final nurseSession = AuthSession.fromJson({
+        'accessToken': 'jwt-nurse',
+        'user': {
+          'id': 'u-nurse-1',
+          'phone': '0900000006',
+          'fullName': 'Cô Nguyễn Thị Hạnh',
+          'currentRole': 'SCHOOL_NURSE',
+          'currentSchool': {'id': 's-1', 'name': 'Trường Tiểu học Kim Đồng'},
+        },
+      });
+      expect(nurseSession.role, UserRole.schoolNurse);
+      expect(nurseSession.role.apiValue, 'SCHOOL_NURSE');
+      expect(nurseSession.role.displayLabel, 'Y tế trường');
     });
   });
 }
