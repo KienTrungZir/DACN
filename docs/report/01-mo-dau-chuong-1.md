@@ -13,12 +13,11 @@
 
 - **Ngành:** CÔNG NGHỆ THÔNG TIN
 - **Giảng viên hướng dẫn:** ThS. Nguyễn Huy Cường
-- **Nhóm sinh viên thực hiện:**
+- **Sinh viên thực hiện:**
 
 | Họ và tên | Lớp | MSSV |
 |---|---|---|
 | Lê Trung Kiên | 23DTHA6 | 2380601123 |
-| Đặng Tấn Đạt | 23DTHA6 | 2380600411 |
 
 *TP. Hồ Chí Minh, 2026*
 
@@ -26,13 +25,13 @@
 
 ## LỜI CẢM ƠN
 
-Lời đầu tiên, nhóm chúng em xin gửi lời cảm ơn chân thành và sâu sắc nhất đến ThS. Nguyễn Huy Cường, người đã trực tiếp hướng dẫn, góp ý và đồng hành cùng nhóm chúng em trong suốt quá trình thực hiện Đồ án Chuyên ngành.
+Lời đầu tiên, em xin gửi lời cảm ơn chân thành và sâu sắc nhất đến ThS. Nguyễn Huy Cường, người đã trực tiếp hướng dẫn, góp ý và đồng hành cùng em trong suốt quá trình thực hiện Đồ án Chuyên ngành.
 
-Nhờ những định hướng kịp thời về kiến trúc phần mềm, thiết kế cơ sở dữ liệu và quy trình phát triển ứng dụng thực tế từ Thầy, nhóm chúng em đã từng bước giải quyết được các bài toán phức tạp về cách ly dữ liệu đa trường, bảo vệ dữ liệu học sinh, đồng bộ thời gian thực và tích hợp trí tuệ nhân tạo có kiểm soát vào hệ thống giáo dục.
+Nhờ những định hướng kịp thời về kiến trúc phần mềm, thiết kế cơ sở dữ liệu và quy trình phát triển ứng dụng thực tế từ Thầy, em đã từng bước giải quyết được các bài toán phức tạp về cách ly dữ liệu đa trường, bảo vệ dữ liệu học sinh, đồng bộ thời gian thực, giám sát an toàn AI thị giác máy tính và tích hợp trí tuệ nhân tạo có kiểm soát vào hệ thống giáo dục.
 
-Mặc dù nhóm chúng em đã nỗ lực nghiên cứu, cài đặt và kiểm thử kỹ lưỡng, nhưng do giới hạn về thời gian và kinh nghiệm thực tiễn, đồ án khó tránh khỏi những thiếu sót nhất định. Nhóm chúng em rất mong tiếp tục nhận được các ý kiến nhận xét, đóng góp quý báu từ quý Thầy Cô để sản phẩm ngày càng hoàn thiện hơn.
+Mặc dù em đã nỗ lực nghiên cứu, cài đặt và kiểm thử kỹ lưỡng, nhưng do giới hạn về thời gian và kinh nghiệm thực tiễn, đồ án khó tránh khỏi những thiếu sót nhất định. Em rất mong tiếp tục nhận được các ý kiến nhận xét, đóng góp quý báu từ quý Thầy Cô để sản phẩm ngày càng hoàn thiện hơn.
 
-Một lần nữa, nhóm chúng em xin bày tỏ lòng biết ơn sâu sắc đến Thầy và quý Thầy Cô Khoa Công nghệ Thông tin – Trường Đại học Công nghệ TP. Hồ Chí Minh. Kính chúc quý Thầy Cô luôn dồi dào sức khỏe và đạt nhiều thành công trong sự nghiệp giảng dạy và nghiên cứu.
+Một lần nữa, em xin bày tỏ lòng biết ơn sâu sắc đến Thầy và quý Thầy Cô Khoa Công nghệ Thông tin – Trường Đại học Công nghệ TP. Hồ Chí Minh. Kính chúc quý Thầy Cô luôn dồi dào sức khỏe và đạt nhiều thành công trong sự nghiệp giảng dạy và nghiên cứu.
 
 ---
 
@@ -71,7 +70,7 @@ Trong tiến trình chuyển đổi số ngành giáo dục tại Việt Nam, vi
 
 Thực trạng này làm phát sinh ba hạn chế lớn: thứ nhất là độ trễ cao trong việc báo vắng và phản hồi tình hình học tập của học sinh đến phụ huynh; thứ hai là nguy cơ sai sót, thiếu minh bạch khi sửa điểm hoặc thất lạc thông tin trong các nhóm chat đại trà; thứ ba là rủi ro rò rỉ dữ liệu cá nhân của trẻ em khi thiếu cơ chế phân quyền chặt chẽ và nhật ký truy vết theo Nghị định 13/2023/NĐ-CP của Chính phủ về bảo vệ dữ liệu cá nhân [1]. Bên cạnh đó, phụ huynh và học sinh thường gặp khó khăn khi tra cứu nhanh các văn bản quy chế nội bộ của nhà trường (quy định đánh giá, nội quy, học bổng, lịch thi) vốn nằm rải rác trong nhiều tập tin văn bản khác nhau.
 
-Xuất phát từ nhu cầu thực tiễn đó, nhóm chúng em lựa chọn thực hiện đề tài **“Classo – Nền tảng quản lý trường học và sổ liên lạc điện tử đa trường tích hợp AI RAG”**. Hệ thống được định hướng xây dựng theo kiến trúc phần mềm dạng dịch vụ đa trường (Multi-tenant SaaS), hỗ trợ đồng bộ đa nền tảng (Web và Mobile), kết hợp giao tiếp thời gian thực và trợ lý hỏi đáp trí tuệ nhân tạo áp dụng kỹ thuật tăng cường truy xuất tạo sinh (Retrieval-Augmented Generation – RAG) có kiểm soát quyền truy cập và che giấu dữ liệu định danh cá nhân (Personally Identifiable Information – PII Masking).
+Xuất phát từ nhu cầu thực tiễn đó, em lựa chọn thực hiện đề tài **“Classo – Nền tảng quản lý trường học và sổ liên lạc điện tử đa trường tích hợp AI RAG”**. Hệ thống được định hướng xây dựng theo kiến trúc phần mềm dạng dịch vụ đa trường (Multi-tenant SaaS), hỗ trợ đồng bộ đa nền tảng (Web và Mobile), kết hợp giao tiếp thời gian thực và trợ lý hỏi đáp trí tuệ nhân tạo áp dụng kỹ thuật tăng cường truy xuất tạo sinh (Retrieval-Augmented Generation – RAG) có kiểm soát quyền truy cập và che giấu dữ liệu định danh cá nhân (Personally Identifiable Information – PII Masking).
 
 ### 2. Mục đích nghiên cứu
 
@@ -86,7 +85,7 @@ Hệ thống Classo được xây dựng nhằm giải quyết các mục tiêu 
 
 - **Đối với Ban Giám Hiệu và Giáo viên:** Giảm đáng kể thời gian nhập liệu thủ công nhờ công cụ nhập/xuất Excel hàng loạt, điểm danh 1-chạm và bảng điểm thao tác phím như bảng tính; đồng thời nâng cao tính minh bạch quản trị thông qua cơ chế khóa sổ điểm theo học kỳ và nhật ký kiểm toán chi tiết mọi thao tác nhạy cảm.
 - **Đối với Phụ huynh và Học sinh:** Nắm bắt tức thì trạng thái chuyên cần, bảng điểm, nhận xét của giáo viên, thời khóa biểu, bài tập về nhà và lịch thi trên cả trình duyệt lẫn điện thoại di động; dễ dàng nộp đơn xin nghỉ học trực tuyến và tra cứu nhanh quy chế nhà trường thông qua trợ lý AI mà vẫn đảm bảo quyền riêng tư tuyệt đối.
-- **Đối với nhóm sinh viên thực hiện:** Đề tài là cơ hội vận dụng tổng hợp kiến thức chuyên ngành vào một hệ thống hoàn chỉnh theo mô hình kho mã nguồn hợp nhất (Monorepo), từ phân tích thiết kế cơ sở dữ liệu quan hệ kết hợp vector, xây dựng dịch vụ hậu đài (Backend) chuẩn phân tầng, phát triển giao diện Web/Mobile hiện đại, viết kiểm thử tự động cho đến đóng gói triển khai bằng Docker.
+- **Đối với sinh viên thực hiện:** Đề tài là cơ hội vận dụng tổng hợp kiến thức chuyên ngành vào một hệ thống hoàn chỉnh theo mô hình kho mã nguồn hợp nhất (Monorepo), từ phân tích thiết kế cơ sở dữ liệu quan hệ kết hợp vector, xây dựng dịch vụ hậu đài (Backend) chuẩn phân tầng, phát triển giao diện Web/Mobile hiện đại, tích hợp AI RAG & AI Vision, viết kiểm thử tự động cho đến đóng gói triển khai bằng Docker.
 
 ### 4. Kết cấu đề tài
 
@@ -94,7 +93,7 @@ Ngoài phần Lời mở đầu, Danh mục và Tài liệu tham khảo, nội d
 
 - **Chương 1: TỔNG QUAN** — Trình bày khảo sát hiện trạng, nhiệm vụ nghiên cứu, đối tượng và khách thể, phương pháp và phạm vi nghiên cứu, cùng tổng quan các ngôn ngữ, nền tảng và công nghệ sử dụng trong hệ thống Classo.
 - **Chương 2: CƠ SỞ LÝ THUYẾT** — Trình bày các nền tảng lý thuyết và kỹ thuật cốt lõi được áp dụng trực tiếp trong mã nguồn gồm kiến trúc đa trường và bảo vệ dữ liệu trẻ em, kiến trúc RESTful API với NestJS/Prisma, xử lý hàng đợi bất đồng bộ BullMQ và WebSocket, kiến trúc Web Next.js và Mobile Flutter, cũng như kỹ thuật AI RAG kết hợp tìm kiếm lai (Hybrid Search) và che giấu PII.
-- **Chương 3: THIẾT KẾ HỆ THỐNG VÀ KẾT QUẢ THỰC NGHIỆM** — Trình bày chi tiết phân tích thiết kế hệ thống (biểu đồ Use Case, biểu đồ Lớp, sơ đồ ERD và từ điển dữ liệu **32 bảng**, biểu đồ Hoạt động/Tuần tự gồm cả luồng RAG phân tầng và AI Camera 2 tầng, thiết kế **123 điểm cuối API**), quy trình cài đặt – triển khai – kiểm thử tự động và giao diện thực nghiệm theo từng phân hệ chức năng trên Web, Mobile và dịch vụ AI Vision.
+- **Chương 3: THIẾT KẾ HỆ THỐNG VÀ KẾT QUẢ THỰC NGHIỆM** — Trình bày chi tiết phân tích thiết kế hệ thống (biểu đồ Use Case, biểu đồ Lớp, sơ đồ ERD và từ điển dữ liệu **34 bảng**, biểu đồ Hoạt động/Tuần tự gồm cả luồng RAG phân tầng và AI Camera 2 tầng, thiết kế **135 điểm cuối API**), quy trình cài đặt – triển khai – kiểm thử tự động và giao diện thực nghiệm đầy đủ hình ảnh trên Web, Mobile và dịch vụ AI Vision.
 - **Chương 4: KẾT LUẬN VÀ KIẾN NGHỊ** — Tổng kết các kết quả đạt được, đánh giá trung thực những hạn chế còn tồn tại và đề xuất hướng phát triển tiếp theo cho hệ thống.
 
 ---
@@ -119,7 +118,7 @@ Từ thực trạng trên, việc xây dựng một nền tảng quản lý trư
 
 Nhiệm vụ trọng tâm của đề tài là phân tích, thiết kế, cài đặt và kiểm thử hoàn chỉnh hệ thống **Classo** theo mô hình kho mã nguồn hợp nhất (Monorepo), giải quyết trọn vẹn từ hạ tầng cơ sở dữ liệu, dịch vụ hậu đài đến giao diện Web và Mobile. Cụ thể, đề tài thực hiện các nhóm nhiệm vụ chính sau:
 
-1. **Xây dựng nền tảng quản trị trường học đa trường (Trường Tiểu học Kim Đồng):** Thiết kế cơ sở dữ liệu **32 bảng** trên PostgreSQL gắn mã định danh trường (`school_id`), xây dựng cơ chế xác thực JSON Web Token (JWT) kết hợp băm mật khẩu Argon2, phân quyền kiểm soát truy cập theo vai trò (RBAC gồm 06 vai trò kể cả Y tế trường `SCHOOL_NURSE`) và thuộc tính (ABAC); phát triển đầy đủ các phân hệ quản trị học vụ, nhập/xuất Excel BullMQ, Camera lớp học & AI an toàn 2 tầng, Phiếu đồng ý điện tử, Học phí VietQR và Dặn uống thuốc bán trú.
+1. **Xây dựng nền tảng quản trị trường học đa trường (Trường Tiểu học Kim Đồng):** Thiết kế cơ sở dữ liệu **34 bảng** trên PostgreSQL gắn mã định danh trường (`school_id`), xây dựng cơ chế xác thực JSON Web Token (JWT) kết hợp băm mật khẩu Argon2, phân quyền kiểm soát truy cập theo vai trò (RBAC gồm 06 vai trò kể cả Y tế trường `SCHOOL_NURSE`) và thuộc tính (ABAC); phát triển đầy đủ các phân hệ quản trị học vụ, nhập/xuất Excel BullMQ, Camera lớp học & AI an toàn 2 tầng, Phiếu đồng ý điện tử, Học phí VietQR, Dặn uống thuốc bán trú và Cắt cơm – Dị ứng thực phẩm.
 2. **Xây dựng phân hệ nghiệp vụ học tập và đánh giá:** Phát triển chức năng điểm danh 1-chạm kèm cảnh báo vắng mặt thời gian thực; xây dựng quy trình nộp và phê duyệt đơn xin nghỉ học trực tuyến tự động cập nhật trạng thái nghỉ có phép sang bảng điểm danh; thiết kế sổ điểm điện tử hỗ trợ nhập liệu liên tục bằng bàn phím, tự động tính điểm trung bình có trọng số, bắt buộc nhập lý do khi sửa điểm đã lưu, cho phép Ban Giám Hiệu khóa/mở khóa sổ điểm theo kỳ và tra cứu nhật ký kiểm toán.
 3. **Xây dựng hệ sinh thái giao tiếp thời gian thực và hỗ trợ học tập:** Triển khai hộp thư thông báo phân cấp (toàn trường, khối, lớp, cá nhân), bảng tin trường học (School Feed), thời khóa biểu tuần, quản lý bài tập về nhà và lịch thi, cùng hệ thống nhắn tin thời gian thực (Chat lớp học và Chat 1-1 riêng tư giữa giáo viên với phụ huynh) qua WebSocket.
 4. **Phát triển ứng dụng di động Flutter và đóng gói triển khai:** Xây dựng ứng dụng di động đa nền tảng (`Classo-Mobile`) theo kiến trúc phân tầng, tách biệt giao diện cho cả 4 vai trò, hỗ trợ lưu đệm ngoại tuyến (`shared_preferences`) và đăng ký mã thiết bị nhận thông báo đẩy (FCM); đồng thời đóng gói toàn bộ hệ thống bằng Docker Compose và Nginx Reverse Proxy phục vụ triển khai thử nghiệm.
@@ -147,7 +146,7 @@ Nhiệm vụ trọng tâm của đề tài là phân tích, thiết kế, cài �
 
 Đề tài tập trung xây dựng trọn bộ hệ thống **Classo** gồm 04 thành phần chính trong cùng một Monorepo:
 
-1. **Dịch vụ hậu đài (`Classo-Backend`) & AI Vision (`Classo-Vision`):** **20 module nghiệp vụ**, **24 bộ điều khiển (Controller)** với **123 điểm cuối (Endpoint) REST API** mang tiền tố `/api/v1`, **01 cổng WebSocket `/realtime`** và dịch vụ Python **AI Thị giác máy tính 2 tầng** (`YOLO11s-pose + BoT-SORT + Face Blur NĐ 13 + Gemini Vision`).
+1. **Dịch vụ hậu đài (`Classo-Backend`) & AI Vision (`Classo-Vision`):** **21 module nghiệp vụ**, **25 bộ điều khiển (Controller)** với **135 điểm cuối (Endpoint) REST API** mang tiền tố `/api/v1`, **01 cổng WebSocket `/realtime`** và dịch vụ Python **AI Thị giác máy tính 2 tầng** (`YOLO11s-pose + BoT-SORT + Face Blur NĐ 13 + Gemini Vision`).
 2. **Ứng dụng Web (`Classo-Frontend`):** 23 trang giao diện phục vụ đầy đủ 04 nhóm người dùng (Ban Giám Hiệu, Giáo viên, Phụ huynh, Học sinh), tích hợp giao tiếp thời gian thực và trợ lý AI RAG.
 3. **Ứng dụng di động (`Classo-Mobile`):** 09 màn hình gốc (Native UI) viết bằng Flutter/Dart, hỗ trợ cả 04 vai trò (tối ưu trải nghiệm cho Phụ huynh và Học sinh), tích hợp lưu đệm ngoại tuyến và cấu hình thông báo đẩy.
 4. **Hạ tầng triển khai (`Classo-Infra`):** Bộ cấu hình Docker Compose cho môi trường phát triển (PostgreSQL 16 tích hợp `pgvector`, Redis 7, Adminer) và môi trường sản xuất (5 container kèm Nginx Reverse Proxy).
@@ -175,7 +174,7 @@ Hệ sinh thái giao diện sử dụng **Tailwind CSS 3.4** theo hướng lớp
 ### 1.5.4 Hệ quản trị CSDL PostgreSQL 16 (`pgvector`), Prisma ORM và Redis 7 (BullMQ)
 
 - **PostgreSQL 16 (`pgvector/pgvector:pg16`):** Hệ quản trị cơ sở dữ liệu quan hệ mã nguồn mở mạnh mẽ, đảm bảo toàn vẹn giao dịch ACID, hỗ trợ kiểu dữ liệu bán cấu trúc `JSONB` (lưu cấu hình động của trường như học kỳ đã khóa sổ và thời khóa biểu), chỉ mục tìm kiếm toàn văn (`tsvector` + GIN) và phần mở rộng `pgvector` lưu trữ vector 768 chiều kèm chỉ mục HNSW cho bài toán AI RAG [6].
-- **Prisma ORM (phiên bản 5.14):** Công cụ ánh xạ đối tượng – quan hệ cho phép định nghĩa lược đồ **32 bảng dữ liệu** khai báo tại `prisma/schema.prisma`, quản lý 06 phiên bản di trú cơ sở dữ liệu (Migration) và tự động sinh kiểu dữ liệu TypeScript an toàn truy vấn [5].
+- **Prisma ORM (phiên bản 5.14):** Công cụ ánh xạ đối tượng – quan hệ cho phép định nghĩa lược đồ **34 bảng dữ liệu** khai báo tại `prisma/schema.prisma`, quản lý 07 phiên bản di trú cơ sở dữ liệu (Migration) và tự động sinh kiểu dữ liệu TypeScript an toàn truy vấn [5].
 - **Redis 7 và BullMQ:** Redis (chạy ở chế độ lưu bền vững AOF) kết hợp thư viện **BullMQ (`@nestjs/bullmq`)** đảm nhiệm hàng đợi xử lý tác vụ nền bất đồng bộ [9], tránh làm nghẽn luồng HTTP chính khi nhập hàng trăm học sinh từ Excel, gửi thông báo diện rộng hoặc băm/nhúng tài liệu AI RAG.
 
 ### 1.5.5 Giao tiếp thời gian thực Socket.io và Thông báo đẩy (FCM)
@@ -189,5 +188,5 @@ Phân hệ `RagModule` tích hợp **Google Gemini API** [12] cho hai tác vụ 
 ### 1.5.7 Các công cụ đóng gói, kiểm thử và môi trường phát triển
 
 - **Quản lý Monorepo:** `pnpm` workspace quản lý tập trung `Classo-Backend` và `Classo-Frontend`.
-- **Kiểm thử tự động:** **Jest** (`ts-jest`) cho **14 bộ kiểm thử đơn vị và cách ly đa trường ở Backend (59 kịch bản kiểm thử)**; **Next.js Build (34/34 trang)** + **Playwright** cho 03 bộ kiểm thử đầu cuối (E2E) ở Frontend; **Flutter Test** cho 04 tệp kiểm thử (6 kịch bản) ở Mobile; và thực nghiệm suy luận GPU RTX 3050 cho `Classo-Vision`.
+- **Kiểm thử tự động:** **Jest** (`ts-jest`) cho **14 bộ kiểm thử đơn vị và cách ly đa trường ở Backend (59 kịch bản kiểm thử)**; **Next.js Build (38/38 trang)** + **Playwright** cho 03 bộ kiểm thử đầu cuối (E2E) ở Frontend; **Flutter Test** cho 04 tệp kiểm thử (6 kịch bản) ở Mobile; và thực nghiệm suy luận GPU RTX 3050 cho `Classo-Vision`.
 - **Đóng gói và triển khai:** **Docker** và **Docker Compose** (đa tầng – Multi-stage build với tài khoản không phải `root`), **Nginx 1.27** đóng vai trò máy chủ ủy quyền ngược (Reverse Proxy) điều phối cả lưu lượng REST API và WebSocket Upgrade, **Adminer** hỗ trợ quản trị cơ sở dữ liệu trong môi trường phát triển, và **Git/GitHub** quản lý phiên bản mã nguồn.

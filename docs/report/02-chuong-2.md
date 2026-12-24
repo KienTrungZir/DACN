@@ -36,7 +36,7 @@ Tại tầng máy chủ, **NestJS** [3] áp dụng kiến trúc phân tách theo
 
 **Prisma ORM** [5] định nghĩa toàn bộ cấu trúc dữ liệu trong tệp khai báo tập trung `prisma/schema.prisma`, sau đó sinh ra `PrismaClient` khớp tuyệt đối với kiểu dữ liệu TypeScript. Điều này loại bỏ hầu hết lỗi sai tên cột lúc chạy và ngăn chặn lỗ hổng tiêm mã SQL (SQL Injection) nhờ truy vấn tham số hóa.
 
-Để đảm bảo khả năng mở rộng hệ thống lâu dài mà không làm mất dữ liệu cũ, nhóm chúng em áp dụng **Nguyên tắc Mỏ neo (Core Anchor Architecture)**: 06 bảng cốt lõi (`schools`, `users`, `students`, `teachers`, `classes`, `academic_years`) giữ cấu trúc ổn định; mọi phân hệ mở rộng sau này (như `homeworks`, `exam_schedules`, `device_tokens`, `rag_documents`, `document_chunks`) đều được thiết kế dạng bảng vệ tinh có khóa ngoại trỏ về các bảng mỏ neo và bắt buộc kèm `school_id`. Đồng thời, các cấu hình động theo từng trường như danh sách học kỳ đã khóa sổ (`lockedSemesters`) và lưới thời khóa biểu tuần (`timetables`) được lưu trong trường bán cấu trúc `settings` kiểu `JSONB` của bảng `schools`.
+Để đảm bảo khả năng mở rộng hệ thống lâu dài mà không làm mất dữ liệu cũ, em áp dụng **Nguyên tắc Mỏ neo (Core Anchor Architecture)**: 06 bảng cốt lõi (`schools`, `users`, `students`, `teachers`, `classes`, `academic_years`) giữ cấu trúc ổn định; mọi phân hệ mở rộng sau này (như `homeworks`, `exam_schedules`, `device_tokens`, `rag_documents`, `document_chunks`, `classroom_cameras`, `camera_alert_events`, `consent_forms`, `tuition_invoices`, `medication_requests`, `meal_cut_requests`, `student_dietary_profiles`) đều được thiết kế dạng bảng vệ tinh có khóa ngoại trỏ về các bảng mỏ neo và bắt buộc kèm `school_id`. Đồng thời, các cấu hình động theo từng trường như danh sách học kỳ đã khóa sổ (`lockedSemesters`) và lưới thời khóa biểu tuần (`timetables`) được lưu trong trường bán cấu trúc `settings` kiểu `JSONB` của bảng `schools`.
 
 ## 2.3 Xử lý bất đồng bộ (Message Queue) và Giao tiếp thời gian thực (WebSockets)
 
@@ -78,7 +78,7 @@ flowchart LR
     end
 
     subgraph Data["Tầng Lưu trữ & Hàng đợi"]
-        PG[("PostgreSQL 16 + pgvector\n32 bảng Multi-tenant (school_id)")]
+        PG[("PostgreSQL 16 + pgvector\n34 bảng Multi-tenant (school_id)")]
         Redis[("Redis 7 + BullMQ\n4 Hàng đợi nền")]
     end
 
@@ -107,7 +107,7 @@ flowchart LR
 
 ### 2.4.1 Next.js App Router và Trải nghiệm nhập liệu tốc độ cao (Zero-Lag UX)
 
-**Next.js 14 App Router** [4] tổ chức cây định tuyến dựa trên cấu trúc thư mục (`src/app/`), hỗ trợ bố cục lồng nhau (`layout.tsx`) riêng biệt cho từng cổng người dùng (`/admin/layout.tsx`, `/teacher/layout.tsx`). Nhóm chúng em kết hợp **TanStack Query** để đồng bộ và lưu đệm trạng thái dữ liệu từ máy chủ, **TanStack Table** để hiển thị bảng danh sách giáo viên, học sinh và nhật ký kiểm toán có lọc/tìm kiếm nhanh, cùng thiết kế giao diện sổ điểm điện tử tại `/teacher/grades` cho phép giáo viên di chuyển giữa các ô điểm bằng phím mũi tên (`↑ ↓ ← →`) và phím `Enter` như bảng tính Excel, tự động kiểm tra miền giá trị `0–10` và tính toán điểm trung bình tức thì phía trình duyệt trước khi gửi lưu hàng loạt.
+**Next.js 14 App Router** [4] tổ chức cây định tuyến dựa trên cấu trúc thư mục (`src/app/`), hỗ trợ bố cục lồng nhau (`layout.tsx`) riêng biệt cho từng cổng người dùng (`/admin/layout.tsx`, `/teacher/layout.tsx`). Em kết hợp **TanStack Query** để đồng bộ và lưu đệm trạng thái dữ liệu từ máy chủ, **TanStack Table** để hiển thị bảng danh sách giáo viên, học sinh và nhật ký kiểm toán có lọc/tìm kiếm nhanh, cùng thiết kế giao diện sổ điểm điện tử tại `/teacher/grades` cho phép giáo viên di chuyển giữa các ô điểm bằng phím mũi tên (`↑ ↓ ← →`) và phím `Enter` như bảng tính Excel, tự động kiểm tra miền giá trị `0–10` và tính toán điểm trung bình tức thì phía trình duyệt trước khi gửi lưu hàng loạt.
 
 ### 2.4.2 Kiến trúc phân tầng Flutter, Định tuyến khai báo và Lưu đệm ngoại tuyến
 

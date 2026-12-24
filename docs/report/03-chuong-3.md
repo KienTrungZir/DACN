@@ -316,9 +316,9 @@ classDiagram
 
 *Hình 3.2: Biểu đồ Lớp (Class Diagram) chi tiết của hệ thống Classo.*
 
-### 3.1.3 Thiết kế Cơ sở dữ liệu (ERD và Từ điển dữ liệu 32 bảng)
+### 3.1.3 Thiết kế Cơ sở dữ liệu (ERD và Từ điển dữ liệu 34 bảng)
 
-Cơ sở dữ liệu Classo được triển khai trên PostgreSQL 16 tích hợp phần mở rộng `pgvector`, định nghĩa bởi **32 bảng dữ liệu** (tuân thủ nghiêm ngặt kiến trúc **Mỏ neo – Bảng vệ tinh** và cột cách ly đa trường `school_id`) cùng 05 kiểu liệt kê (`Role` gồm 06 vai trò kể cả `SCHOOL_NURSE`, `AttendanceStatus`, `LeaveStatus`, `AssessmentType`, `SchoolStatus`) trong `Classo-Backend/prisma/schema.prisma`.
+Cơ sở dữ liệu Classo được triển khai trên PostgreSQL 16 tích hợp phần mở rộng `pgvector`, định nghĩa bởi **34 bảng dữ liệu** (tuân thủ nghiêm ngặt kiến trúc **Mỏ neo – Bảng vệ tinh** và cột cách ly đa trường `school_id`) cùng 05 kiểu liệt kê (`Role` gồm 06 vai trò kể cả `SCHOOL_NURSE`, `AttendanceStatus`, `LeaveStatus`, `AssessmentType`, `SchoolStatus`) trong `Classo-Backend/prisma/schema.prisma`.
 
 ```mermaid
 erDiagram
@@ -365,11 +365,13 @@ erDiagram
     tuition_invoices ||--o{ tuition_payments : "doi_soat_vietqr"
     students ||--o{ medication_requests : "phieu_dan_thuoc"
     medication_requests ||--o{ medication_logs : "nhat_ky_uong_thuoc"
+    students ||--o{ meal_cut_requests : "bao_cat_com"
+    students ||--o| student_dietary_profiles : "di_ung_thuc_pham"
 ```
 
-*Hình 3.3: Sơ đồ thực thể liên kết (ERD) cơ sở dữ liệu đa trường Classo (32 bảng).*
+*Hình 3.3: Sơ đồ thực thể liên kết (ERD) cơ sở dữ liệu đa trường Classo (34 bảng).*
 
-Dưới đây là từ điển dữ liệu chi tiết cho toàn bộ **32 bảng** trong cơ sở dữ liệu thực tế:
+Dưới đây là từ điển dữ liệu chi tiết cho toàn bộ **34 bảng** trong cơ sở dữ liệu thực tế:
 
 #### Bảng 3.1.3.1: Bảng `schools` (Trường học – Tenant gốc)
 
@@ -830,6 +832,33 @@ Dưới đây là từ điển dữ liệu chi tiết cho toàn bộ **32 bảng
 | `status` | `VARCHAR` | Default `GIVEN` | Kết quả (`GIVEN` – Đã uống đủ / `SKIPPED` – Bỏ cữ có lý do) |
 | `note` / `administered_at` | `TEXT` / `TIMESTAMP` | Nullable / NOT NULL | Ghi chú tình trạng bé sau uống và thời điểm ghi nhận |
 
+#### Bảng 3.1.3.33: Bảng `meal_cut_requests` (Báo Cắt cơm Bán trú trước 08:00)
+
+| Tên trường | Kiểu dữ liệu | Khóa | Mô tả |
+|---|---|---|---|
+| `id` | `UUID` | PK | Mã định danh lượt báo cắt cơm |
+| `school_id` | `UUID` | FK (`schools`), Index | Mã trường học |
+| `student_id` | `UUID` | FK (`students`), Unique tổ hợp | Học sinh không ăn bán trú trong ngày |
+| `parent_id` | `UUID` | FK (`users`), NOT NULL | Phụ huynh thực hiện báo cắt cơm |
+| `meal_date` | `DATE` | Unique tổ hợp, Index | Ngày cắt cơm (bắt buộc báo trước 08:00 sáng) |
+| `reason` | `TEXT` | Nullable | Lý do cắt cơm (về nhà ăn trưa / nghỉ học) |
+| `refund_amount` | `INTEGER` | Default `35000` | Số tiền hoàn trừ suất ăn bán trú (VNĐ) |
+| `status` | `VARCHAR` | Default `CONFIRMED` | Trạng thái (`CONFIRMED`, `CANCELLED`) |
+| `created_at` / `updated_at` | `TIMESTAMP` | NOT NULL | Thời điểm tạo và cập nhật |
+
+#### Bảng 3.1.3.34: Bảng `student_dietary_profiles` (Hồ sơ Dị ứng Thực phẩm Bán trú)
+
+| Tên trường | Kiểu dữ liệu | Khóa | Mô tả |
+|---|---|---|---|
+| `id` | `UUID` | PK | Mã định danh hồ sơ dinh dưỡng |
+| `school_id` | `UUID` | FK (`schools`), Index | Mã trường học |
+| `student_id` | `UUID` | FK (`students`), Unique | Mỗi học sinh có 01 hồ sơ dị ứng riêng |
+| `allergens` | `JSONB` | Default `[]` | Danh sách tác nhân dị ứng (hải sản, sữa bò, đậu phộng...) |
+| `other_allergy` | `TEXT` | Nullable | Ghi chú dị ứng khác |
+| `substitute_note` | `TEXT` | Nullable | Món ăn thay thế nhà bếp cần chuẩn bị khay riêng |
+| `updated_by` | `UUID` | FK (`users`), Nullable | Phụ huynh hoặc Y tế trường cập nhật gần nhất |
+| `created_at` / `updated_at` | `TIMESTAMP` | NOT NULL | Thời điểm tạo và cập nhật |
+
 ### 3.1.4 Biểu đồ Hoạt động và Tuần tự
 
 Hai quy trình nghiệp vụ tiêu biểu nhất của hệ thống — (1) luồng nộp và phê duyệt đơn xin nghỉ học tự động đồng bộ sang sổ điểm danh và (2) luồng hỏi đáp Trợ lý AI RAG có tiền lọc quyền, che giấu PII và gọi công cụ — được mô hình hóa lần lượt tại **Hình 3.4** và **Hình 3.5**.
@@ -930,9 +959,9 @@ sequenceDiagram
 
 ### 3.1.5 Thiết kế RESTful API và Sự kiện WebSocket
 
-Toàn bộ giao tiếp giữa máy khách (Web/Mobile/Edge AI) và dịch vụ hậu đài tuân thủ chuẩn RESTful với tiền tố `/api/v1` và được tài liệu hóa tự động bằng Swagger tại `/api/docs`. **Bảng 3.1.5.1** tổng hợp **24 bộ điều khiển (123 điểm cuối REST)** và **Bảng 3.1.5.2** liệt kê các sự kiện WebSocket trên không gian tên `/realtime`.
+Toàn bộ giao tiếp giữa máy khách (Web/Mobile/Edge AI) và dịch vụ hậu đài tuân thủ chuẩn RESTful với tiền tố `/api/v1` và được tài liệu hóa tự động bằng Swagger tại `/api/docs`. **Bảng 3.1.5.1** tổng hợp **25 bộ điều khiển (135 điểm cuối REST)** và **Bảng 3.1.5.2** liệt kê các sự kiện WebSocket trên không gian tên `/realtime`.
 
-#### Bảng 3.1.5.1: Tổng hợp các nhóm điểm cuối RESTful API (tiền tố `/api/v1` — 123 điểm cuối)
+#### Bảng 3.1.5.1: Tổng hợp các nhóm điểm cuối RESTful API (tiền tố `/api/v1` — 135 điểm cuối)
 
 | Nhóm API (Controller) | Số lượng | Các điểm cuối tiêu biểu | Vai trò được phép |
 |---|---:|---|---|
@@ -955,7 +984,8 @@ Toàn bộ giao tiếp giữa máy khách (Web/Mobile/Edge AI) và dịch vụ h
 | `/consents` | 7 | CRUD phiếu đồng ý điện tử, ký xác nhận (`APPROVED`/`DECLINED`), thống kê chưa phản hồi & nhắc lại | `SCHOOL_ADMIN`/`TEACHER` (tạo/theo dõi), `PARENT` (ký xác nhận) |
 | `/tuition` | 5 | Phát hành hóa đơn theo lớp, sinh mã VietQR động, `POST /webhook/:provider` (SePay/payOS/Casso), `PATCH /invoices/:id/verify-payment` | `SCHOOL_ADMIN` (phát hành/duyệt), `PARENT` (chỉ xem & quét VietQR), Webhook ngân hàng |
 | `/medications` | 5 | Nộp phiếu dặn thuốc (bắt buộc ảnh đơn), Y tế trường duyệt, ghi nhận từng cữ uống thuốc (`MedicationLog`) | `PARENT` (nộp/xem), `SCHOOL_NURSE`/`SCHOOL_ADMIN` (duyệt), `SCHOOL_NURSE`/`TEACHER` (ghi cữ uống) |
-| `/parent` (`parent-portal`) | 2 | `GET /today` (Trung tâm Việc cần làm hôm nay), `GET /weekly-digest` (Tóm tắt tuần cho phụ huynh) | `PARENT` |
+| `/parent` (`parent-portal`) | 4 | `GET /today` (Action Center), `GET /weekly-digest`, `GET /timetable`, `GET /teacher/checklist` | `PARENT`, `TEACHER` |
+| `/meals` | 7 | Báo cắt cơm trước 08:00, hủy cắt cơm, tổng hợp danh sách cắt cơm theo lớp/trường cho bếp bán trú, cập nhật hồ sơ dị ứng thực phẩm | `PARENT` (báo cắt cơm/dị ứng), `SCHOOL_ADMIN`/`TEACHER` (chốt suất ăn) |
 | `/health` | 1 | `GET /` (kiểm tra trạng thái API & PostgreSQL) | Công khai |
 
 #### Bảng 3.1.5.2: Danh mục sự kiện thời gian thực WebSocket (namespace `/realtime`)
@@ -979,14 +1009,14 @@ Toàn bộ giao tiếp giữa máy khách (Web/Mobile/Edge AI) và dịch vụ h
 Hệ thống được phát triển và kiểm chứng trên môi trường Windows/Linux với các phiên bản công cụ sau:
 
 - **Hạ tầng dữ liệu (`Classo-Infra/docker-compose.yml`):** Docker Desktop vận hành 03 container gồm `pgvector/pgvector:pg16` (cổng `5433:5432`), `redis:7-alpine` bật chế độ lưu bền vững `--appendonly yes` (cổng `6379:6379`) và `adminer:latest` (cổng `8082:8080`). Khởi chạy bằng lệnh `pnpm infra:up`.
-- **Backend (`Classo-Backend`):** Node.js 20+, `pnpm`, chạy `npx prisma migrate deploy` để áp dụng đầy đủ 06 bản di trú CSDL (32 bảng + `pgvector`), chạy `npx prisma db seed` để nạp dữ liệu chuẩn Cấp 1 của **Trường Tiểu học Kim Đồng (`TH-KD`, Khối 1–5, 32 học sinh, 6 lớp `1A1`–`5A2`, 11 CBGV + Y tế trường `SCHOOL_NURSE`, 27 phụ huynh với 5 gia đình 2 con)**, sau đó khởi động máy chủ qua `pnpm dev:backend` (cổng `4100`, Swagger tại `/api/docs`).
-- **Frontend Web (`Classo-Frontend`):** Khởi động ứng dụng Next.js 14 bằng `pnpm dev:frontend` (lắng nghe tại cổng `3100`, gồm 34 trang).
+- **Backend (`Classo-Backend`):** Node.js 20+, `pnpm`, chạy `npx prisma migrate deploy` để áp dụng đầy đủ **07 bản di trú CSDL (34 bảng + `pgvector`)**, chạy `npx prisma db seed` để nạp dữ liệu chuẩn Cấp 1 của **Trường Tiểu học Kim Đồng (`TH-KD`, Khối 1–5, 32 học sinh, 6 lớp `1A1`–`5A2`, 11 CBGV + Y tế trường `SCHOOL_NURSE`, 27 phụ huynh với 5 gia đình 2 con)**, sau đó khởi động máy chủ qua `pnpm dev:backend` (cổng `4100`, Swagger tại `/api/docs`).
+- **Frontend Web (`Classo-Frontend`):** Khởi động ứng dụng Next.js 14 bằng `pnpm dev:frontend` (lắng nghe tại cổng `3100`, gồm **38 trang**).
 - **Dịch vụ AI Vision (`Classo-Vision`):** Python 3.12 + PyTorch CUDA (`NVIDIA GeForce RTX 3050`), `ultralytics` (`YOLO11s-pose`), `BoT-SORT`, `FastAPI` (`uvicorn worker:app --port 8100`) và Notebook Google Colab (`Classo_Vision_Colab.ipynb`).
 - **Mobile App (`Classo-Mobile`):** Flutter SDK (`>=3.22.0`) và Android Studio; chạy `flutter pub get`, kiểm thử bằng `flutter test` và chạy trên máy ảo Android/thiết bị thật bằng `flutter run`.
 
 ### 3.2.2 Kiến trúc đóng gói Production bằng Docker và Nginx
 
-Để sẵn sàng triển khai thử nghiệm thực tế (Pilot) tại trường học, nhóm chúng em đã cấu hình bộ đóng gói sản xuất trong `Classo-Infra/docker-compose.prod.yml` và `Classo-Infra/nginx/classo.conf`:
+Để sẵn sàng triển khai thử nghiệm thực tế (Pilot) tại trường học, em đã cấu hình bộ đóng gói sản xuất trong `Classo-Infra/docker-compose.prod.yml` và `Classo-Infra/nginx/classo.conf`:
 
 - **Đóng gói Multi-stage không chạy quyền `root`:** Cả `Classo-Backend/Dockerfile` (tự động chạy `prisma migrate deploy` trước khi khởi động và kiểm tra sức khỏe qua `GET /api/v1/health`) và `Classo-Frontend/Dockerfile` (chế độ `NEXT_OUTPUT=standalone` tối ưu dung lượng ảnh Docker) đều sử dụng người dùng không đặc quyền.
 - **Cô lập mạng nội bộ và Nginx Reverse Proxy:** 05 container (`postgres`, `redis`, `backend`, `frontend`, `nginx`) vận hành trong mạng nội bộ Docker; chỉ cổng HTTP/HTTPS của Nginx được mở ra ngoài. Nginx đảm nhiệm định tuyến `/api/` về Backend, hỗ trợ nâng cấp giao thức WebSocket (`Upgrade`, `Connection "upgrade"`) cho `/socket.io/`, nén Gzip và chèn các tiêu đề bảo mật HTTP. Cấu hình đã được kiểm chứng hợp lệ bằng lệnh `docker compose config --quiet` (mã thoát `0`).
@@ -1001,7 +1031,7 @@ Toàn bộ các phân hệ nghiệp vụ cốt lõi, cơ chế cách ly đa trư
 |---|---|---|---|
 | **Backend Unit & Security** (`Classo-Backend`) | Jest (`ts-jest`) | 14 bộ kiểm thử (`students-excel`, `attendance`, `leave-requests`, `grades`, `audit`, `notifications`, `feed`, `timetable`, `chat`, `learning`, `rag`, `cameras`, `parent-modules`, `tenant-isolation`) | **14/14 suites – 59/59 tests PASS**, `nest build` PASS (0 lỗi) |
 | **Cách ly Đa trường & Bảo mật** | `tenant-isolation.spec.ts`, `cameras.service.spec.ts` | Kiểm chứng `RateLimitGuard` (429), `RolesGuard` (403), chặn đọc chéo `schoolId`, chặn phụ huynh xem đơn/camera lớp khác hoặc giờ ngủ trưa bán trú, chặn `STUDENT` xem camera, chặn rò rỉ tài liệu RAG liên vai trò | **PASS 100%** |
-| **Frontend Build & E2E** (`Classo-Frontend`) | Next.js Build + Playwright | Kiểm tra biên dịch tĩnh **34 trang** (gồm `/admin/cameras`, `/admin/tuition`, `/parent/weekly-digest`, `/parent/consents`, `/parent/tuition`, `/parent/medications`, `/teacher/consents`, `/teacher/medications`) và 03 kịch bản E2E | **34/34 pages build PASS** (0 lỗi TS/ESLint); 03 kịch bản Playwright sẵn sàng |
+| **Frontend Build & E2E** (`Classo-Frontend`) | Next.js Build + Playwright | Kiểm tra biên dịch tĩnh **38 trang** (gồm `/admin/cameras`, `/admin/tuition`, `/admin/meals`, `/admin/consents`, `/admin/medications`, `/parent/weekly-digest`, `/parent/meals`, `/parent/timetable`, `/parent/consents`, `/parent/tuition`, `/parent/medications`, `/teacher/checklist`, `/teacher/meals`, `/teacher/consents`, `/teacher/medications`) và 03 kịch bản E2E | **38/38 pages build PASS** (0 lỗi TS/ESLint); 03 kịch bản Playwright sẵn sàng |
 | **AI Vision 2 Tầng** (`Classo-Vision`) | PyTorch CUDA (RTX 3050) + AIRTLab CCTV | Chạy suy luận `YOLO11s-pose + BoT-SORT + Face Blur NĐ 13` trên 05 clip CCTV thật (`cam_alert_pushing.mp4` & `cam_normal_1..4.mp4`) | Bắt chuẩn **1/1 sự cố xô xát** (`v=5.25 scales/s`, `IoU=0.233`), **0 báo nhầm** trên 4 clip thường |
 | **Mobile App** (`Classo-Mobile`) | `flutter test` | 04 tệp kiểm thử (`app_smoke_test`, `auth_repository_test` cho đủ 4 vai trò, `offline_cache_service_test`, `portal_repository_test`) | **6/6 tests PASS** |
 

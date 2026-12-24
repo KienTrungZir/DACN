@@ -1,6 +1,7 @@
 import os
 import re
 from pathlib import Path
+from PIL import Image as PilImage
 from docx import Document
 from docx.shared import Cm, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -10,7 +11,10 @@ from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import qn, nsdecls
 
 BASE_DIR = Path(__file__).resolve().parent
+IMG_DIR = BASE_DIR / "images"
 OUTPUT_PATH = BASE_DIR / "BaoCao_DoAnChuyenNganh_Classo.docx"
+FINAL_OUTPUT_PATH = BASE_DIR / "BaoCao_DoAnChuyenNganh_Classo_FINAL.docx"
+DIAGRAM_COUNTER = [0]
 
 
 def set_cell_shading(cell, fill_hex: str):
@@ -263,17 +267,16 @@ def build_cover_page(doc: Document):
     p7 = doc.add_paragraph()
     p7.paragraph_format.left_indent = Cm(2.0)
     p7.paragraph_format.space_after = Pt(6)
-    r = p7.add_run("Nhóm sinh viên thực hiện:")
+    r = p7.add_run("Sinh viên thực hiện:")
     r.font.name = "Times New Roman"
     r.font.size = Pt(13)
 
-    tbl = doc.add_table(rows=3, cols=3)
+    tbl = doc.add_table(rows=2, cols=3)
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     remove_table_borders(tbl)
     rows_data = [
         ("Họ và tên", "Lớp", "MSSV"),
         ("Lê Trung Kiên", "23DTHA6", "2380601123"),
-        ("Đặng Tấn Đạt", "23DTHA6", "2380600411"),
     ]
     col_widths = [Cm(5.8), Cm(3.2), Cm(3.8)]
     for i, rdata in enumerate(rows_data):
@@ -313,10 +316,10 @@ def build_front_matter(doc: Document):
     r.bold = True
 
     thanks_paras = [
-        "Lời đầu tiên, nhóm chúng em xin gửi lời cảm ơn chân thành và sâu sắc nhất đến ThS. Nguyễn Huy Cường, người đã trực tiếp hướng dẫn, góp ý và đồng hành cùng nhóm chúng em trong suốt quá trình thực hiện Đồ án Chuyên ngành.",
-        "Nhờ những định hướng kịp thời về kiến trúc phần mềm, thiết kế cơ sở dữ liệu và quy trình phát triển ứng dụng thực tế từ Thầy, nhóm chúng em đã từng bước giải quyết được các bài toán phức tạp về cách ly dữ liệu đa trường, bảo vệ dữ liệu học sinh, đồng bộ thời gian thực và tích hợp trí tuệ nhân tạo có kiểm soát vào hệ thống giáo dục.",
-        "Mặc dù nhóm chúng em đã nỗ lực nghiên cứu, cài đặt và kiểm thử kỹ lưỡng, nhưng do giới hạn về thời gian và kinh nghiệm thực tiễn, đồ án khó tránh khỏi những thiếu sót nhất định. Nhóm chúng em rất mong tiếp tục nhận được các ý kiến nhận xét, đóng góp quý báu từ quý Thầy Cô để sản phẩm ngày càng hoàn thiện hơn.",
-        "Một lần nữa, nhóm chúng em xin bày tỏ lòng biết ơn sâu sắc đến Thầy và quý Thầy Cô Khoa Công nghệ Thông tin – Trường Đại học Công nghệ TP. Hồ Chí Minh. Kính chúc quý Thầy Cô luôn dồi dào sức khỏe và đạt nhiều thành công trong sự nghiệp giảng dạy và nghiên cứu.",
+        "Lời đầu tiên, em xin gửi lời cảm ơn chân thành và sâu sắc nhất đến ThS. Nguyễn Huy Cường, người đã trực tiếp hướng dẫn, góp ý và đồng hành cùng em trong suốt quá trình thực hiện Đồ án Chuyên ngành.",
+        "Nhờ những định hướng kịp thời về kiến trúc phần mềm, thiết kế cơ sở dữ liệu và quy trình phát triển ứng dụng thực tế từ Thầy, em đã từng bước giải quyết được các bài toán phức tạp về cách ly dữ liệu đa trường, bảo vệ dữ liệu học sinh, đồng bộ thời gian thực, giám sát an toàn AI thị giác máy tính và tích hợp trí tuệ nhân tạo có kiểm soát vào hệ thống giáo dục.",
+        "Mặc dù em đã nỗ lực nghiên cứu, cài đặt và kiểm thử kỹ lưỡng, nhưng do giới hạn về thời gian và kinh nghiệm thực tiễn, đồ án khó tránh khỏi những thiếu sót nhất định. Em rất mong tiếp tục nhận được các ý kiến nhận xét, đóng góp quý báu từ quý Thầy Cô để sản phẩm ngày càng hoàn thiện hơn.",
+        "Một lần nữa, em xin bày tỏ lòng biết ơn sâu sắc đến Thầy và quý Thầy Cô Khoa Công nghệ Thông tin – Trường Đại học Công nghệ TP. Hồ Chí Minh. Kính chúc quý Thầy Cô luôn dồi dào sức khỏe và đạt nhiều thành công trong sự nghiệp giảng dạy và nghiên cứu.",
     ]
     for txt in thanks_paras:
         tp = doc.add_paragraph(txt)
@@ -500,7 +503,33 @@ def add_table_from_md(doc: Document, md_lines: list[str]):
     spacer.paragraph_format.space_after = Pt(4)
 
 
+def add_centered_picture(doc: Document, img_path: Path, max_w_cm: float = 15.2, max_h_cm: float = 19.0):
+    with PilImage.open(img_path) as im:
+        w_px, h_px = im.size
+    ratio = h_px / max(1, w_px)
+    target_w = max_w_cm
+    target_h = target_w * ratio
+    if target_h > max_h_cm:
+        target_h = max_h_cm
+        target_w = target_h / max(0.01, ratio)
+
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.first_line_indent = Cm(0)
+    p.paragraph_format.space_before = Pt(6)
+    p.paragraph_format.space_after = Pt(4)
+    p.paragraph_format.keep_with_next = True
+    run = p.add_run()
+    run.add_picture(str(img_path), width=Cm(round(target_w, 2)))
+
+
 def add_mermaid_box(doc: Document, code_lines: list[str]):
+    DIAGRAM_COUNTER[0] += 1
+    img_path = IMG_DIR / f"diagram_{DIAGRAM_COUNTER[0]:02d}.png"
+    if img_path.exists() and img_path.stat().st_size > 1000:
+        add_centered_picture(doc, img_path, max_w_cm=15.3, max_h_cm=19.2)
+        return
+
     tbl = doc.add_table(rows=1, cols=1)
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     set_table_borders(tbl, color="94A3B8", sz="6", val="single")
@@ -508,32 +537,27 @@ def add_mermaid_box(doc: Document, code_lines: list[str]):
     cell.width = Cm(15.5)
     set_cell_shading(cell, "F8FAFC")
     set_cell_margins(cell, top=100, bottom=100, left=140, right=140)
-
-    p0 = cell.paragraphs[0]
-    p0.paragraph_format.space_after = Pt(4)
-    p0.paragraph_format.line_spacing = 1.15
-    p0.paragraph_format.first_line_indent = Cm(0)
-    r0 = p0.add_run("[Mã nguồn sơ đồ Mermaid — dán vào https://mermaid.live để xuất ảnh PNG chèn thay khung này]")
-    r0.font.name = "Times New Roman"
-    r0.font.size = Pt(10.5)
-    r0.italic = True
-    r0.font.color.rgb = RGBColor(0x47, 0x55, 0x69)
-
-    p1 = cell.add_paragraph()
+    p1 = cell.paragraphs[0]
     p1.paragraph_format.space_after = Pt(0)
     p1.paragraph_format.line_spacing = 1.05
     p1.paragraph_format.first_line_indent = Cm(0)
-    p1.alignment = WD_ALIGN_PARAGRAPH.LEFT
     r1 = p1.add_run("\n".join(code_lines))
     r1.font.name = "Consolas"
     r1.font.size = Pt(8.5)
-    r1.font.color.rgb = RGBColor(0x1E, 0x29, 0x3B)
 
 
 def add_screenshot_box(doc: Document, title_line: str, guide_line: str):
     # Extract caption like "Hình 3.6: Giao diện trang Đăng nhập..."
-    m = re.search(r"Chèn\s+(Hình\s+[\d\.]+:\s*[^\]]+)", title_line)
+    m = re.search(r"Chèn\s+(Hình\s+([\d\.]+[a-z]?):\s*[^\]]+)", title_line)
     caption_text = (m.group(1).strip() if m else title_line.strip("[] ")).replace("`", "")
+    fig_num = m.group(2).replace(".", "_") if m else ""
+    img_path = IMG_DIR / f"fig_{fig_num}.png" if fig_num else None
+
+    if img_path and img_path.exists() and img_path.stat().st_size > 1000:
+        add_centered_picture(doc, img_path, max_w_cm=15.2, max_h_cm=17.5)
+        cap = doc.add_paragraph(caption_text, style="FigureCaption")
+        cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        return
 
     tbl = doc.add_table(rows=1, cols=1)
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -541,25 +565,17 @@ def add_screenshot_box(doc: Document, title_line: str, guide_line: str):
     cell = tbl.rows[0].cells[0]
     cell.width = Cm(15.5)
     set_cell_shading(cell, "F8FAFC")
-    set_cell_margins(cell, top=220, bottom=220, left=180, right=180)
+    set_cell_margins(cell, top=180, bottom=180, left=180, right=180)
     set_row_cant_split(tbl.rows[0])
 
     p0 = cell.paragraphs[0]
     p0.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p0.paragraph_format.space_after = Pt(4)
     p0.paragraph_format.first_line_indent = Cm(0)
-    r0 = p0.add_run(f"[CHÈN ẢNH CHỤP MÀN HÌNH TẠI ĐÂY — {caption_text}]")
+    r0 = p0.add_run(f"[CHƯA CÓ ẢNH — {caption_text}]")
     r0.font.name = "Times New Roman"
     r0.font.size = Pt(12)
     r0.bold = True
-    r0.font.color.rgb = RGBColor(0x33, 0x41, 0x55)
-
-    if guide_line:
-        p1 = cell.add_paragraph()
-        p1.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p1.paragraph_format.space_after = Pt(0)
-        p1.paragraph_format.first_line_indent = Cm(0)
-        add_formatted_runs(p1, guide_line, base_size=11, base_italic=True)
 
     cap = doc.add_paragraph(caption_text, style="FigureCaption")
     cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -676,8 +692,8 @@ def render_markdown_body(doc: Document, md_text: str, first_h1_no_break=False):
             continue
 
         # Figure caption (*Hình x.y: ...*)
-        if re.match(r"^\*Hình\s+[\d\.]+:.*\*$", stripped):
-            cap_text = stripped.strip("*")
+        if re.match(r"^\*Hình\s+[\d\.]+[a-z]?:.*\*$", stripped):
+            cap_text = stripped.strip("*").replace("`", "")
             doc.add_paragraph(cap_text, style="FigureCaption")
             i += 1
             continue
@@ -751,8 +767,11 @@ def main():
     render_markdown_body(doc, part3, first_h1_no_break=False)
     render_markdown_body(doc, part4, first_h1_no_break=False)
 
+    DIAGRAM_COUNTER[0] = 0
     doc.save(str(OUTPUT_PATH))
+    doc.save(str(FINAL_OUTPUT_PATH))
     print(f"Generated successfully: {OUTPUT_PATH} ({OUTPUT_PATH.stat().st_size:,} bytes)")
+    print(f"Generated FINAL copy : {FINAL_OUTPUT_PATH} ({FINAL_OUTPUT_PATH.stat().st_size:,} bytes)")
 
 
 if __name__ == "__main__":
