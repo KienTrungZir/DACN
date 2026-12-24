@@ -67,3 +67,21 @@ export class SaveClassTimetableDto {
   @Type(() => TimetableSlotDto)
   slots: TimetableSlotDto[];
 }
+
+export class CreateChecklistItemDto {
+  @ApiProperty({ example: 5, description: 'Thứ áp dụng (2..6, hoặc 0 = mọi ngày)' })
+  @IsInt()
+  @Min(0)
+  @Max(7)
+  dayOfWeek: number;
+
+  @ApiProperty({ example: 'Mang 2 tờ giấy màu thủ công + kéo đầu tròn' })
+  @IsString()
+  @IsNotEmpty({ message: 'Nội dung đồ dùng cần mang không được để trống' })
+  title: string;
+
+  @ApiPropertyOptional({ example: 'Dùng cho tiết Hoạt động trải nghiệm chiều Thứ 5' })
+  @IsOptional()
+  @IsString()
+  note?: string;
+}

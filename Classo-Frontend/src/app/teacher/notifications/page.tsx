@@ -28,6 +28,8 @@ interface NotificationItem {
   senderName: string;
   isRead: boolean;
   readCount: number;
+  requireAcknowledge?: boolean;
+  acknowledgedCount?: number;
   createdAt: string;
 }
 
@@ -57,6 +59,7 @@ export default function TeacherNotificationsPage() {
   const [classId, setClassId] = useState('');
   const [userId, setUserId] = useState('');
   const [category, setCategory] = useState<Category>('ACADEMIC');
+  const [requireAcknowledge, setRequireAcknowledge] = useState<boolean>(false);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -106,10 +109,12 @@ export default function TeacherNotificationsPage() {
           targetScope: scope,
           targetClassId: scope === 'CLASS' ? classId : undefined,
           targetUserId: scope === 'USER' ? userId : undefined,
+          requireAcknowledge,
         }),
       });
       setTitle('');
       setContent('');
+      setRequireAcknowledge(false);
       setBanner({
         type: 'ok',
         text: 'Đã lưu thông báo vào PostgreSQL & gửi realtime tới Phụ huynh / Học sinh!',
@@ -176,7 +181,7 @@ export default function TeacherNotificationsPage() {
           >
             Hộp thư nhận
             {unreadCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px]">
+              <span className="inline-flex items-center whitespace-nowrap px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px]">
                 {unreadCount}
               </span>
             )}
@@ -316,6 +321,18 @@ export default function TeacherNotificationsPage() {
               />
             </div>
 
+            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50/70 border border-amber-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={requireAcknowledge}
+                onChange={(e) => setRequireAcknowledge(e.target.checked)}
+                className="mt-0.5 rounded border-amber-400 text-emerald-600 focus:ring-emerald-500"
+              />
+              <span className="text-xs text-amber-950 leading-snug">
+                <strong>Yêu cầu Phụ huynh bấm &quot;Đã đọc và xác nhận&quot;</strong>
+              </span>
+            </label>
+
             <button
               type="submit"
               disabled={sending}
@@ -350,8 +367,35 @@ export default function TeacherNotificationsPage() {
                     </div>
                     <div className="text-sm font-bold text-slate-900">{item.title}</div>
                     <p className="text-xs text-slate-600">{item.content}</p>
-                    <div className="text-[11px] text-slate-500 pt-1">
-                      Đã đọc: <strong>{item.readCount} lượt</strong>
+                    <div className="text-[11px] text-slate-500 pt-1 flex items-center justify-between gap-2">
+                      <span>
+                        Đã đọc: <strong>{item.readCount} lượt</strong>
+                        {item.requireAcknowledge
+                          ? ` · Đã xác nhận: ${item.acknowledgedCount ?? 0}`
+                          : ''}
+                      </span>
+                      {item.requireAcknowledge && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              const r = await apiJson<{ remindedCount: number }>(
+                                `/notifications/${item.id}/remind`,
+                                { method: 'POST' },
+                              );
+                              setBanner({
+                                type: 'ok',
+                                text: `Đã gửi nhắc lại tới ${r.remindedCount} phụ huynh chưa xác nhận!`,
+                              });
+                            } catch (err) {
+                              setBanner({ type: 'err', text: (err as Error).message });
+                            }
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold"
+                        >
+                          Nhắc PH chưa xác nhận
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -395,7 +439,7 @@ export default function TeacherNotificationsPage() {
                         <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
                       )}
                       {item.priority === 'URGENT' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">
+                        <span className="whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">
                           <AlertTriangle className="w-3 h-3" />
                           KHẨN
                         </span>

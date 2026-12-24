@@ -565,10 +565,10 @@ export default function AdminRagPage() {
                     <div className="min-w-0">
                       <div className="font-semibold text-sm text-slate-900 truncate">{doc.title}</div>
                       <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap gap-2">
-                        <span className="px-2 py-0.5 rounded-full bg-slate-100 font-medium">
+                        <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-slate-100 font-medium">
                           {doc.sourceType}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium">
+                        <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium">
                           {doc.audience}
                           {doc.gradeLevel ? ` (K${doc.gradeLevel})` : ''}
                         </span>
@@ -644,7 +644,7 @@ export default function AdminRagPage() {
                     <Sparkles className="w-3.5 h-3.5 text-amber-500" />
                     Classo AI ({askResult.model}) · {askResult.grounded ? 'Có căn cứ tài liệu' : 'Từ chối an toàn'}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">
+                  <span className="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">
                     PII đã che: {askResult.piiMaskedCount} · Độ trễ: {(askResult.latencyMs / 1000).toFixed(1)}s
                   </span>
                 </div>

@@ -347,7 +347,7 @@ export default function SchoolFeedPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap">
                       {post.pinned && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">
+                        <span className="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold">
                           <Pin className="w-3 h-3" />
                           ĐÃ GHIM
                         </span>
@@ -355,7 +355,7 @@ export default function SchoolFeedPage() {
                       {post.tags.map((t) => (
                         <span
                           key={t}
-                          className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold"
+                          className="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold"
                         >
                           #{t}
                         </span>

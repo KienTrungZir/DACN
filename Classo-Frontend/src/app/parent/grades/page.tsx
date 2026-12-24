@@ -204,7 +204,7 @@ export default function ParentGradesPage() {
                     <span className="text-lg font-extrabold text-blue-700">
                       {sub.average !== null ? sub.average.toFixed(1) : '—'}
                     </span>
-                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${rankMeta.badgeClass}`}>
+                    <span className={`inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-bold ${rankMeta.badgeClass}`}>
                       {rankMeta.rank}
                     </span>
                   </div>

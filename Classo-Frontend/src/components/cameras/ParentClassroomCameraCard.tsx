@@ -125,7 +125,7 @@ export function ParentClassroomCameraCard({ activeClassName }: { activeClassName
                     {isOpen ? 'Tắt luồng xem' : 'Xem trực tiếp'}
                   </button>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium border border-slate-200">
+                  <span className="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium border border-slate-200">
                     <Lock className="w-3 h-3" />
                     Tạm khóa theo khung giờ
                   </span>

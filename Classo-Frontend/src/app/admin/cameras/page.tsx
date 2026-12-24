@@ -593,7 +593,7 @@ export default function AdminCamerasPage() {
             <BellRing className="w-3.5 h-3.5" />
             Hộp thư Cảnh báo AI 2 tầng
             {newAlertCount > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-white text-rose-600 text-[10px] font-extrabold">
+              <span className="inline-flex items-center whitespace-nowrap px-1.5 py-0.2 rounded-full bg-white text-rose-600 text-[10px] font-extrabold">
                 {newAlertCount}
               </span>
             )}
@@ -715,7 +715,7 @@ export default function AdminCamerasPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                   <div className="flex items-center gap-1.5 text-[11px] text-slate-600">
                     {cam.className && (
-                      <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold">
+                      <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold">
                         Lớp {cam.className}
                       </span>
                     )}
@@ -723,7 +723,7 @@ export default function AdminCamerasPage() {
                       <span className="truncate max-w-[140px]">GVCN: {cam.homeroomTeacherName}</span>
                     )}
                     {cam.aiEnabled && (
-                      <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold">
+                      <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold">
                         v≥{cam.aiConfig?.armSpeedThr ?? 2.4}
                       </span>
                     )}
@@ -781,18 +781,18 @@ export default function AdminCamerasPage() {
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
+                    <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
                       {ZONE_LABELS[cam.zoneType] ?? cam.zoneType}
                     </span>
                     {cam.className && (
-                      <span className="ml-1.5 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold">
+                      <span className="inline-flex items-center whitespace-nowrap ml-1.5 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold">
                         {cam.className}
                       </span>
                     )}
                   </td>
                   <td className="px-4 py-3">
                     <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold ${
+                      className={`whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold ${
                         cam.status === 'ONLINE'
                           ? 'bg-emerald-50 text-emerald-700'
                           : cam.status === 'MAINTENANCE'
@@ -907,14 +907,14 @@ export default function AdminCamerasPage() {
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-bold text-sm text-slate-900">{al.camera.name}</span>
-                          <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${sev.cls}`}>
+                          <span className={`inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${sev.cls}`}>
                             {sev.label}
                           </span>
-                          <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${st.cls}`}>
+                          <span className={`inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${st.cls}`}>
                             {st.label}
                           </span>
                           {al.stage2Verified && (
-                            <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
                               ✓ Tầng 2 đã xác minh ({al.stage2Category ?? 'AI'})
                             </span>
                           )}

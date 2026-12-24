@@ -67,12 +67,34 @@ const DAYS = [
   { dayOfWeek: 6, label: 'Thứ 6' },
 ];
 
-const PERIODS = [
-  { period: 1, startTime: '07:15', endTime: '08:00' },
-  { period: 2, startTime: '08:05', endTime: '08:50' },
-  { period: 3, startTime: '09:05', endTime: '09:50' },
-  { period: 4, startTime: '09:55', endTime: '10:40' },
-  { period: 5, startTime: '10:45', endTime: '11:30' },
+const MORNING_PERIODS = [
+  { period: 1, startTime: '07:30', endTime: '08:05', session: 'MORNING' as const },
+  { period: 2, startTime: '08:15', endTime: '08:50', session: 'MORNING' as const },
+  { period: 3, startTime: '09:10', endTime: '09:45', session: 'MORNING' as const },
+  { period: 4, startTime: '09:55', endTime: '10:30', session: 'MORNING' as const },
+];
+
+const AFTERNOON_PERIODS = [
+  { period: 5, startTime: '14:00', endTime: '14:35', session: 'AFTERNOON' as const },
+  { period: 6, startTime: '14:45', endTime: '15:20', session: 'AFTERNOON' as const },
+  { period: 7, startTime: '15:30', endTime: '16:05', session: 'AFTERNOON' as const },
+];
+
+const PERIOD_GROUPS = [
+  {
+    key: 'MORNING',
+    label: 'Buổi Sáng (Tiết 1 – Tiết 4 · 07:30 – 10:30)',
+    bannerClass: 'bg-blue-50/90 text-blue-900 border-y border-blue-100',
+    cardAccent: 'bg-slate-50/80 hover:bg-blue-50/70 border-slate-200/80 hover:border-blue-300',
+    periods: MORNING_PERIODS,
+  },
+  {
+    key: 'AFTERNOON',
+    label: 'Buổi Chiều (Tiết 5 – Tiết 7 · 14:00 – 16:05)',
+    bannerClass: 'bg-amber-50/90 text-amber-900 border-y border-amber-100',
+    cardAccent: 'bg-amber-50/30 hover:bg-amber-50/80 border-amber-200/70 hover:border-amber-300',
+    periods: AFTERNOON_PERIODS,
+  },
 ];
 
 export default function AdminTimetablePage() {
@@ -103,7 +125,7 @@ export default function AdminTimetablePage() {
 
   // Exam form
   const [examTitle, setExamTitle] = useState('');
-  const [examGrade, setExamGrade] = useState(10);
+  const [examGrade, setExamGrade] = useState(5);
   const [examSubjectId, setExamSubjectId] = useState('');
   const [examDate, setExamDate] = useState('2026-12-24');
   const [examTimeSlot, setExamTimeSlot] = useState('07:30 - 09:00 (90 phút)');
@@ -366,51 +388,60 @@ export default function AdminTimetablePage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {PERIODS.map(({ period, startTime, endTime }) => (
-                <tr key={period}>
-                  <td className="py-3 px-4 align-top bg-slate-50/50 border-r border-slate-100">
-                    <div className="text-sm font-extrabold text-slate-900">Tiết {period}</div>
-                    <div className="text-[11px] text-slate-500">
-                      {startTime} - {endTime}
-                    </div>
-                  </td>
-                  {DAYS.map(({ dayOfWeek, label }) => {
-                    const slot = getSlot(dayOfWeek, period);
-                    return (
-                      <td
-                        key={dayOfWeek}
-                        className="p-2 align-top border-r border-slate-100 last:border-r-0"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => openEditor(dayOfWeek, label, period, startTime, endTime)}
-                          className={`w-full text-left p-2.5 rounded-xl border transition group ${
-                            slot
-                              ? 'bg-slate-50/80 hover:bg-blue-50/70 border-slate-200/80 hover:border-blue-300'
-                              : 'bg-white hover:bg-slate-50 border-dashed border-slate-200 text-slate-400'
-                          }`}
-                        >
-                          {slot ? (
-                            <div className="space-y-1">
-                              <div className="flex items-start justify-between gap-1">
-                                <span className="text-xs font-bold text-slate-900 leading-snug">
-                                  {slot.subjectName}
-                                </span>
-                                <Edit3 className="w-3 h-3 text-slate-400 opacity-0 group-hover:opacity-100 shrink-0" />
-                              </div>
-                              <div className="text-[11px] text-slate-600">{slot.teacherName}</div>
-                              <div className="text-[10px] font-semibold text-blue-600">
-                                {slot.room}
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="text-[11px] py-3 text-center">+ Thêm tiết</div>
-                          )}
-                        </button>
+              {PERIOD_GROUPS.map((group) => (
+                <React.Fragment key={group.key}>
+                  <tr className={group.bannerClass}>
+                    <td colSpan={DAYS.length + 1} className="py-2 px-4 text-xs font-extrabold tracking-wide uppercase">
+                      {group.label}
+                    </td>
+                  </tr>
+                  {group.periods.map(({ period, startTime, endTime }) => (
+                    <tr key={period}>
+                      <td className="py-3 px-4 align-top bg-slate-50/50 border-r border-slate-100">
+                        <div className="text-sm font-extrabold text-slate-900">Tiết {period}</div>
+                        <div className="text-[11px] text-slate-500">
+                          {startTime} - {endTime}
+                        </div>
                       </td>
-                    );
-                  })}
-                </tr>
+                      {DAYS.map(({ dayOfWeek, label }) => {
+                        const slot = getSlot(dayOfWeek, period);
+                        return (
+                          <td
+                            key={dayOfWeek}
+                            className="p-2 align-top border-r border-slate-100 last:border-r-0"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => openEditor(dayOfWeek, label, period, startTime, endTime)}
+                              className={`w-full text-left p-2.5 rounded-xl border transition group ${
+                                slot
+                                  ? group.cardAccent
+                                  : 'bg-white hover:bg-slate-50 border-dashed border-slate-200 text-slate-400'
+                              }`}
+                            >
+                              {slot ? (
+                                <div className="space-y-1">
+                                  <div className="flex items-start justify-between gap-1">
+                                    <span className="text-xs font-bold text-slate-900 leading-snug">
+                                      {slot.subjectName}
+                                    </span>
+                                    <Edit3 className="w-3 h-3 text-slate-400 opacity-0 group-hover:opacity-100 shrink-0" />
+                                  </div>
+                                  <div className="text-[11px] text-slate-600">{slot.teacherName}</div>
+                                  <div className="text-[10px] font-semibold text-blue-600">
+                                    {slot.room}
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="text-[11px] py-3 text-center">+ Thêm tiết</div>
+                              )}
+                            </button>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </React.Fragment>
               ))}
             </tbody>
           </table>

@@ -6,7 +6,21 @@ import {
 import { Role } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { SaveClassTimetableDto, TimetableSlotDto } from './dto/save-timetable.dto';
+import {
+  CreateChecklistItemDto,
+  SaveClassTimetableDto,
+  TimetableSlotDto,
+} from './dto/save-timetable.dto';
+
+export interface ClassChecklistItem {
+  id: string;
+  dayOfWeek: number;
+  title: string;
+  note?: string;
+  createdBy: string;
+  createdByName: string;
+  createdAt: string;
+}
 
 export interface StoredTimetableSlot extends TimetableSlotDto {
   classId: string;
@@ -109,7 +123,10 @@ export class TimetableService {
     };
   }
 
-  async getMySchedule(user: { userId: string; schoolId: string; role: Role }) {
+  async getMySchedule(
+    user: { userId: string; schoolId: string; role: Role },
+    requestedStudentId?: string,
+  ) {
     const school = await this.prisma.school.findUnique({
       where: { id: user.schoolId },
       select: { settings: true },
@@ -163,7 +180,11 @@ export class TimetableService {
         where: { parentId: user.userId, student: { schoolId: user.schoolId } },
         select: { studentId: true },
       });
-      studentIds = rels.map((r) => r.studentId);
+      const allowedIds = rels.map((r) => r.studentId);
+      studentIds =
+        requestedStudentId && allowedIds.includes(requestedStudentId)
+          ? [requestedStudentId]
+          : allowedIds;
     }
 
     if (studentIds.length === 0) return { role: user.role, slots: [] };
@@ -187,5 +208,116 @@ export class TimetableService {
 
     mySlots.sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.period - b.period);
     return { role: user.role, slots: mySlots };
+  }
+
+  /** Lấy danh sách checklist đồ dùng riêng do GVCN/BGH tạo cho lớp */
+  async getClassChecklist(schoolId: string, classId: string) {
+    const cls = await this.prisma.class.findFirst({
+      where: { id: classId, schoolId },
+      select: { id: true, name: true },
+    });
+    if (!cls) throw new NotFoundException('Không tìm thấy lớp học trong trường.');
+
+    const school = await this.prisma.school.findUnique({
+      where: { id: schoolId },
+      select: { settings: true },
+    });
+    const settings = (school?.settings as Record<string, any>) ?? {};
+    const allChecklists = (settings.classChecklists as Record<string, ClassChecklistItem[]>) ?? {};
+    const items = Array.isArray(allChecklists[classId]) ? allChecklists[classId] : [];
+    return {
+      classId: cls.id,
+      className: cls.name,
+      items: [...items].sort((a, b) => a.dayOfWeek - b.dayOfWeek),
+    };
+  }
+
+  /** GVCN / BGH thêm mục nhắc đồ dùng học tập cho lớp */
+  async addClassChecklistItem(
+    user: { userId: string; schoolId: string; fullName?: string },
+    classId: string,
+    dto: CreateChecklistItemDto,
+  ) {
+    const cls = await this.prisma.class.findFirst({
+      where: { id: classId, schoolId: user.schoolId },
+      select: { id: true, name: true },
+    });
+    if (!cls) throw new NotFoundException('Không tìm thấy lớp học trong trường.');
+
+    const school = await this.prisma.school.findUnique({
+      where: { id: user.schoolId },
+      select: { settings: true },
+    });
+    const currentSettings = (school?.settings as Record<string, any>) ?? {};
+    const allChecklists =
+      (currentSettings.classChecklists as Record<string, ClassChecklistItem[]>) ?? {};
+    const existing = Array.isArray(allChecklists[classId]) ? allChecklists[classId] : [];
+
+    const newItem: ClassChecklistItem = {
+      id: `chk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      dayOfWeek: dto.dayOfWeek,
+      title: dto.title.trim(),
+      note: dto.note?.trim() || undefined,
+      createdBy: user.userId,
+      createdByName: user.fullName || 'Giáo viên',
+      createdAt: new Date().toISOString(),
+    };
+
+    const nextItems = [...existing, newItem];
+    await this.prisma.school.update({
+      where: { id: user.schoolId },
+      data: {
+        settings: {
+          ...currentSettings,
+          classChecklists: {
+            ...allChecklists,
+            [classId]: nextItems,
+          },
+        } as any,
+      },
+    });
+
+    await this.auditService.log({
+      schoolId: user.schoolId,
+      userId: user.userId,
+      action: 'ADD_SUPPLY_CHECKLIST',
+      entityName: 'Class',
+      entityId: classId,
+      newValue: { className: cls.name, dayOfWeek: newItem.dayOfWeek, title: newItem.title },
+    });
+
+    return newItem;
+  }
+
+  /** GVCN / BGH xóa 1 mục nhắc đồ dùng của lớp */
+  async deleteClassChecklistItem(
+    user: { userId: string; schoolId: string },
+    classId: string,
+    itemId: string,
+  ) {
+    const school = await this.prisma.school.findUnique({
+      where: { id: user.schoolId },
+      select: { settings: true },
+    });
+    const currentSettings = (school?.settings as Record<string, any>) ?? {};
+    const allChecklists =
+      (currentSettings.classChecklists as Record<string, ClassChecklistItem[]>) ?? {};
+    const existing = Array.isArray(allChecklists[classId]) ? allChecklists[classId] : [];
+    const filtered = existing.filter((i) => i.id !== itemId);
+
+    await this.prisma.school.update({
+      where: { id: user.schoolId },
+      data: {
+        settings: {
+          ...currentSettings,
+          classChecklists: {
+            ...allChecklists,
+            [classId]: filtered,
+          },
+        } as any,
+      },
+    });
+
+    return { deletedId: itemId };
   }
 }

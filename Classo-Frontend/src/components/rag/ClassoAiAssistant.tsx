@@ -267,13 +267,13 @@ export function ClassoAiAssistant({
       {digest && (role === 'PARENT' || role === 'STUDENT') && (
         <div className="bg-indigo-50/70 border-b border-indigo-100 px-4 py-2 flex flex-wrap items-center gap-2 text-xs">
           <span className="font-bold text-indigo-800">Hôm nay:</span>
-          <span className="px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-indigo-100 font-medium">
+          <span className="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-indigo-100 font-medium">
             🔔 {digest.unreadNotifications} TB chưa đọc
           </span>
-          <span className="px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-indigo-100 font-medium">
+          <span className="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-indigo-100 font-medium">
             📝 {digest.pendingHomeworkCount} BTVN chưa xong
           </span>
-          <span className="px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-indigo-100 font-medium">
+          <span className="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-indigo-100 font-medium">
             📅 {digest.upcomingExamCount} lịch KTĐK
           </span>
         </div>
@@ -324,7 +324,7 @@ export function ClassoAiAssistant({
                       {turn.toolsUsed.map((tb) => (
                         <span
                           key={tb.toolName}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80"
+                          className="whitespace-nowrap inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80"
                         >
                           <Wrench className="w-2.5 h-2.5" />
                           {tb.label}
@@ -412,7 +412,7 @@ export function ClassoAiAssistant({
                               ) : null}
                             </div>
                             <span
-                              className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${badge.cls}`}
+                              className={`inline-flex items-center whitespace-nowrap shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${badge.cls}`}
                             >
                               {badge.label}
                             </span>

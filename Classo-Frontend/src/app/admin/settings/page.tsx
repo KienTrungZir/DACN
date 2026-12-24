@@ -309,7 +309,7 @@ export default function AdminSettingsPage() {
                     </span>
                   </div>
                   {yr.isCurrent ? (
-                    <span className="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">
+                    <span className="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">
                       Đang hoạt động
                     </span>
                   ) : (

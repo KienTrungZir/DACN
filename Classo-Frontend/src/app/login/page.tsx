@@ -10,6 +10,7 @@ import {
   Loader2,
   Lock,
   Phone,
+  Pill,
   Shield,
   Sparkles,
 } from 'lucide-react';
@@ -90,6 +91,14 @@ function LoginContent() {
       icon: CheckSquare,
       colorClass:
         'border-emerald-200 hover:border-emerald-500 hover:bg-emerald-50/70 text-emerald-700',
+    },
+    {
+      role: 'SCHOOL_NURSE',
+      title: 'Y tế trường (Phòng Y tế)',
+      subtitle: 'SĐT: 0900000006 · Duyệt đơn thuốc & Dị ứng',
+      icon: Pill,
+      colorClass:
+        'border-rose-200 hover:border-rose-500 hover:bg-rose-50/70 text-rose-700',
     },
     {
       role: 'PARENT',

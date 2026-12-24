@@ -342,15 +342,15 @@ export default function ParentLeaveRequestsPage() {
                       {item.toDate !== item.fromDate ? ` → ${item.toDate}` : ''}
                     </div>
                     {item.status === 'PENDING' ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold">
+                      <span className="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold">
                         <Clock className="w-3.5 h-3.5" /> Đang chờ GVCN duyệt
                       </span>
                     ) : item.status === 'APPROVED' ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
+                      <span className="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
                         <CheckCircle2 className="w-3.5 h-3.5" /> Đã duyệt · Đã ghi nhận Vắng phép
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-semibold">
+                      <span className="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-semibold">
                         <XCircle className="w-3.5 h-3.5" /> Từ chối
                       </span>
                     )}

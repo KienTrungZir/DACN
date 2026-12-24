@@ -29,7 +29,7 @@ export default function TeacherLayout({
     }
     try {
       let me = await fetchCurrentProfile();
-      if (me.currentRole !== 'TEACHER') {
+      if (me.currentRole !== 'TEACHER' && me.currentRole !== 'SCHOOL_NURSE') {
         await switchSeededRoleSession('TEACHER');
         me = await fetchCurrentProfile();
       }
@@ -68,12 +68,18 @@ export default function TeacherLayout({
         </div>
 
         <div className="p-4 mx-3 my-3 bg-slate-800/60 rounded-xl border border-slate-700/50">
-          <div className="text-xs text-slate-400 font-medium mb-1">Giáo viên đang đăng nhập:</div>
+          <div className="text-xs text-slate-400 font-medium mb-1">
+            {profile?.currentRole === 'SCHOOL_NURSE' ? 'Y tế trường đang đăng nhập:' : 'Giáo viên đang đăng nhập:'}
+          </div>
           <div className="text-sm font-semibold text-slate-100 truncate">
             {profile?.fullName || 'Đang tải hồ sơ...'}
           </div>
           <div className="text-[11px] text-emerald-400 font-medium mt-1 truncate">
-            {homeroomName ? `GVCN Lớp ${homeroomName}` : 'GV Bộ môn'}
+            {profile?.currentRole === 'SCHOOL_NURSE'
+              ? 'Phòng Y tế học đường'
+              : homeroomName
+                ? `GVCN Lớp ${homeroomName}`
+                : 'GV Bộ môn'}
             {specialty ? ` · ${specialty}` : ''}
           </div>
         </div>
@@ -97,7 +103,7 @@ export default function TeacherLayout({
           <div className="flex items-center gap-3">
             <h1 className="text-lg font-bold text-slate-800">Không gian làm việc Giáo viên</h1>
             {homeroomName && (
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
+              <span className="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
                 GVCN Lớp {homeroomName}
               </span>
             )}

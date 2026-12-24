@@ -117,4 +117,27 @@ export class NotificationsController {
   markAsRead(@Req() req: any, @Param('id') id: string) {
     return this.notificationsService.markAsRead(req.user, id);
   }
+
+  @Patch(':id/acknowledge')
+  @Roles(Role.SCHOOL_ADMIN, Role.SUPER_ADMIN, Role.TEACHER, Role.PARENT, Role.STUDENT)
+  @ApiOperation({ summary: 'Phụ huynh bấm "Đã đọc và xác nhận" cho thông báo quan trọng' })
+  acknowledge(@Req() req: any, @Param('id') id: string) {
+    const ipAddress =
+      (req.headers?.['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip;
+    return this.notificationsService.acknowledge(req.user, id, ipAddress);
+  }
+
+  @Get(':id/receipts')
+  @Roles(Role.SCHOOL_ADMIN, Role.SUPER_ADMIN, Role.TEACHER)
+  @ApiOperation({ summary: 'Xem danh sách phụ huynh đã xác nhận / chưa xem thông báo' })
+  getReceipts(@Req() req: any, @Param('id') id: string) {
+    return this.notificationsService.getReceipts(req.user, id);
+  }
+
+  @Post(':id/remind')
+  @Roles(Role.SCHOOL_ADMIN, Role.SUPER_ADMIN, Role.TEACHER)
+  @ApiOperation({ summary: 'Gửi nhắc lại tới các phụ huynh chưa xác nhận thông báo' })
+  remind(@Req() req: any, @Param('id') id: string) {
+    return this.notificationsService.remindUnacknowledged(req.user, id);
+  }
 }

@@ -419,39 +419,69 @@ export default function StudentPortalPage() {
                     Chưa có tiết học nào được xếp cho ngày này trong CSDL.
                   </div>
                 ) : (
-                  <div className="p-4 space-y-2.5">
-                    {daySlots.map((slot) => (
-                      <div
-                        key={`${slot.dayOfWeek}-${slot.period}`}
-                        className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/70 border-l-4 border-l-indigo-600 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                      >
-                        <div className="flex items-start gap-3.5">
-                          <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex flex-col items-center justify-center shrink-0">
-                            <span className="text-[10px] font-bold text-slate-400">TIẾT</span>
-                            <span className="text-sm font-extrabold text-slate-900 leading-none">
-                              {slot.period}
-                            </span>
-                          </div>
-                          <div>
-                            <div className="text-sm font-bold text-slate-900">
-                              {slot.subjectName}
-                            </div>
-                            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1">
-                              <span className="inline-flex items-center gap-1">
-                                <Clock className="w-3.5 h-3.5 text-slate-400" />
-                                {slot.startTime} - {slot.endTime}
-                              </span>
-                              <span className="inline-flex items-center gap-1">
-                                <User className="w-3.5 h-3.5 text-slate-400" />
-                                {slot.teacherName}
-                              </span>
-                            </div>
-                          </div>
+                  <div className="p-4 space-y-5">
+                    {[
+                      {
+                        key: 'MORNING',
+                        label: 'Buổi Sáng (Tiết 1 – Tiết 4 · 07:30 – 10:30)',
+                        badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+                        borderClass: 'border-l-indigo-600',
+                        items: daySlots.filter((s) => s.period <= 4),
+                      },
+                      {
+                        key: 'AFTERNOON',
+                        label: 'Buổi Chiều (Tiết 5 – Tiết 7 · 14:00 – 16:05)',
+                        badgeClass: 'bg-amber-50 text-amber-900 border-amber-200',
+                        borderClass: 'border-l-amber-500',
+                        items: daySlots.filter((s) => s.period >= 5),
+                      },
+                    ].map((session) => (
+                      <div key={session.key} className="space-y-2.5">
+                        <div
+                          className={`px-3 py-1.5 rounded-lg border text-xs font-extrabold uppercase tracking-wide ${session.badgeClass}`}
+                        >
+                          {session.label}
                         </div>
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 w-fit">
-                          <MapPin className="w-3.5 h-3.5 text-indigo-600" />
-                          {slot.room}
-                        </span>
+                        {session.items.length === 0 ? (
+                          <div className="px-4 py-3 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-400">
+                            Không có tiết học trong buổi này.
+                          </div>
+                        ) : (
+                          session.items.map((slot) => (
+                            <div
+                              key={`${slot.dayOfWeek}-${slot.period}`}
+                              className={`p-4 rounded-xl bg-slate-50/80 border border-slate-200/70 border-l-4 ${session.borderClass} flex flex-col sm:flex-row sm:items-center justify-between gap-3`}
+                            >
+                              <div className="flex items-start gap-3.5">
+                                <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex flex-col items-center justify-center shrink-0">
+                                  <span className="text-[10px] font-bold text-slate-400">TIẾT</span>
+                                  <span className="text-sm font-extrabold text-slate-900 leading-none">
+                                    {slot.period}
+                                  </span>
+                                </div>
+                                <div>
+                                  <div className="text-sm font-bold text-slate-900">
+                                    {slot.subjectName}
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1">
+                                    <span className="inline-flex items-center gap-1">
+                                      <Clock className="w-3.5 h-3.5 text-slate-400" />
+                                      {slot.startTime} - {slot.endTime}
+                                    </span>
+                                    <span className="inline-flex items-center gap-1">
+                                      <User className="w-3.5 h-3.5 text-slate-400" />
+                                      {slot.teacherName}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 w-fit">
+                                <MapPin className="w-3.5 h-3.5 text-indigo-600" />
+                                {slot.room}
+                              </span>
+                            </div>
+                          ))
+                        )}
                       </div>
                     ))}
                   </div>
@@ -491,7 +521,7 @@ export default function StudentPortalPage() {
                       </select>
                     )}
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-bold ${overallRank.badgeClass}`}
+                      className={`inline-flex items-center whitespace-nowrap px-3 py-1 rounded-full text-xs font-bold ${overallRank.badgeClass}`}
                     >
                       {overallGpaNum !== null
                         ? `${overallRank.rank} (${overallGpaNum.toFixed(1)})`
@@ -552,7 +582,7 @@ export default function StudentPortalPage() {
                               </td>
                               <td className="py-3 px-4 text-center">
                                 <span
-                                  className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${rMeta.badgeClass}`}
+                                  className={`inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-bold ${rMeta.badgeClass}`}
                                 >
                                   {rMeta.rank}
                                 </span>

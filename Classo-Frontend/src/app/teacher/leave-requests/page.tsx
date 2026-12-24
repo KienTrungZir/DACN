@@ -248,15 +248,15 @@ export default function TeacherLeaveRequestsPage() {
 
                 <div>
                   {item.status === 'PENDING' ? (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">
+                    <span className="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">
                       <Clock className="w-3.5 h-3.5" /> Chờ duyệt
                     </span>
                   ) : item.status === 'APPROVED' ? (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+                    <span className="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
                       <CheckCircle2 className="w-3.5 h-3.5" /> Đã duyệt · Đã đồng bộ Điểm danh
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">
+                    <span className="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">
                       <XCircle className="w-3.5 h-3.5" /> Đã từ chối
                     </span>
                   )}

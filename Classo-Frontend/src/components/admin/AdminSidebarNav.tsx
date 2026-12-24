@@ -20,6 +20,10 @@ import {
   Loader2,
   Sparkles,
   Video,
+  CreditCard,
+  Utensils,
+  FileSignature,
+  Pill,
 } from 'lucide-react';
 import { switchSeededRoleSession } from '@/lib/api';
 
@@ -30,6 +34,10 @@ const navItems = [
   { href: '/admin/students', label: 'Hồ sơ Học sinh', icon: BookOpen },
   { href: '/admin/timetable', label: 'Thời khóa biểu', icon: Calendar },
   { href: '/admin/notifications', label: 'Thông báo đẩy', icon: Bell },
+  { href: '/admin/consents', label: 'Phiếu đồng ý điện tử', icon: FileSignature },
+  { href: '/admin/tuition', label: 'Học phí & Đối soát', icon: CreditCard },
+  { href: '/admin/meals', label: 'Bán trú & Thực đơn', icon: Utensils },
+  { href: '/admin/medications', label: 'Y tế & Dặn thuốc', icon: Pill },
   { href: '/feed', label: 'Bảng tin trường', icon: Newspaper },
   { href: '/chat', label: 'Tin nhắn Realtime', icon: MessageSquare },
   { href: '/admin/audit', label: 'Khóa sổ & Kiểm toán', icon: ShieldAlert },

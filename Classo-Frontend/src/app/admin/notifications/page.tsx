@@ -33,7 +33,31 @@ interface SentNotificationItem {
   targetUserName?: string;
   senderName: string;
   readCount: number;
+  requireAcknowledge?: boolean;
+  acknowledgedCount?: number;
   createdAt: string;
+}
+
+interface NotificationReceipts {
+  notificationId: string;
+  title: string;
+  totalRecipients: number;
+  acknowledgedCount: number;
+  pendingCount: number;
+  acknowledged: Array<{
+    userId: string;
+    fullName: string;
+    phone: string;
+    studentNames: string;
+    acknowledgedAt: string;
+  }>;
+  pending: Array<{
+    userId: string;
+    fullName: string;
+    phone: string;
+    studentNames: string;
+    hasRead: boolean;
+  }>;
 }
 
 interface RecipientsSummary {
@@ -71,14 +95,17 @@ export default function AdminNotificationsPage() {
   const [sending, setSending] = useState(false);
 
   const [scope, setScope] = useState<TargetScope>('ALL_SCHOOL');
-  const [grade, setGrade] = useState<number>(10);
+  const [grade, setGrade] = useState<number>(1);
   const [classId, setClassId] = useState<string>('');
   const [userId, setUserId] = useState<string>('');
   const [category, setCategory] = useState<Category>('GENERAL');
   const [priority, setPriority] = useState<Priority>('NORMAL');
+  const [requireAcknowledge, setRequireAcknowledge] = useState<boolean>(false);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [filterScope, setFilterScope] = useState<string>('ALL');
+  const [receiptsModal, setReceiptsModal] = useState<NotificationReceipts | null>(null);
+  const [remindingId, setRemindingId] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const loadData = useCallback(async () => {
@@ -141,11 +168,13 @@ export default function AdminNotificationsPage() {
           targetGrade: scope === 'GRADE' ? Number(grade) : undefined,
           targetClassId: scope === 'CLASS' ? classId : undefined,
           targetUserId: scope === 'USER' ? userId : undefined,
+          requireAcknowledge,
         }),
       });
       setTitle('');
       setContent('');
       setPriority('NORMAL');
+      setRequireAcknowledge(false);
       setBanner({
         type: 'ok',
         text: `Đã lưu thông báo vào PostgreSQL & phát realtime qua BullMQ/WebSocket tới ${targetSummary}!`,
@@ -162,6 +191,33 @@ export default function AdminNotificationsPage() {
     if (filterScope === 'ALL') return items;
     return items.filter((i) => i.targetScope === filterScope);
   }, [items, filterScope]);
+
+  const openReceipts = async (notificationId: string) => {
+    try {
+      const data = await apiJson<NotificationReceipts>(`/notifications/${notificationId}/receipts`);
+      setReceiptsModal(data);
+    } catch (err) {
+      setBanner({ type: 'err', text: (err as Error).message });
+    }
+  };
+
+  const handleRemind = async (notificationId: string) => {
+    setRemindingId(notificationId);
+    try {
+      const res = await apiJson<{ remindedCount: number }>(
+        `/notifications/${notificationId}/remind`,
+        { method: 'POST' },
+      );
+      setBanner({
+        type: 'ok',
+        text: `Đã gửi thông báo nhắc lại tới ${res.remindedCount} phụ huynh chưa xác nhận!`,
+      });
+    } catch (err) {
+      setBanner({ type: 'err', text: (err as Error).message });
+    } finally {
+      setRemindingId(null);
+    }
+  };
 
   const formatTargetLabel = (item: SentNotificationItem) => {
     if (item.targetScope === 'ALL_SCHOOL') return 'Toàn trường';
@@ -215,7 +271,7 @@ export default function AdminNotificationsPage() {
         >
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900">Soạn thông báo mới</h2>
-            <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">
+            <span className="inline-flex items-center whitespace-nowrap text-[11px] font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">
               BullMQ + WebSocket
             </span>
           </div>
@@ -359,6 +415,21 @@ export default function AdminNotificationsPage() {
             />
           </div>
 
+          <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50/70 border border-amber-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={requireAcknowledge}
+              onChange={(e) => setRequireAcknowledge(e.target.checked)}
+              className="mt-0.5 rounded border-amber-400 text-blue-600 focus:ring-blue-500"
+            />
+            <span className="text-xs text-amber-950 leading-snug">
+              <strong>Yêu cầu Phụ huynh bấm &quot;Đã đọc và xác nhận&quot;</strong>
+              <span className="block text-[11px] text-amber-800 mt-0.5">
+                Nhà trường theo dõi được phụ huynh nào chưa xác nhận để gửi nhắc lại 1-chạm.
+              </span>
+            </span>
+          </label>
+
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs">
             <span className="text-slate-600 flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5 text-blue-600" />
@@ -419,16 +490,21 @@ export default function AdminNotificationsPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 flex-wrap">
                         {item.priority === 'URGENT' && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">
+                          <span className="whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">
                             <AlertTriangle className="w-3 h-3" />
                             KHẨN CẤP
                           </span>
                         )}
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${cat.badgeClass}`}
+                          className={`inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold ${cat.badgeClass}`}
                         >
                           {cat.label}
                         </span>
+                        {item.requireAcknowledge && (
+                          <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+                            Yêu cầu xác nhận
+                          </span>
+                        )}
                         <span className="text-[11px] font-semibold text-slate-500">
                           → {formatTargetLabel(item)}
                         </span>
@@ -441,12 +517,24 @@ export default function AdminNotificationsPage() {
                     <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">{item.content}</p>
 
-                    <div className="pt-1 flex items-center justify-between text-xs text-slate-500">
+                    <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                       <span>Người gửi: {item.senderName}</span>
-                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
-                        <Eye className="w-3.5 h-3.5" />
-                        Đã xác nhận đọc: {item.readCount} lượt
-                      </span>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                          <Eye className="w-3.5 h-3.5" />
+                          Đọc: {item.readCount}
+                          {item.requireAcknowledge
+                            ? ` · Xác nhận: ${item.acknowledgedCount ?? 0}`
+                            : ''}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openReceipts(item.id)}
+                          className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold"
+                        >
+                          Xem ai chưa xác nhận
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -455,6 +543,92 @@ export default function AdminNotificationsPage() {
           )}
         </div>
       </div>
+
+      {receiptsModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4"
+          onClick={() => setReceiptsModal(null)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-3xl w-full max-h-[85vh] overflow-y-auto p-6 space-y-4 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-bold text-slate-900 text-base">{receiptsModal.title}</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Tổng {receiptsModal.totalRecipients} phụ huynh · Đã xác nhận:{' '}
+                  <strong className="text-emerald-700">{receiptsModal.acknowledgedCount}</strong> · Chưa xác nhận:{' '}
+                  <strong className="text-amber-700">{receiptsModal.pendingCount}</strong>
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {receiptsModal.pendingCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={remindingId === receiptsModal.notificationId}
+                    onClick={() => handleRemind(receiptsModal.notificationId)}
+                    className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold"
+                  >
+                    {remindingId === receiptsModal.notificationId
+                      ? 'Đang gửi...'
+                      : `Nhắc lại ${receiptsModal.pendingCount} PH`}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setReceiptsModal(null)}
+                  className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-1"
+                >
+                  Đóng
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <h4 className="text-xs font-bold text-amber-800 mb-2">
+                  Chưa xác nhận ({receiptsModal.pending.length})
+                </h4>
+                <div className="space-y-1.5 text-xs">
+                  {receiptsModal.pending.map((p) => (
+                    <div
+                      key={p.userId}
+                      className="rounded-lg bg-amber-50 border border-amber-200 p-2.5"
+                    >
+                      <div className="font-semibold text-slate-900">
+                        {p.fullName} ({p.phone})
+                      </div>
+                      <div className="text-slate-600">{p.studentNames || 'Phụ huynh'}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <h4 className="text-xs font-bold text-emerald-800 mb-2">
+                  Đã đọc và xác nhận ({receiptsModal.acknowledged.length})
+                </h4>
+                <div className="space-y-1.5 text-xs">
+                  {receiptsModal.acknowledged.map((a) => (
+                    <div
+                      key={a.userId}
+                      className="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5"
+                    >
+                      <div className="font-semibold text-slate-900">
+                        {a.fullName} ({a.phone})
+                      </div>
+                      <div className="text-slate-600">{a.studentNames || 'Phụ huynh'}</div>
+                      <div className="text-[11px] text-emerald-700 mt-0.5">
+                        ✓ {new Date(a.acknowledgedAt).toLocaleString('vi-VN')}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

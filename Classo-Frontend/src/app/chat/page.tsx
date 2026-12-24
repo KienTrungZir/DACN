@@ -237,12 +237,12 @@ export default function RealtimeChatPage() {
               <div className="text-sm font-bold flex items-center gap-2">
                 <span>Classo Realtime Chat</span>
                 {wsConnected ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
+                  <span className="whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
                     <Wifi className="w-3 h-3" />
                     WebSocket Connected
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 text-[10px] font-bold">
+                  <span className="whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 text-[10px] font-bold">
                     <WifiOff className="w-3 h-3" />
                     HTTP REST Sync
                   </span>
@@ -338,7 +338,7 @@ export default function RealtimeChatPage() {
                             {room.name}
                           </span>
                           {room.unreadCount > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold">
+                            <span className="inline-flex items-center whitespace-nowrap px-1.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold">
                               {room.unreadCount}
                             </span>
                           )}
@@ -365,7 +365,7 @@ export default function RealtimeChatPage() {
                     <h1 className="text-sm font-bold text-slate-900">{activeRoom.name}</h1>
                     <p className="text-[11px] text-slate-500">{activeRoom.subtitle}</p>
                   </div>
-                  <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                  <span className="inline-flex items-center whitespace-nowrap text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
                     {activeRoom.roomType === 'CLASS' ? 'Nhóm Lớp' : 'Riêng tư 1-1'}
                   </span>
                 </div>

@@ -410,7 +410,7 @@ export default function ImportStudentsPage() {
                               ))}
                             </div>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold">
+                            <span className="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold">
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               Hợp lệ
                             </span>

@@ -369,12 +369,12 @@ export default function TeacherAttendancePage() {
                           {stu.studentCode}
                         </span>
                         {stu.hasApprovedLeave && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
+                          <span className="inline-flex items-center whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
                             Đã duyệt đơn nghỉ
                           </span>
                         )}
                         {stu.hasSavedRecord && (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                          <span className="inline-flex items-center whitespace-nowrap text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
                             Đã lưu DB
                           </span>
                         )}

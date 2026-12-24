@@ -30,6 +30,8 @@ export interface NotificationMetadata {
   targetUserName?: string;
   priority: NotificationPriority;
   readBy: string[];
+  requireAcknowledge?: boolean;
+  acknowledgedBy?: string[];
 }
 
 export interface NotificationDispatchJobData {
@@ -72,6 +74,8 @@ export function decodeNotificationContent(rawContent: string): {
           targetUserName: parsed.targetUserName,
           priority: parsed.priority ?? NotificationPriority.NORMAL,
           readBy: Array.isArray(parsed.readBy) ? parsed.readBy : [],
+          requireAcknowledge: Boolean(parsed.requireAcknowledge),
+          acknowledgedBy: Array.isArray(parsed.acknowledgedBy) ? parsed.acknowledgedBy : [],
         },
       };
     } catch {
@@ -174,6 +178,8 @@ export class NotificationsService {
       targetUserName,
       priority: dto.priority ?? NotificationPriority.NORMAL,
       readBy: [user.userId],
+      requireAcknowledge: Boolean(dto.requireAcknowledge),
+      acknowledgedBy: [],
     };
 
     const category = dto.category ?? NotificationCategory.GENERAL;
@@ -841,8 +847,256 @@ export class NotificationsService {
     return devices.length;
   }
 
+  /** Phụ huynh/người dùng bấm "Đã đọc và xác nhận" cho thông báo quan trọng */
+  async acknowledge(
+    user: { userId: string; schoolId: string; role: Role },
+    notificationId: string,
+    ipAddress?: string,
+  ) {
+    const existing = await this.prisma.notification.findFirst({
+      where: {
+        id: notificationId,
+        schoolId: user.schoolId,
+        category: { notIn: INTERNAL_CATEGORIES },
+      },
+      include: { sender: { select: { id: true, fullName: true } } },
+    });
+    if (!existing) {
+      throw new NotFoundException('Không tìm thấy thông báo.');
+    }
+
+    const { content, metadata } = decodeNotificationContent(existing.content);
+    const now = new Date();
+
+    await this.prisma.notificationAcknowledgement.upsert({
+      where: {
+        notificationId_userId: {
+          notificationId: existing.id,
+          userId: user.userId,
+        },
+      },
+      update: { acknowledgedAt: now, ipAddress: ipAddress ?? null },
+      create: {
+        schoolId: user.schoolId,
+        notificationId: existing.id,
+        userId: user.userId,
+        readAt: now,
+        acknowledgedAt: now,
+        ipAddress: ipAddress ?? null,
+      },
+    });
+
+    const nextReadBy = metadata.readBy.includes(user.userId)
+      ? metadata.readBy
+      : [...metadata.readBy, user.userId];
+    const ackList = metadata.acknowledgedBy ?? [];
+    const nextAckBy = ackList.includes(user.userId) ? ackList : [...ackList, user.userId];
+
+    const updated = await this.prisma.notification.update({
+      where: { id: existing.id },
+      data: {
+        content: encodeNotificationContent(content, {
+          ...metadata,
+          readBy: nextReadBy,
+          acknowledgedBy: nextAckBy,
+        }),
+      },
+      include: { sender: { select: { id: true, fullName: true } } },
+    });
+
+    await this.auditService.log({
+      schoolId: user.schoolId,
+      userId: user.userId,
+      action: 'ACKNOWLEDGE_NOTIFICATION',
+      entityName: 'Notification',
+      entityId: existing.id,
+      newValue: { title: existing.title, acknowledgedAt: now.toISOString() },
+      ipAddress,
+    });
+
+    return this.formatNotification(updated, user.userId);
+  }
+
+  /** BGH / GVCN xem thống kê ai đã xác nhận / chưa xem thông báo quan trọng */
+  async getReceipts(
+    user: { userId: string; schoolId: string; role: Role },
+    notificationId: string,
+  ) {
+    const existing = await this.prisma.notification.findFirst({
+      where: { id: notificationId, schoolId: user.schoolId },
+    });
+    if (!existing) {
+      throw new NotFoundException('Không tìm thấy thông báo.');
+    }
+
+    const { metadata } = decodeNotificationContent(existing.content);
+    let targetUserIds: string[] = [];
+
+    if (metadata.targetScope === NotificationTargetScope.ALL_SCHOOL) {
+      const roles = await this.prisma.userSchoolRole.findMany({
+        where: { schoolId: user.schoolId, role: Role.PARENT },
+        select: { userId: true },
+      });
+      targetUserIds = Array.from(new Set(roles.map((r) => r.userId)));
+    } else if (metadata.targetScope === NotificationTargetScope.GRADE && metadata.targetGrade) {
+      const classes = await this.prisma.class.findMany({
+        where: { schoolId: user.schoolId, gradeLevel: metadata.targetGrade },
+        select: { id: true },
+      });
+      targetUserIds = await this.resolveParentRecipientUserIds(
+        user.schoolId,
+        classes.map((c) => c.id),
+      );
+    } else if (metadata.targetScope === NotificationTargetScope.CLASS && metadata.targetClassId) {
+      targetUserIds = await this.resolveParentRecipientUserIds(user.schoolId, [
+        metadata.targetClassId,
+      ]);
+    } else if (metadata.targetScope === NotificationTargetScope.USER && metadata.targetUserId) {
+      targetUserIds = [metadata.targetUserId];
+    }
+
+    const [users, ackRows] = await Promise.all([
+      targetUserIds.length > 0
+        ? this.prisma.user.findMany({
+            where: { id: { in: targetUserIds } },
+            select: {
+              id: true,
+              fullName: true,
+              phone: true,
+              parentRelations: {
+                where: { student: { schoolId: user.schoolId } },
+                select: {
+                  student: {
+                    select: {
+                      fullName: true,
+                      classes: { select: { class: { select: { name: true } } } },
+                    },
+                  },
+                },
+              },
+            },
+          })
+        : Promise.resolve([]),
+      this.prisma.notificationAcknowledgement.findMany({
+        where: { schoolId: user.schoolId, notificationId: existing.id },
+      }),
+    ]);
+
+    const ackMap = new Map(ackRows.map((a) => [a.userId, a]));
+
+    const acknowledged: Array<{
+      userId: string;
+      fullName: string;
+      phone: string;
+      studentNames: string;
+      acknowledgedAt: string;
+    }> = [];
+    const pending: Array<{
+      userId: string;
+      fullName: string;
+      phone: string;
+      studentNames: string;
+      hasRead: boolean;
+    }> = [];
+
+    for (const u of users) {
+      const studentNames = u.parentRelations
+        .map((r) => {
+          const cn = r.student.classes[0]?.class?.name;
+          return cn ? `${r.student.fullName} (${cn})` : r.student.fullName;
+        })
+        .join(', ');
+      const ack = ackMap.get(u.id);
+      if (ack?.acknowledgedAt) {
+        acknowledged.push({
+          userId: u.id,
+          fullName: u.fullName,
+          phone: u.phone,
+          studentNames,
+          acknowledgedAt: ack.acknowledgedAt.toISOString(),
+        });
+      } else {
+        pending.push({
+          userId: u.id,
+          fullName: u.fullName,
+          phone: u.phone,
+          studentNames,
+          hasRead: metadata.readBy.includes(u.id),
+        });
+      }
+    }
+
+    return {
+      notificationId: existing.id,
+      title: existing.title,
+      requireAcknowledge: Boolean(metadata.requireAcknowledge),
+      totalRecipients: users.length,
+      acknowledgedCount: acknowledged.length,
+      pendingCount: pending.length,
+      acknowledged,
+      pending,
+    };
+  }
+
+  /** Nhắc lại qua WebSocket & Push chỉ tới các phụ huynh chưa xác nhận */
+  async remindUnacknowledged(
+    user: { userId: string; schoolId: string; role: Role },
+    notificationId: string,
+  ) {
+    const receipts = await this.getReceipts(user, notificationId);
+    const pendingUserIds = receipts.pending.map((p) => p.userId);
+
+    for (const uid of pendingUserIds) {
+      this.realtimeGateway.emitToUser(uid, 'notification:new', {
+        id: notificationId,
+        title: `[Nhắc lại] ${receipts.title}`,
+        content: 'Nhà trường nhắc bạn đọc và bấm xác nhận thông báo quan trọng này.',
+        category: 'URGENT',
+        priority: 'URGENT',
+        requireAcknowledge: true,
+        isReminder: true,
+        createdAt: new Date().toISOString(),
+      });
+    }
+
+    if (pendingUserIds.length > 0) {
+      await this.auditService.log({
+        schoolId: user.schoolId,
+        userId: user.userId,
+        action: 'REMIND_NOTIFICATION',
+        entityName: 'Notification',
+        entityId: notificationId,
+        newValue: { remindedCount: pendingUserIds.length },
+      });
+    }
+
+    return {
+      notificationId,
+      remindedCount: pendingUserIds.length,
+    };
+  }
+
+  private async resolveParentRecipientUserIds(
+    schoolId: string,
+    classIds: string[],
+  ): Promise<string[]> {
+    if (classIds.length === 0) return [];
+    const enrollments = await this.prisma.classStudent.findMany({
+      where: { classId: { in: classIds }, class: { schoolId } },
+      select: { studentId: true },
+    });
+    const studentIds = enrollments.map((e) => e.studentId);
+    if (studentIds.length === 0) return [];
+    const rels = await this.prisma.parentStudentRelation.findMany({
+      where: { studentId: { in: studentIds }, student: { schoolId } },
+      select: { parentId: true },
+    });
+    return Array.from(new Set(rels.map((r) => r.parentId)));
+  }
+
   private formatNotification(row: any, currentUserId: string) {
     const { content, metadata } = decodeNotificationContent(row.content ?? '');
+    const ackBy = metadata.acknowledgedBy ?? [];
     return {
       id: row.id,
       schoolId: row.schoolId,
@@ -861,6 +1115,9 @@ export class NotificationsService {
       senderRole: row.sender?.role ?? Role.SCHOOL_ADMIN,
       isRead: metadata.readBy.includes(currentUserId),
       readCount: metadata.readBy.length,
+      requireAcknowledge: Boolean(metadata.requireAcknowledge),
+      isAcknowledged: ackBy.includes(currentUserId),
+      acknowledgedCount: ackBy.length,
       createdAt: row.createdAt,
     };
   }

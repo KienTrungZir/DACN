@@ -15,6 +15,13 @@ async function main() {
 
   // 0. Xóa sạch hoàn toàn dữ liệu cũ (bao gồm THPT-CVA cũ và dữ liệu trường cũ) để thay thế 100%
   console.log('🧹 Đang dọn sạch dữ liệu trường cũ (THPT Chu Văn An / dữ liệu cũ)...');
+  await prisma.medicationLog.deleteMany({});
+  await prisma.medicationRequest.deleteMany({});
+  await prisma.tuitionPayment.deleteMany({});
+  await prisma.tuitionInvoice.deleteMany({});
+  await prisma.consentResponse.deleteMany({});
+  await prisma.consentForm.deleteMany({});
+  await prisma.notificationAcknowledgement.deleteMany({});
   await prisma.homeworkCompletion.deleteMany({});
   await prisma.homework.deleteMany({});
   await prisma.examSchedule.deleteMany({});
@@ -934,27 +941,37 @@ async function main() {
       { dayOfWeek: 2, period: 4, startTime: '09:55', endTime: '10:30', subjectName: 'Đạo đức', teacherName: gvcnName, teacherId: gvcnId, room },
       { dayOfWeek: 2, period: 5, startTime: '14:00', endTime: '14:35', subjectName: 'Tiếng Anh', teacherName: 'Cô Nguyễn Thu Trang', teacherId: teacherByCode['GV-BM-TA'].teacherId, room: 'Phòng Ngoại ngữ' },
       { dayOfWeek: 2, period: 6, startTime: '14:45', endTime: '15:20', subjectName: 'Nghệ thuật (Âm nhạc)', teacherName: 'Cô Phan Thị Ngọc Lan', teacherId: teacherByCode['GV-BM-NT'].teacherId, room: 'Phòng Âm nhạc' },
+      { dayOfWeek: 2, period: 7, startTime: '15:30', endTime: '16:05', subjectName: 'Tự học & Ôn tập Toán', teacherName: gvcnName, teacherId: gvcnId, room },
       // Thứ 3
       { dayOfWeek: 3, period: 1, startTime: '07:30', endTime: '08:05', subjectName: 'Toán', teacherName: gvcnName, teacherId: gvcnId, room },
       { dayOfWeek: 3, period: 2, startTime: '08:15', endTime: '08:50', subjectName: 'Tiếng Việt (Chính tả)', teacherName: gvcnName, teacherId: gvcnId, room },
       { dayOfWeek: 3, period: 3, startTime: '09:10', endTime: '09:45', subjectName: sciName, teacherName: gvcnName, teacherId: gvcnId, room },
       { dayOfWeek: 3, period: 4, startTime: '09:55', endTime: '10:30', subjectName: 'Giáo dục Thể chất', teacherName: 'Thầy Hoàng Minh Quân', teacherId: teacherByCode['GV-BM-GDTC'].teacherId, room: 'Sân thể chất' },
       { dayOfWeek: 3, period: 5, startTime: '14:00', endTime: '14:35', subjectName: gradeLevel >= 3 ? 'Tin học và Công nghệ' : 'Luyện viết chữ đẹp', teacherName: gradeLevel >= 3 ? 'Thầy Đỗ Hoàng Việt' : gvcnName, teacherId: gradeLevel >= 3 ? teacherByCode['GV-BM-THCN'].teacherId : gvcnId, room: gradeLevel >= 3 ? 'Phòng Tin học 1' : room },
+      { dayOfWeek: 3, period: 6, startTime: '14:45', endTime: '15:20', subjectName: 'Tiếng Việt (Luyện đọc)', teacherName: gvcnName, teacherId: gvcnId, room },
+      { dayOfWeek: 3, period: 7, startTime: '15:30', endTime: '16:05', subjectName: 'Hoạt động Thư viện', teacherName: gvcnName, teacherId: gvcnId, room: 'Thư viện trường' },
       // Thứ 4
       { dayOfWeek: 4, period: 1, startTime: '07:30', endTime: '08:05', subjectName: 'Tiếng Việt (Luyện từ & câu)', teacherName: gvcnName, teacherId: gvcnId, room },
       { dayOfWeek: 4, period: 2, startTime: '08:15', endTime: '08:50', subjectName: 'Toán', teacherName: gvcnName, teacherId: gvcnId, room },
       { dayOfWeek: 4, period: 3, startTime: '09:10', endTime: '09:45', subjectName: 'Tiếng Anh', teacherName: 'Cô Nguyễn Thu Trang', teacherId: teacherByCode['GV-BM-TA'].teacherId, room: 'Phòng Ngoại ngữ' },
       { dayOfWeek: 4, period: 4, startTime: '09:55', endTime: '10:30', subjectName: gradeLevel >= 4 ? 'Lịch sử và Địa lí' : 'Đọc thư viện', teacherName: gvcnName, teacherId: gvcnId, room: gradeLevel >= 4 ? room : 'Thư viện trường' },
+      { dayOfWeek: 4, period: 5, startTime: '14:00', endTime: '14:35', subjectName: 'Giáo dục Thể chất', teacherName: 'Thầy Hoàng Minh Quân', teacherId: teacherByCode['GV-BM-GDTC'].teacherId, room: 'Sân thể chất' },
+      { dayOfWeek: 4, period: 6, startTime: '14:45', endTime: '15:20', subjectName: 'Luyện Toán nâng cao', teacherName: gvcnName, teacherId: gvcnId, room },
       // Thứ 5
       { dayOfWeek: 5, period: 1, startTime: '07:30', endTime: '08:05', subjectName: 'Toán', teacherName: gvcnName, teacherId: gvcnId, room },
       { dayOfWeek: 5, period: 2, startTime: '08:15', endTime: '08:50', subjectName: 'Tiếng Việt (Tập làm văn)', teacherName: gvcnName, teacherId: gvcnId, room },
       { dayOfWeek: 5, period: 3, startTime: '09:10', endTime: '09:45', subjectName: sciName, teacherName: gvcnName, teacherId: gvcnId, room },
       { dayOfWeek: 5, period: 4, startTime: '09:55', endTime: '10:30', subjectName: 'Nghệ thuật (Mĩ thuật)', teacherName: 'Cô Phan Thị Ngọc Lan', teacherId: teacherByCode['GV-BM-NT'].teacherId, room: 'Phòng Mĩ thuật' },
+      { dayOfWeek: 5, period: 5, startTime: '14:00', endTime: '14:35', subjectName: 'Tiếng Anh (Giao tiếp)', teacherName: 'Cô Nguyễn Thu Trang', teacherId: teacherByCode['GV-BM-TA'].teacherId, room: 'Phòng Ngoại ngữ' },
+      { dayOfWeek: 5, period: 6, startTime: '14:45', endTime: '15:20', subjectName: gradeLevel >= 3 ? 'Tin học và Công nghệ' : 'Kỹ năng sống', teacherName: gradeLevel >= 3 ? 'Thầy Đỗ Hoàng Việt' : gvcnName, teacherId: gradeLevel >= 3 ? teacherByCode['GV-BM-THCN'].teacherId : gvcnId, room: gradeLevel >= 3 ? 'Phòng Tin học 1' : room },
+      { dayOfWeek: 5, period: 7, startTime: '15:30', endTime: '16:05', subjectName: 'Câu lạc bộ Năng khiếu', teacherName: 'Cô Phan Thị Ngọc Lan', teacherId: teacherByCode['GV-BM-NT'].teacherId, room: 'Phòng Mĩ thuật' },
       // Thứ 6
       { dayOfWeek: 6, period: 1, startTime: '07:30', endTime: '08:05', subjectName: 'Tiếng Việt (Kể chuyện)', teacherName: gvcnName, teacherId: gvcnId, room },
       { dayOfWeek: 6, period: 2, startTime: '08:15', endTime: '08:50', subjectName: 'Toán (Thực hành)', teacherName: gvcnName, teacherId: gvcnId, room },
       { dayOfWeek: 6, period: 3, startTime: '09:10', endTime: '09:45', subjectName: 'Tiếng Anh', teacherName: 'Cô Nguyễn Thu Trang', teacherId: teacherByCode['GV-BM-TA'].teacherId, room: 'Phòng Ngoại ngữ' },
       { dayOfWeek: 6, period: 4, startTime: '09:55', endTime: '10:30', subjectName: 'Hoạt động trải nghiệm & Sinh hoạt lớp', teacherName: gvcnName, teacherId: gvcnId, room },
+      { dayOfWeek: 6, period: 5, startTime: '14:00', endTime: '14:35', subjectName: 'Ôn tập Tiếng Việt cuối tuần', teacherName: gvcnName, teacherId: gvcnId, room },
+      { dayOfWeek: 6, period: 6, startTime: '14:45', endTime: '15:20', subjectName: 'Sinh hoạt Sao & Trao Phiếu Bé Ngoan', teacherName: gvcnName, teacherId: gvcnId, room },
     ];
     return slots.map((s) => ({ ...s, className: clsName }));
   };
@@ -1175,6 +1192,24 @@ async function main() {
             targetClassName: '5A1',
             priority: 'URGENT',
             readBy: [],
+            requireAcknowledge: true,
+            acknowledgedBy: [],
+          },
+        ),
+      },
+      {
+        schoolId: school.id,
+        senderId: principalUser.id,
+        category: 'URGENT',
+        title: 'Thông báo lịch Họp Phụ huynh Cuối Học kỳ 1 (Yêu cầu xác nhận đã đọc)',
+        content: encodeMeta(
+          'Kính mời Quý phụ huynh tham dự buổi Họp Phụ huynh Cuối Học kỳ 1 vào lúc 08:00 Chủ nhật ngày 03/01/2027 tại phòng học của lớp. Kính đề nghị Quý phụ huynh bấm "Tôi đã đọc và xác nhận" để Nhà trường tổng hợp danh sách.',
+          {
+            targetScope: 'ALL_SCHOOL',
+            priority: 'URGENT',
+            readBy: [principalUser.id],
+            requireAcknowledge: true,
+            acknowledgedBy: [],
           },
         ),
       },
@@ -1201,6 +1236,126 @@ async function main() {
       },
     ],
   });
+
+  // =========================================================================
+  // 14. DỮ LIỆU MẪU MỞ RỘNG CỔNG PHỤ HUYNH (Y TẾ, PHIẾU ĐỒNG Ý, HỌC PHÍ, DẶN THUỐC)
+  // =========================================================================
+  const nurseUser = await prisma.user.upsert({
+    where: { phone: '0900000006' },
+    update: { fullName: 'Cô Nguyễn Thị Hạnh (Y tế trường)' },
+    create: {
+      phone: '0900000006',
+      email: 'yte.kimdong@classo.vn',
+      passwordHash: defaultPassword,
+      fullName: 'Cô Nguyễn Thị Hạnh (Y tế trường)',
+      gender: 'Nữ',
+    },
+  });
+  await prisma.userSchoolRole.upsert({
+    where: {
+      userId_schoolId_role: {
+        userId: nurseUser.id,
+        schoolId: school.id,
+        role: Role.SCHOOL_NURSE,
+      },
+    },
+    update: {},
+    create: {
+      userId: nurseUser.id,
+      schoolId: school.id,
+      role: Role.SCHOOL_NURSE,
+    },
+  });
+
+  const existingConsents = await prisma.consentForm.count({ where: { schoolId: school.id } });
+  if (existingConsents === 0) {
+    const in5Days = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
+    const in7Days = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    await prisma.consentForm.createMany({
+      data: [
+        {
+          schoolId: school.id,
+          title: 'Phiếu đồng ý tham gia dã ngoại thực tế Bảo tàng Thiên nhiên Việt Nam',
+          description:
+            'Kính gửi Quý phụ huynh lớp 5A1, nhà trường tổ chức chuyến tham quan học tập ngoại khóa cho khối 5 vào thứ Sáu tuần tới (08:00 – 15:30). Có xe đưa đón 45 chỗ và giáo viên + y tế đi cùng.',
+          category: 'FIELD_TRIP',
+          targetScope: 'CLASS',
+          classId: classByName['5A1'].id,
+          deadline: in5Days,
+          status: 'OPEN',
+          createdBy: teacherByCode['GV-CN-5A1'].userId,
+        },
+        {
+          schoolId: school.id,
+          title: 'Phiếu đồng ý Khám sức khỏe định kỳ & Đo thị lực Học kỳ 1',
+          description:
+            'Trung tâm Y tế Quận phối hợp cùng phòng Y tế trường tổ chức khám tổng quát (tai mũi họng, răng hàm mặt, thị lực, chiều cao – cân nặng) cho toàn thể học sinh.',
+          category: 'HEALTH_CHECK',
+          targetScope: 'ALL_SCHOOL',
+          deadline: in7Days,
+          status: 'OPEN',
+          createdBy: principalUser.id,
+        },
+      ],
+    });
+  }
+
+  const khangStudent = await prisma.student.findFirst({
+    where: { schoolId: school.id, studentCode: 'HS2026-501' },
+  });
+  if (khangStudent) {
+    await prisma.tuitionInvoice.upsert({
+      where: { invoiceCode: 'CLS2612501A' },
+      update: {},
+      create: {
+        schoolId: school.id,
+        studentId: khangStudent.id,
+        semesterId: semester1.id,
+        invoiceCode: 'CLS2612501A',
+        title: 'Học phí & Bán trú tháng 12/2026',
+        items: [
+          { name: 'Tiền ăn bán trú (22 buổi)', amount: 990000 },
+          { name: 'Chăm sóc bán trú & cơ sở vật chất', amount: 460000 },
+          { name: 'Tiếng Anh tăng cường với GV bản ngữ', amount: 400000 },
+        ],
+        totalAmount: 1850000,
+        paidAmount: 0,
+        dueDate: new Date('2026-12-31T00:00:00.000Z'),
+        status: 'UNPAID',
+        createdBy: principalUser.id,
+      },
+    });
+
+    const existingMed = await prisma.medicationRequest.count({
+      where: { schoolId: school.id, studentId: khangStudent.id },
+    });
+    if (existingMed === 0) {
+      const today = new Date();
+      const startD = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+      const endD = new Date(startD.getTime() + 3 * 24 * 60 * 60 * 1000);
+      const samplePrescriptionSvg =
+        'data:image/svg+xml;utf8,' +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="420" height="220" viewBox="0 0 420 220"><rect width="420" height="220" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><text x="20" y="34" font-family="Arial" font-size="16" font-weight="bold" fill="#0f172a">ĐƠN THUỐC BÁC SĨ (MẪU DEMO)</text><text x="20" y="64" font-family="Arial" font-size="13" fill="#334155">Bệnh nhi: Trần Minh Khang — Lớp 5A1</text><text x="20" y="96" font-family="Arial" font-size="13" fill="#0f172a">1. Siro ho thảo dược Prospan: 5ml sau ăn trưa</text><text x="20" y="122" font-family="Arial" font-size="13" fill="#0f172a">2. Vitamin C 100mg: 1 viên buổi sáng</text><text x="20" y="164" font-family="Arial" font-size="12" fill="#64748b">Bác sĩ ký tên: BS. Nguyễn Minh Quân — BV Nhi TW</text></svg>',
+        );
+
+      await prisma.medicationRequest.create({
+        data: {
+          schoolId: school.id,
+          studentId: khangStudent.id,
+          parentId: parentUserByPhone['0900000004'],
+          medicineName: 'Siro ho thảo dược Prospan + Vitamin C',
+          dosage: '5ml siro sau khi ăn trưa 15 phút',
+          scheduleTimes: ['11:30 - Sau ăn trưa'],
+          startDate: startD,
+          endDate: endD,
+          prescriptionImageUrl: samplePrescriptionSvg,
+          allergyNotes: 'Không dị ứng thuốc, uống thêm nước ấm.',
+          status: 'PENDING_NURSE',
+        },
+      });
+    }
+  }
 
   const parentCount = Object.keys(parentUserByPhone).length;
   console.log('🎉 Hoàn tất khởi tạo 100% dữ liệu Trường Tiểu học Kim Đồng!');

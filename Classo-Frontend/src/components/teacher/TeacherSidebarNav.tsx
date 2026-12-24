@@ -14,6 +14,10 @@ import {
   MessageSquare,
   Newspaper,
   Shield,
+  FileSignature,
+  Pill,
+  Backpack,
+  Utensils,
 } from 'lucide-react';
 import { apiJson, getStoredToken, switchSeededRoleSession } from '@/lib/api';
 import { connectRealtimeSocket } from '@/lib/realtime';
@@ -94,10 +98,50 @@ export function TeacherSidebarNav() {
           <span>Duyệt đơn xin nghỉ</span>
         </span>
         {pendingCount > 0 && (
-          <span className="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[11px] font-bold">
+          <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[11px] font-bold">
             {pendingCount}
           </span>
         )}
+      </Link>
+
+      <Link
+        href="/teacher/consents"
+        className={navClass(pathname.startsWith('/teacher/consents'))}
+      >
+        <span className="flex items-center gap-3">
+          <FileSignature className="w-4 h-4" />
+          <span>Phiếu đồng ý điện tử</span>
+        </span>
+      </Link>
+
+      <Link
+        href="/teacher/medications"
+        className={navClass(pathname.startsWith('/teacher/medications'))}
+      >
+        <span className="flex items-center gap-3">
+          <Pill className="w-4 h-4" />
+          <span>Y tế &amp; Dặn thuốc</span>
+        </span>
+      </Link>
+
+      <Link
+        href="/teacher/checklist"
+        className={navClass(pathname.startsWith('/teacher/checklist'))}
+      >
+        <span className="flex items-center gap-3">
+          <Backpack className="w-4 h-4" />
+          <span>Checklist đồ dùng lớp</span>
+        </span>
+      </Link>
+
+      <Link
+        href="/teacher/meals"
+        className={navClass(pathname.startsWith('/teacher/meals'))}
+      >
+        <span className="flex items-center gap-3">
+          <Utensils className="w-4 h-4" />
+          <span>Bán trú &amp; Dị ứng lớp</span>
+        </span>
       </Link>
 
       <Link href="/teacher/grades" className={navClass(pathname.startsWith('/teacher/grades'))}>
@@ -115,7 +159,7 @@ export function TeacherSidebarNav() {
           <span>Thông báo lớp học</span>
         </span>
         {unreadNotifCount > 0 && (
-          <span className="px-2 py-0.5 rounded-full bg-blue-500 text-white text-[11px] font-bold">
+          <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-blue-500 text-white text-[11px] font-bold">
             {unreadNotifCount}
           </span>
         )}

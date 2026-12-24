@@ -31,11 +31,14 @@ interface InboxNotification {
   targetClassName?: string;
   senderName: string;
   isRead: boolean;
+  requireAcknowledge?: boolean;
+  isAcknowledged?: boolean;
   createdAt: string;
 }
 
 const FILTER_TABS = [
   { key: 'ALL', label: 'Tất cả' },
+  { key: 'ACK_REQUIRED', label: 'Cần xác nhận' },
   { key: 'UNREAD', label: 'Chưa đọc' },
   { key: 'URGENT', label: 'Khẩn cấp' },
   { key: 'ACADEMIC', label: 'Học tập' },
@@ -79,15 +82,38 @@ export default function ParentNotificationsPage() {
   }, [loadInbox]);
 
   const unreadCount = useMemo(() => items.filter((i) => !i.isRead).length, [items]);
+  const pendingAckCount = useMemo(
+    () => items.filter((i) => i.requireAcknowledge && !i.isAcknowledged).length,
+    [items],
+  );
+  const [ackingId, setAckingId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     if (activeFilter === 'ALL') return items;
+    if (activeFilter === 'ACK_REQUIRED') {
+      return items.filter((i) => i.requireAcknowledge && !i.isAcknowledged);
+    }
     if (activeFilter === 'UNREAD') return items.filter((i) => !i.isRead);
     if (activeFilter === 'URGENT') {
       return items.filter((i) => i.priority === 'URGENT' || i.category === 'URGENT');
     }
     return items.filter((i) => i.category === activeFilter);
   }, [items, activeFilter]);
+
+  const handleAcknowledge = async (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    setAckingId(id);
+    try {
+      await apiJson(`/notifications/${id}/acknowledge`, { method: 'PATCH' });
+      setItems((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, isRead: true, isAcknowledged: true } : n)),
+      );
+    } catch {
+      // ignore
+    } finally {
+      setAckingId(null);
+    }
+  };
 
   const handleMarkRead = async (id: string) => {
     try {
@@ -175,6 +201,7 @@ export default function ParentNotificationsPage() {
               }`}
             >
               {t.label}
+              {t.key === 'ACK_REQUIRED' && pendingAckCount > 0 ? ` (${pendingAckCount})` : ''}
               {t.key === 'UNREAD' && unreadCount > 0 ? ` (${unreadCount})` : ''}
             </button>
           ))}
@@ -209,14 +236,24 @@ export default function ParentNotificationsPage() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 flex-wrap">
                     {!item.isRead && (
-                      <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold">
+                      <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold">
                         MỚI
                       </span>
                     )}
                     {item.priority === 'URGENT' && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">
+                      <span className="whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">
                         <AlertTriangle className="w-3 h-3" />
                         KHẨN CẤP
+                      </span>
+                    )}
+                    {item.requireAcknowledge && !item.isAcknowledged && (
+                      <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                        CẦN XÁC NHẬN
+                      </span>
+                    )}
+                    {item.requireAcknowledge && item.isAcknowledged && (
+                      <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">
+                        ✓ ĐÃ XÁC NHẬN
                       </span>
                     )}
                     <span className="text-[11px] font-semibold text-slate-500">
@@ -241,13 +278,37 @@ export default function ParentNotificationsPage() {
                       ? `Lớp ${item.targetClassName || ''}`
                       : 'Gửi riêng gia đình'}
                   </span>
-                  <span
-                    className={
-                      item.isRead ? 'text-emerald-600 font-semibold' : 'text-blue-600 font-semibold'
-                    }
-                  >
-                    {item.isRead ? '✓ Đã xem' : 'Chạm để đánh dấu đã đọc'}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {item.requireAcknowledge && !item.isAcknowledged ? (
+                      <button
+                        type="button"
+                        disabled={ackingId === item.id}
+                        onClick={(e) => handleAcknowledge(e, item.id)}
+                        className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition inline-flex items-center gap-1.5"
+                      >
+                        {ackingId === item.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <CheckCheck className="w-3.5 h-3.5" />
+                        )}
+                        Tôi đã đọc và xác nhận
+                      </button>
+                    ) : (
+                      <span
+                        className={
+                          item.isRead
+                            ? 'text-emerald-600 font-semibold'
+                            : 'text-blue-600 font-semibold'
+                        }
+                      >
+                        {item.isAcknowledged
+                          ? '✓ Đã đọc và xác nhận'
+                          : item.isRead
+                            ? '✓ Đã xem'
+                            : 'Chạm để đánh dấu đã đọc'}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}

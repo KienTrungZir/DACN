@@ -11,6 +11,7 @@ enum Role {
   SUPER_ADMIN
   SCHOOL_ADMIN
   TEACHER
+  SCHOOL_NURSE
   PARENT
   STUDENT
 }
@@ -75,6 +76,15 @@ model School {
   documentChunks      DocumentChunk[]
   classroomCameras    ClassroomCamera[]
   cameraAlertEvents   CameraAlertEvent[]
+  notificationAcks    NotificationAcknowledgement[]
+  consentForms        ConsentForm[]
+  consentResponses    ConsentResponse[]
+  tuitionInvoices     TuitionInvoice[]
+  tuitionPayments     TuitionPayment[]
+  medicationRequests  MedicationRequest[]
+  medicationLogs      MedicationLog[]
+  mealCutRequests     MealCutRequest[]
+  dietaryProfiles     StudentDietaryProfile[]
 
   @@map("schools")
 }
@@ -104,7 +114,17 @@ model User {
   deviceTokens    DeviceToken[]
   ragDocuments    RagDocument[]          @relation("RagDocumentUploader")
   reviewedCameraAlerts CameraAlertEvent[] @relation("CameraAlertReviewer")
-  auditLogs       AuditLog[]
+  notificationAcks     NotificationAcknowledgement[]
+  createdConsentForms  ConsentForm[]                 @relation("ConsentFormCreator")
+  consentResponses     ConsentResponse[]             @relation("ConsentRespondent")
+  createdInvoices      TuitionInvoice[]              @relation("InvoiceCreator")
+  verifiedPayments     TuitionPayment[]              @relation("PaymentVerifier")
+  parentMedRequests    MedicationRequest[]           @relation("MedicationParent")
+  reviewedMedRequests  MedicationRequest[]           @relation("MedicationReviewer")
+  administeredMedLogs  MedicationLog[]               @relation("MedicationAdminister")
+  mealCutRequests      MealCutRequest[]              @relation("MealCutParent")
+  updatedDietary       StudentDietaryProfile[]       @relation("DietaryUpdater")
+  auditLogs            AuditLog[]
 
   @@map("users")
 }
@@ -150,6 +170,7 @@ model Semester {
   academicYear AcademicYear   @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
   gradeEntries GradeEntry[]
   examSchedules ExamSchedule[]
+  tuitionInvoices TuitionInvoice[]
 
   @@map("semesters")
 }
@@ -193,6 +214,11 @@ model Student {
   leaveRequests LeaveRequest[]
   gradeEntries  GradeEntry[]
   homeworkCompletions HomeworkCompletion[]
+  consentResponses    ConsentResponse[]
+  tuitionInvoices     TuitionInvoice[]
+  medicationRequests  MedicationRequest[]
+  mealCutRequests     MealCutRequest[]
+  dietaryProfile      StudentDietaryProfile?
 
   @@unique([schoolId, studentCode])
   @@map("students")
@@ -232,6 +258,7 @@ model Class {
   examSchedules   ExamSchedule[]
   cameras         ClassroomCamera[]
   cameraAlerts    CameraAlertEvent[]
+  consentForms    ConsentForm[]
 
   @@map("classes")
 }
@@ -357,6 +384,7 @@ model Notification {
 
   school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   sender User   @relation("NotificationSender", fields: [senderId], references: [id])
+  acknowledgements NotificationAcknowledgement[]
 
   @@map("notifications")
 }
@@ -584,4 +612,218 @@ model CameraAlertEvent {
   @@index([schoolId, status])
   @@index([cameraId])
   @@map("camera_alert_events")
+}
+
+// 14. Xác nhận đã đọc thông báo quan trọng (Read & Acknowledge Receipt)
+model NotificationAcknowledgement {
+  id             String    @id @default(uuid())
+  schoolId       String    @map("school_id")
+  notificationId String    @map("notification_id")
+  userId         String    @map("user_id")
+  readAt         DateTime  @default(now()) @map("read_at")
+  acknowledgedAt DateTime? @map("acknowledged_at")
+  ipAddress      String?   @map("ip_address")
+
+  school       School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, userId])
+  @@index([schoolId])
+  @@index([notificationId])
+  @@map("notification_acknowledgements")
+}
+
+// 15. Phiếu đồng ý điện tử (Digital Consent Forms)
+model ConsentForm {
+  id          String   @id @default(uuid())
+  schoolId    String   @map("school_id")
+  title       String
+  description String
+  category    String   @default("FIELD_TRIP") // FIELD_TRIP | HEALTH_CHECK | EXTRACURRICULAR | MEDIA_PHOTO
+  targetScope String   @default("CLASS") @map("target_scope") // ALL_SCHOOL | GRADE | CLASS
+  gradeLevel  Int?     @map("grade_level")
+  classId     String?  @map("class_id")
+  deadline    DateTime
+  attachments Json?    @default("[]")
+  status      String   @default("OPEN") // OPEN | CLOSED
+  createdBy   String   @map("created_by")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  school    School            @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  class     Class?            @relation(fields: [classId], references: [id], onDelete: SetNull)
+  creator   User              @relation("ConsentFormCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  responses ConsentResponse[]
+
+  @@index([schoolId])
+  @@index([schoolId, classId])
+  @@map("consent_forms")
+}
+
+model ConsentResponse {
+  id          String   @id @default(uuid())
+  schoolId    String   @map("school_id")
+  formId      String   @map("form_id")
+  studentId   String   @map("student_id")
+  parentId    String   @map("parent_id")
+  decision    String   // APPROVED | DECLINED
+  note        String?
+  ipAddress   String?  @map("ip_address")
+  respondedAt DateTime @default(now()) @map("responded_at")
+
+  school  School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  form    ConsentForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  student Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  parent  User        @relation("ConsentRespondent", fields: [parentId], references: [id], onDelete: Cascade)
+
+  @@unique([formId, studentId])
+  @@index([schoolId])
+  @@index([formId])
+  @@map("consent_responses")
+}
+
+// 16. Học phí & Đối soát thanh toán Ngân hàng (Webhook / Kế toán duyệt)
+model TuitionInvoice {
+  id          String    @id @default(uuid())
+  schoolId    String    @map("school_id")
+  studentId   String    @map("student_id")
+  semesterId  String?   @map("semester_id")
+  invoiceCode String    @unique @map("invoice_code") // VD: CLS26120001
+  title       String
+  items       Json      @default("[]") // [{name, amount}]
+  totalAmount Int       @map("total_amount")
+  paidAmount  Int       @default(0) @map("paid_amount")
+  dueDate     DateTime  @map("due_date") @db.Date
+  status      String    @default("UNPAID") // UNPAID | PARTIAL | PAID | OVERDUE | CANCELLED
+  paidAt      DateTime? @map("paid_at")
+  createdBy   String    @map("created_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  school   School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student  Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  semester Semester?        @relation(fields: [semesterId], references: [id], onDelete: SetNull)
+  creator  User             @relation("InvoiceCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  payments TuitionPayment[]
+
+  @@index([schoolId])
+  @@index([schoolId, studentId])
+  @@index([schoolId, status])
+  @@map("tuition_invoices")
+}
+
+model TuitionPayment {
+  id           String   @id @default(uuid())
+  schoolId     String   @map("school_id")
+  invoiceId    String   @map("invoice_id")
+  amount       Int
+  method       String   @default("VIETQR_WEBHOOK") // VIETQR_WEBHOOK | BANK_TRANSFER_MANUAL | CASH
+  provider     String   @default("SEPAY") // SEPAY | PAYOS | CASSO | ACCOUNTANT
+  externalTxId String   @unique @map("external_tx_id")
+  verifiedBy   String?  @map("verified_by")
+  note         String?
+  rawPayload   Json?    @map("raw_payload")
+  paidAt       DateTime @default(now()) @map("paid_at")
+
+  school   School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  invoice  TuitionInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  verifier User?          @relation("PaymentVerifier", fields: [verifiedBy], references: [id], onDelete: SetNull)
+
+  @@index([schoolId])
+  @@index([invoiceId])
+  @@map("tuition_payments")
+}
+
+// 17. Y tế học đường & Phiếu dặn thuốc (có Y tế trường duyệt + ảnh đơn thuốc bắt buộc)
+model MedicationRequest {
+  id                   String    @id @default(uuid())
+  schoolId             String    @map("school_id")
+  studentId            String    @map("student_id")
+  parentId             String    @map("parent_id")
+  medicineName         String    @map("medicine_name")
+  dosage               String
+  scheduleTimes        Json      @default("[]") @map("schedule_times") // ["11:30 - Sau ăn trưa"]
+  startDate            DateTime  @map("start_date") @db.Date
+  endDate              DateTime  @map("end_date") @db.Date
+  prescriptionImageUrl String    @map("prescription_image_url")
+  allergyNotes         String?   @map("allergy_notes")
+  status               String    @default("PENDING_NURSE") // PENDING_NURSE | APPROVED | REJECTED | COMPLETED
+  reviewedBy           String?   @map("reviewed_by")
+  reviewedAt           DateTime? @map("reviewed_at")
+  nurseNote            String?   @map("nurse_note")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  school   School          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student  Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  parent   User            @relation("MedicationParent", fields: [parentId], references: [id], onDelete: Cascade)
+  reviewer User?           @relation("MedicationReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+  logs     MedicationLog[]
+
+  @@index([schoolId])
+  @@index([schoolId, studentId])
+  @@index([schoolId, status])
+  @@map("medication_requests")
+}
+
+model MedicationLog {
+  id               String   @id @default(uuid())
+  schoolId         String   @map("school_id")
+  requestId        String   @map("request_id")
+  administeredDate DateTime @map("administered_date") @db.Date
+  timeSlot         String   @map("time_slot")
+  administeredBy   String   @map("administered_by")
+  status           String   @default("GIVEN") // GIVEN | SKIPPED
+  note             String?
+  administeredAt   DateTime @default(now()) @map("administered_at")
+
+  school       School            @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  request      MedicationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  administerer User              @relation("MedicationAdminister", fields: [administeredBy], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
+  @@index([requestId])
+  @@map("medication_logs")
+}
+
+// 18. Bán trú: Báo cắt cơm trước 08:00 & Hồ sơ Dị ứng thực phẩm (Multi-tenant)
+model MealCutRequest {
+  id           String   @id @default(uuid())
+  schoolId     String   @map("school_id")
+  studentId    String   @map("student_id")
+  parentId     String   @map("parent_id")
+  mealDate     DateTime @map("meal_date") @db.Date
+  reason       String?
+  refundAmount Int      @default(35000) @map("refund_amount")
+  status       String   @default("CONFIRMED") // CONFIRMED | CANCELLED
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  school  School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  parent  User    @relation("MealCutParent", fields: [parentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, mealDate])
+  @@index([schoolId, mealDate])
+  @@map("meal_cut_requests")
+}
+
+model StudentDietaryProfile {
+  id             String   @id @default(uuid())
+  schoolId       String   @map("school_id")
+  studentId      String   @unique @map("student_id")
+  allergens      Json     @default("[]")
+  otherAllergy   String?  @map("other_allergy")
+  substituteNote String?  @map("substitute_note")
+  updatedBy      String?  @map("updated_by")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  school  School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  updater User?   @relation("DietaryUpdater", fields: [updatedBy], references: [id], onDelete: SetNull)
+
+  @@index([schoolId])
+  @@map("student_dietary_profiles")
 }

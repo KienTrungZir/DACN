@@ -1,4 +1,10 @@
-export type UserRole = 'SUPER_ADMIN' | 'SCHOOL_ADMIN' | 'TEACHER' | 'PARENT' | 'STUDENT';
+export type UserRole =
+  | 'SUPER_ADMIN'
+  | 'SCHOOL_ADMIN'
+  | 'TEACHER'
+  | 'SCHOOL_NURSE'
+  | 'PARENT'
+  | 'STUDENT';
 
 export interface SemesterInfo {
   id: string;
@@ -112,6 +118,12 @@ export const SEEDED_ROLE_ACCOUNTS: Record<
     label: 'Giáo viên (GVCN & Bộ môn)',
     defaultPath: '/teacher/attendance',
   },
+  SCHOOL_NURSE: {
+    phone: '0900000006',
+    password: 'Password@123',
+    label: 'Y tế trường (Duyệt thuốc & Dinh dưỡng)',
+    defaultPath: '/teacher/medications',
+  },
   PARENT: {
     phone: '0900000004',
     password: 'Password@123',
@@ -133,6 +145,8 @@ export function getDefaultPathForRole(role?: UserRole | null): string {
       return '/admin';
     case 'TEACHER':
       return '/teacher/attendance';
+    case 'SCHOOL_NURSE':
+      return '/teacher/medications';
     case 'PARENT':
       return '/parent';
     case 'STUDENT':

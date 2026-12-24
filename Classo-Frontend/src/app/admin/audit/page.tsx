@@ -475,7 +475,7 @@ export default function AdminAuditPage() {
                       </td>
                       <td className="py-3.5 px-4">
                         <span
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${badge.cls}`}
+                          className={`inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold ${badge.cls}`}
                         >
                           {badge.label}
                         </span>

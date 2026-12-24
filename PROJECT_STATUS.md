@@ -1,6 +1,6 @@
 # TRẠNG THÁI HIỆN TẠI CỦA DỰ ÁN CLASSO (PROJECT STATUS & ROADMAP)
 
-> **Cập nhật lần cuối:** 23/12/2026  
+> **Cập nhật lần cuối:** 24/12/2026  
 > **Vai trò của AI:** Lead Fullstack Developer phụ trách toàn bộ hệ thống Classo (Web, Backend, Infra, Mobile Flutter & UI Figma).  
 > **🎨 Figma Design File:** [Classo — Web & Mobile UI Design System](https://www.figma.com/design/1WaGMz9J8fCIQ5k6dsoX5S) (`fileKey: 1WaGMz9J8fCIQ5k6dsoX5S`)  
 > **🌐 Cloudflare Tunnel (`testserver`):** Web `https://classo.localexplorerai.site` (`localhost:3100`) | API `https://api-classo.localexplorerai.site` (`localhost:4100`) | Adminer `localhost:8082`  
@@ -378,3 +378,16 @@
      - **Tổng hợp API & Kết quả kiểm thử mới nhất**: **20 modules / 24 Controllers / 123 REST endpoints**, **14/14 Jest suites (59/59 tests PASS)**, **34/34 Next.js pages PASS**, **6/6 Flutter tests PASS**, thực nghiệm RTX 3050 cho `Classo-Vision` và dữ liệu chuẩn **Trường Tiểu học Kim Đồng (`TH-KD`, Thông tư 27/2020/TT-BGDĐT)**.
      - Bổ sung mục **3.3.9** (Camera Lớp học & AI An toàn 2 tầng) và **3.3.10** (05 phân hệ mở rộng Cổng Phụ huynh: Weekly Digest, Xác nhận thông báo, Phiếu đồng ý, Học phí VietQR, Dặn uống thuốc).
    - Chạy `python docs/report/build_docx.py` xuất lại `BaoCao_DoAnChuyenNganh_Classo.docx` (`112,055 bytes`).
+
+
+### 📅 Ngày 24/12/2026
+1. **Bổ sung 2 tiện ích Phụ huynh & Nâng cấp Học phí Split-View VietQR**:
+   - **CSDL Multi-tenant (`prisma/schema.prisma` + migration `20261224223000_add_meals_and_dietary_tables`)**: Thêm 2 bảng vệ tinh `meal_cut_requests` và `student_dietary_profiles`.
+   - **Backend `MealsModule` & `TimetableModule`**:
+     - `GET /meals/weekly`, `POST /meals/cut`, `DELETE /meals/cut/:id`, `PUT /meals/allergy/:studentId`, `GET /meals/kitchen-summary` (khóa cứng báo/hủy cắt cơm ngày hôm nay sau **08:00 sáng** giờ VN theo quy chế hoàn 35.000đ/ngày, kiểm tra ABAC `ParentStudentRelation`).
+     - Mở rộng `GET /timetable/my-schedule?studentId=...` hỗ trợ lọc theo từng con.
+   - **Frontend (`Classo-Frontend`)**:
+     - Trang `/parent/meals`: thực đơn bữa trưa + bữa xế 5 ngày, báo cắt cơm 1-chạm, cảnh báo món dị ứng và form khai báo dị ứng đồng bộ Nhà bếp & GVCN.
+     - Trang `/parent/timetable`: TKB 2 buổi Sáng (Tiết 1–4) – Chiều (Tiết 5–7) theo từng con + Checklist đồ dùng cần chuẩn bị cho ngày mai (lưu trạng thái tích).
+     - Nâng cấp `/parent/tuition` sang bố cục **Split-View 2 cột** (trái chọn khoản cần đóng / đã đóng lọc theo từng con, phải hiển thị sẵn chi tiết + **mã VietQR động quét ngay** không cần mở modal, biên lai điện tử có nút In).
+   - **Kiểm chứng**: `prisma migrate deploy` PASS, `nest build` PASS, `meals.service.spec.ts` (2/2 tests PASS), `next build` PASS (**36/36 static pages**).

@@ -19,6 +19,11 @@ import { ChatModule } from './modules/chat/chat.module';
 import { LearningModule } from './modules/learning/learning.module';
 import { RagModule } from './modules/rag/rag.module';
 import { CamerasModule } from './modules/cameras/cameras.module';
+import { ParentPortalModule } from './modules/parent-portal/parent-portal.module';
+import { ConsentsModule } from './modules/consents/consents.module';
+import { TuitionModule } from './modules/tuition/tuition.module';
+import { MedicationsModule } from './modules/medications/medications.module';
+import { MealsModule } from './modules/meals/meals.module';
 
 @Module({
   imports: [
@@ -45,6 +50,11 @@ import { CamerasModule } from './modules/cameras/cameras.module';
     LearningModule,
     RagModule,
     CamerasModule,
+    ParentPortalModule,
+    ConsentsModule,
+    TuitionModule,
+    MedicationsModule,
+    MealsModule,
   ],
   controllers: [HealthController],
   providers: [

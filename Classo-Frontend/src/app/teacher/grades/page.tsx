@@ -722,7 +722,7 @@ export default function TeacherGradesPage() {
 
                         <td className="py-2 px-3 text-center bg-slate-50/70">
                           <span
-                            className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                            className={`whitespace-nowrap inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                               row.rank === 'Giỏi'
                                 ? 'bg-emerald-100 text-emerald-700'
                                 : row.rank === 'Khá'

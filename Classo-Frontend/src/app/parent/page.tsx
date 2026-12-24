@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -9,13 +9,20 @@ import {
   Bell,
   BookOpen,
   Calendar,
+  CalendarDays,
   CheckCircle2,
+  ClipboardCheck,
   Clock,
+  CreditCard,
+  FileSignature,
   FileText,
   GraduationCap,
   Loader2,
   LogOut,
   MessageSquare,
+  Pill,
+  Sparkles,
+  Utensils,
 } from 'lucide-react';
 import {
   apiJson,
@@ -31,44 +38,101 @@ import { ParentClassroomCameraCard } from '@/components/cameras/ParentClassroomC
 
 type AttendanceStatus = 'PRESENT' | 'EXCUSED_ABSENCE' | 'UNEXCUSED_ABSENCE' | 'LATE';
 
-interface ChildAttendance {
-  studentId: string;
-  studentCode: string;
-  fullName: string;
-  relationship: string;
-  className: string;
-  homeroomTeacher: { fullName: string; phone: string } | null;
-  today: {
+interface ParentTodayData {
+  date: string;
+  children: Array<{
+    studentId: string;
+    studentCode: string;
+    fullName: string;
+    relationship: string;
+    classId: string | null;
+    className: string;
+    homeroomTeacher: { userId: string; fullName: string; phone: string } | null;
+  }>;
+  activeChild: {
+    studentId: string;
+    studentCode: string;
+    fullName: string;
+    relationship: string;
+    classId: string | null;
+    className: string;
+    homeroomTeacher: { userId: string; fullName: string; phone: string } | null;
+  } | null;
+  actionItems: Array<{
+    id: string;
+    type: 'ATTENDANCE_ALERT' | 'ACK_NOTIFICATION' | 'CONSENT' | 'TUITION' | 'HOMEWORK' | 'MEDICATION';
+    severity: 'HIGH' | 'MEDIUM' | 'INFO';
+    title: string;
+    subtitle: string;
+    href: string;
+    ctaLabel: string;
+    targetId?: string;
+  }>;
+  attendanceToday: {
     date: string;
     status: AttendanceStatus;
     statusLabel: string;
     reason: string | null;
     recordedBy: string;
     recordedAt: string;
+    needsLeaveRequest: boolean;
   } | null;
-  history: Array<{
+  dueHomeworks: Array<{
     id: string;
-    date: string;
-    status: AttendanceStatus;
-    statusLabel: string;
-    reason: string | null;
-    recordedBy: string;
+    title: string;
+    subjectName: string;
+    dueDate: string | null;
+    isOverdue: boolean;
+    isDueSoon: boolean;
   }>;
-}
-
-interface ChildGrades {
-  studentId: string;
-  subjects: Array<{ average: number | null }>;
-}
-
-interface InboxItem {
-  id: string;
-  title: string;
-  content: string;
-  priority: 'NORMAL' | 'URGENT';
-  senderName: string;
-  isRead: boolean;
-  createdAt: string;
+  recentGrades: Array<{
+    id: string;
+    subjectName: string;
+    semesterName: string;
+    assessmentLabel: string;
+    score: number | null;
+    comment: string | null;
+    updatedAt: string;
+  }>;
+  pendingInvoices: Array<{
+    id: string;
+    invoiceCode: string;
+    title: string;
+    remainingAmount: number;
+    dueDate: string;
+    status: string;
+  }>;
+  pendingConsents: Array<{
+    id: string;
+    title: string;
+    category: string;
+    deadline: string;
+    isOverdue: boolean;
+  }>;
+  pendingAcknowledgements: Array<{
+    id: string;
+    title: string;
+    senderName: string;
+    priority: string;
+    createdAt: string;
+  }>;
+  activeMedications: Array<{
+    id: string;
+    medicineName: string;
+    dosage: string;
+    status: string;
+    startDate: string;
+    endDate: string;
+    givenTodayCount: number;
+    scheduleCount: number;
+  }>;
+  recentHomeroomMessages: Array<{
+    id: string;
+    roomKey: string;
+    senderName: string;
+    text: string;
+    createdAt: string;
+  }>;
 }
 
 const STATUS_META: Record<
@@ -91,7 +155,7 @@ const STATUS_META: Record<
   },
   UNEXCUSED_ABSENCE: {
     label: 'Vắng không phép',
-    headline: '⚠ Cảnh báo: Con vắng mặt chưa có phép',
+    headline: '⚠ Cảnh báo: Con vắng mặt chưa có đơn xin phép',
     boxClass: 'bg-rose-50 border-rose-200',
     textClass: 'text-rose-800',
     subClass: 'text-rose-700',
@@ -108,85 +172,76 @@ const STATUS_META: Record<
 export default function ParentPortalPage() {
   const router = useRouter();
   const [profile, setProfile] = useState<ProfileData | null>(null);
-  const [childrenAtt, setChildrenAtt] = useState<ChildAttendance[]>([]);
-  const [selectedChildIdx, setSelectedChildIdx] = useState(0);
-  const [childGpa, setChildGpa] = useState<string>('—');
-  const [todayPeriodsCount, setTodayPeriodsCount] = useState<number>(0);
-  const [notifications, setNotifications] = useState<InboxItem[]>([]);
-  const [unreadNotifCount, setUnreadNotifCount] = useState<number>(0);
+  const [todayData, setTodayData] = useState<ParentTodayData | null>(null);
+  const [selectedStudentId, setSelectedStudentId] = useState<string>('');
   const [loading, setLoading] = useState(true);
+  const [ackingId, setAckingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const loadPortal = useCallback(async () => {
-    if (!getStoredToken()) {
-      router.replace('/login?next=/parent');
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      let me = await fetchCurrentProfile();
-      if (me.currentRole !== 'PARENT') {
-        await switchSeededRoleSession('PARENT');
-        me = await fetchCurrentProfile();
+  const loadPortal = useCallback(
+    async (studentIdOverride?: string) => {
+      if (!getStoredToken()) {
+        router.replace('/login?next=/parent');
+        return;
       }
-      setProfile(me);
-
-      const [attList, gradesList, tkbRes, inboxRes] = await Promise.all([
-        apiJson<ChildAttendance[]>('/attendance/my-children'),
-        apiJson<ChildGrades[]>('/grades/my-children'),
-        apiJson<{ slots: Array<{ dayOfWeek: number }> }>('/timetable/my-schedule'),
-        apiJson<{ items: InboxItem[]; unreadCount: number }>('/notifications/inbox?limit=10'),
-      ]);
-
-      setChildrenAtt(attList);
-      setNotifications(inboxRes?.items ?? []);
-      setUnreadNotifCount(inboxRes?.unreadCount ?? 0);
-
-      const jsDay = new Date().getDay(); // 0=Sun, 1=Mon..6=Sat
-      const vnDay = jsDay === 0 ? 8 : jsDay + 1;
-      const slots = tkbRes?.slots ?? [];
-      const todayCount = slots.filter((s) => s.dayOfWeek === vnDay).length;
-      setTodayPeriodsCount(todayCount || slots.length);
-
-      const targetChild = gradesList[selectedChildIdx] ?? gradesList[0];
-      if (targetChild) {
-        const avgs = targetChild.subjects
-          .map((s) => s.average)
-          .filter((v): v is number => v !== null);
-        if (avgs.length > 0) {
-          setChildGpa((avgs.reduce((a, b) => a + b, 0) / avgs.length).toFixed(1));
-        } else {
-          setChildGpa('—');
+      setLoading(true);
+      setError(null);
+      try {
+        let me = await fetchCurrentProfile();
+        if (me.currentRole !== 'PARENT') {
+          await switchSeededRoleSession('PARENT');
+          me = await fetchCurrentProfile();
         }
+        setProfile(me);
+
+        const targetId = studentIdOverride ?? selectedStudentId;
+        const qs = targetId ? `?studentId=${encodeURIComponent(targetId)}` : '';
+        const res = await apiJson<ParentTodayData>(`/parent/today${qs}`);
+        setTodayData(res);
+        if (!targetId && res.activeChild) {
+          setSelectedStudentId(res.activeChild.studentId);
+        }
+      } catch (err) {
+        setError((err as Error).message);
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }, [router, selectedChildIdx]);
+    },
+    [router, selectedStudentId],
+  );
 
   useEffect(() => {
     void loadPortal();
+  }, [loadPortal]);
+
+  useEffect(() => {
     const socket = connectRealtimeSocket();
-    socket?.on('attendance:alert', loadPortal);
-    socket?.on('leave:reviewed', loadPortal);
-    socket?.on('notification:new', loadPortal);
+    if (!socket) return;
+    const refresh = () => void loadPortal();
+    socket.on('attendance:alert', refresh);
+    socket.on('leave:reviewed', refresh);
+    socket.on('notification:new', refresh);
+    socket.on('consent:new', refresh);
+    socket.on('tuition:paid', refresh);
+    socket.on('medication:reviewed', refresh);
+    socket.on('medication:administered', refresh);
+    socket.on('chat:message', refresh);
     return () => {
-      socket?.disconnect();
+      socket.disconnect();
     };
   }, [loadPortal]);
 
-  const activeChild = childrenAtt[selectedChildIdx] ?? childrenAtt[0] ?? null;
-
-  const attendanceRate = useMemo(() => {
-    if (!activeChild || activeChild.history.length === 0) return null;
-    const presentCount = activeChild.history.filter(
-      (h) => h.status === 'PRESENT' || h.status === 'LATE',
-    ).length;
-    return Math.round((presentCount / activeChild.history.length) * 1000) / 10;
-  }, [activeChild]);
+  const handleQuickAcknowledge = async (notificationId: string) => {
+    setAckingId(notificationId);
+    try {
+      await apiJson(`/notifications/${notificationId}/acknowledge`, { method: 'PATCH' });
+      await loadPortal();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setAckingId(null);
+    }
+  };
 
   const handleSwitchPortal = async (role: 'SCHOOL_ADMIN' | 'TEACHER' | 'STUDENT') => {
     try {
@@ -202,301 +257,505 @@ export default function ParentPortalPage() {
     router.push('/login');
   };
 
-  const todayRecord = activeChild?.today;
-  const meta = todayRecord ? STATUS_META[todayRecord.status] : null;
+  const activeChild = todayData?.activeChild ?? null;
+  const attToday = todayData?.attendanceToday ?? null;
+  const todayMeta = attToday ? STATUS_META[attToday.status] : null;
+  const actionItems = todayData?.actionItems ?? [];
 
   return (
     <div className="min-h-screen bg-slate-100 pb-12">
-      {/* Top Dark Navy Mobile-First Banner */}
-      <div className="bg-slate-900 text-white pt-6 pb-8 px-4 sm:px-8">
-        <div className="max-w-3xl mx-auto space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Top Hero Header */}
+      <div className="bg-slate-900 text-white pt-6 pb-10 px-4 sm:px-8">
+        <div className="max-w-5xl mx-auto">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
-                <GraduationCap className="w-4 h-4 text-white" />
+              <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shadow">
+                <GraduationCap className="w-5 h-5 text-white" />
               </div>
-              <span className="text-xs font-bold tracking-wider text-blue-400 uppercase">
-                CLASSO PHỤ HUYNH
-              </span>
+              <div>
+                <div className="font-bold text-base leading-tight">
+                  Classo · Hôm nay của con
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  {profile?.currentSchool?.name || 'Cổng Phụ Huynh'}
+                </div>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap">
-              <Link
-                href="/chat"
-                className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white transition"
-              >
-                Nhắn GVCN
-              </Link>
-              <button
-                type="button"
-                onClick={() => handleSwitchPortal('STUDENT')}
-                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-indigo-300 transition"
-              >
-                Học Sinh
-              </button>
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => handleSwitchPortal('TEACHER')}
                 className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-emerald-300 transition"
               >
-                Giáo Viên
+                Cổng GV
               </button>
               <button
                 type="button"
                 onClick={() => handleSwitchPortal('SCHOOL_ADMIN')}
-                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition"
+                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-blue-300 transition"
               >
-                BGH
+                Cổng BGH
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSwitchPortal('STUDENT')}
+                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 transition"
+              >
+                Cổng HS
               </button>
               <button
                 type="button"
                 onClick={handleLogout}
-                title="Đăng xuất"
-                className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white transition"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/50 text-xs font-semibold text-slate-300 hover:text-rose-200 transition"
               >
-                <LogOut className="w-4 h-4" />
+                <LogOut className="w-3.5 h-3.5" />
+                Thoát
               </button>
             </div>
           </div>
 
-          <div>
-            <h1 className="text-2xl font-bold">
-              Xin chào, {profile?.fullName || 'Quý Phụ huynh'}
-            </h1>
-            {activeChild ? (
-              <div className="mt-3 p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/80 flex flex-wrap items-center justify-between gap-2">
-                <div className="text-sm font-semibold">
-                  Con: {activeChild.fullName} ({activeChild.studentCode}) · Lớp{' '}
-                  {activeChild.className}
-                </div>
-                <div className="flex items-center gap-2">
-                  {childrenAtt.length > 1 && (
-                    <select
-                      value={selectedChildIdx}
-                      onChange={(e) => setSelectedChildIdx(Number(e.target.value))}
-                      className="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
-                    >
-                      {childrenAtt.map((c, i) => (
-                        <option key={c.studentId} value={i}>
-                          {c.fullName} ({c.className})
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  <span className="text-xs text-slate-400">
-                    {profile?.currentSchool?.name || ''}
-                  </span>
-                </div>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <p className="text-slate-400 text-sm">
+                Xin chào,{' '}
+                <span className="text-white font-semibold">{profile?.fullName || 'Phụ huynh'}</span>
+              </p>
+              <h1 className="text-2xl sm:text-3xl font-bold mt-1">
+                {activeChild ? activeChild.fullName : 'Đang tải hồ sơ con...'}
+              </h1>
+              {activeChild && (
+                <p className="text-xs text-slate-300 mt-1">
+                  Lớp {activeChild.className} · Mã HS: {activeChild.studentCode} · GVCN:{' '}
+                  {activeChild.homeroomTeacher?.fullName || 'Chưa phân công'}
+                </p>
+              )}
+            </div>
+
+            {todayData && todayData.children.length > 1 && (
+              <div className="flex items-center gap-2 flex-wrap">
+                {todayData.children.map((c) => (
+                  <button
+                    key={c.studentId}
+                    type="button"
+                    onClick={() => {
+                      setSelectedStudentId(c.studentId);
+                      void loadPortal(c.studentId);
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                      c.studentId === activeChild?.studentId
+                        ? 'bg-blue-600 text-white shadow'
+                        : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    }`}
+                  >
+                    {c.fullName} ({c.className})
+                  </button>
+                ))}
               </div>
-            ) : null}
+            )}
           </div>
         </div>
       </div>
 
       {/* Main Content */}
-      <div className="max-w-3xl mx-auto px-4 sm:px-8 -mt-4 space-y-6">
-        {loading ? (
-          <div className="bg-white p-12 rounded-2xl border border-slate-200/80 flex items-center justify-center gap-2 text-slate-500 text-sm">
-            <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
-            <span>Đang đồng bộ dữ liệu của con từ PostgreSQL...</span>
-          </div>
-        ) : error ? (
-          <div className="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center gap-3">
-            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+      <div className="max-w-5xl mx-auto px-4 sm:px-8 -mt-6 space-y-5">
+        {error && (
+          <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 text-sm text-rose-800 flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
+          </div>
+        )}
+
+        {/* Quick Navigation Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2.5">
+          {[
+            { href: '/parent/meals', label: 'Bán trú & Cắt cơm', icon: Utensils, color: 'text-orange-600 bg-orange-50' },
+            { href: '/parent/timetable', label: 'TKB & Đồ dùng', icon: Calendar, color: 'text-indigo-600 bg-indigo-50' },
+            { href: '/parent/tuition', label: 'Học phí QR', icon: CreditCard, color: 'text-emerald-600 bg-emerald-50', badge: todayData?.pendingInvoices.length },
+            { href: '/parent/leave-requests', label: 'Xin nghỉ học', icon: FileText, color: 'text-amber-600 bg-amber-50' },
+            { href: '/parent/consents', label: 'Phiếu đồng ý', icon: FileSignature, color: 'text-violet-600 bg-violet-50', badge: todayData?.pendingConsents.length },
+            { href: '/parent/medications', label: 'Dặn thuốc', icon: Pill, color: 'text-rose-600 bg-rose-50', badge: todayData?.activeMedications.length },
+            { href: '/parent/weekly-digest', label: 'Tóm tắt tuần', icon: CalendarDays, color: 'text-cyan-600 bg-cyan-50' },
+            { href: '/parent/grades', label: 'Bảng điểm', icon: BookOpen, color: 'text-blue-600 bg-blue-50' },
+            { href: '/parent/notifications', label: 'Thông báo', icon: Bell, color: 'text-sky-600 bg-sky-50', badge: todayData?.pendingAcknowledgements.length },
+            { href: '/chat', label: 'Chat GVCN', icon: MessageSquare, color: 'text-teal-600 bg-teal-50' },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="relative bg-white rounded-xl border border-slate-200 p-3 hover:border-blue-300 hover:shadow-sm transition flex flex-col items-center text-center gap-1.5"
+              >
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span className="whitespace-nowrap absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow">
+                    {item.badge}
+                  </span>
+                )}
+                <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${item.color}`}>
+                  <Icon className="w-4 h-4" />
+                </div>
+                <span className="text-[11px] font-semibold text-slate-700 leading-tight">
+                  {item.label}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+
+        {loading && !todayData ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
+            <Loader2 className="w-6 h-6 animate-spin text-blue-600 mx-auto mb-2" />
+            Đang tổng hợp bảng tin &quot;Hôm nay của con&quot;...
           </div>
         ) : (
           <>
-            {/* Today Attendance Widget (Real DB Data) */}
-            {todayRecord && meta ? (
-              <div className={`p-5 rounded-2xl border shadow-xs ${meta.boxClass}`}>
-                <div className={`text-xs font-bold uppercase tracking-wider ${meta.textClass}`}>
-                  ĐIỂM DANH HÔM NAY ({todayRecord.date}) · TỪ CƠ SỞ DỮ LIỆU
+            {/* 1. VIỆC CẦN LÀM NGAY (ACTION QUEUE) */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2">
+                  <ClipboardCheck className="w-5 h-5 text-blue-600" />
+                  <h2 className="font-bold text-slate-900 text-base">
+                    Việc cần bạn xử lý hôm nay ({actionItems.length})
+                  </h2>
                 </div>
-                <div className={`text-xl font-bold mt-1 ${meta.textClass}`}>{meta.headline}</div>
-                <div className={`text-sm mt-1 ${meta.subClass}`}>
-                  Ghi nhận lúc{' '}
-                  {new Date(todayRecord.recordedAt).toLocaleTimeString('vi-VN', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}{' '}
-                  bởi {todayRecord.recordedBy}
-                  {todayRecord.reason ? ` · Ghi chú: "${todayRecord.reason}"` : ''}
-                </div>
+                <Link
+                  href="/parent/weekly-digest"
+                  className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 inline-flex items-center gap-1"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Xem Tóm tắt tuần
+                </Link>
               </div>
-            ) : (
-              <div className="p-5 rounded-2xl border border-slate-200 bg-white shadow-xs">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  ĐIỂM DANH HÔM NAY
-                </div>
-                <div className="text-base font-bold text-slate-800 mt-1">
-                  Hôm nay giáo viên lớp {activeChild?.className || ''} chưa ghi nhận điểm danh
-                </div>
-                <div className="text-xs text-slate-500 mt-1">
-                  Ngay khi giáo viên lưu điểm danh, trạng thái của con sẽ hiển thị tức thời tại đây.
-                </div>
-              </div>
-            )}
 
-            {/* Quick Actions Grid */}
-            <ClassoAiAssistant role="PARENT" inlineCard />
-
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 mb-3">Tiện ích nhanh</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <Link
-                  href="/parent/leave-requests"
-                  className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs hover:border-amber-300 transition block"
-                >
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-bold">
-                    <FileText className="w-3.5 h-3.5" />
-                    Xin nghỉ học
+              {actionItems.length === 0 ? (
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-800 flex items-center gap-2.5">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                  <span>
+                    Tuyệt vời! Bạn không có việc tồn đọng nào cần xác nhận hôm nay.
                   </span>
-                  <div className="text-xs text-slate-500 mt-2">Gửi đơn online →</div>
-                </Link>
-                <Link
-                  href="/parent/grades"
-                  className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs hover:border-blue-300 transition block"
-                >
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">
-                    <BookOpen className="w-3.5 h-3.5" />
-                    Bảng điểm
-                  </span>
-                  <div className="text-xs text-slate-500 mt-2">ĐTB hiện tại: {childGpa} →</div>
-                </Link>
-                <Link
-                  href="/chat"
-                  className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs hover:border-indigo-300 transition block"
-                >
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">
-                    <Calendar className="w-3.5 h-3.5" />
-                    Lịch &amp; Chat Lớp
-                  </span>
-                  <div className="text-xs text-slate-500 mt-2">
-                    {todayPeriodsCount} tiết đã xếp →
-                  </div>
-                </Link>
-                <Link
-                  href="/feed"
-                  className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs hover:border-emerald-300 transition block"
-                >
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">
-                    <MessageSquare className="w-3.5 h-3.5" />
-                    Bảng tin trường
-                  </span>
-                  <div className="text-xs text-slate-500 mt-2">Sự kiện &amp; CLB →</div>
-                </Link>
-              </div>
-            </div>
-
-            {/* Real Attendance History */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h2 className="text-sm font-bold text-slate-900">Lịch sử chuyên cần từ CSDL</h2>
-                <span className="text-xs font-semibold text-emerald-600">
-                  {attendanceRate !== null ? `Tỷ lệ chuyên cần: ${attendanceRate}%` : 'Chưa có bản ghi'}
-                </span>
-              </div>
-              {!activeChild || activeChild.history.length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-400">
-                  Chưa có lịch sử điểm danh nào được lưu trong CSDL cho học sinh này.
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100">
-                  {activeChild.history.map((item) => (
+                <div className="space-y-2.5">
+                  {actionItems.map((act) => (
                     <div
-                      key={item.id}
-                      className="px-5 py-3.5 flex items-center justify-between gap-4"
+                      key={act.id}
+                      className={`rounded-xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                        act.severity === 'HIGH'
+                          ? 'bg-rose-50/70 border-rose-200'
+                          : act.severity === 'MEDIUM'
+                            ? 'bg-amber-50/60 border-amber-200'
+                            : 'bg-slate-50 border-slate-200'
+                      }`}
                     >
-                      <div>
-                        <div className="text-sm font-semibold text-slate-900">{item.date}</div>
-                        <div className="text-xs text-slate-500">
-                          {item.reason || `Ghi nhận bởi ${item.recordedBy}`}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          {act.severity === 'HIGH' && (
+                            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                          )}
+                          <span className="font-semibold text-sm text-slate-900">
+                            {act.title}
+                          </span>
                         </div>
+                        <p className="text-xs text-slate-600 mt-0.5">{act.subtitle}</p>
                       </div>
-                      <span
-                        className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold ${
-                          item.status === 'PRESENT'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : item.status === 'EXCUSED_ABSENCE'
-                            ? 'bg-amber-50 text-amber-700'
-                            : item.status === 'UNEXCUSED_ABSENCE'
-                            ? 'bg-rose-50 text-rose-700'
-                            : 'bg-indigo-50 text-indigo-700'
-                        }`}
-                      >
-                        {item.status === 'PRESENT' ? (
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                        ) : item.status === 'LATE' ? (
-                          <Clock className="w-3.5 h-3.5" />
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {act.type === 'ACK_NOTIFICATION' && act.targetId ? (
+                          <button
+                            type="button"
+                            disabled={ackingId === act.targetId}
+                            onClick={() => handleQuickAcknowledge(act.targetId!)}
+                            className="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition inline-flex items-center gap-1.5"
+                          >
+                            {ackingId === act.targetId ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            )}
+                            Đã đọc & Xác nhận
+                          </button>
                         ) : (
-                          <AlertTriangle className="w-3.5 h-3.5" />
+                          <Link
+                            href={act.href}
+                            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
+                              act.severity === 'HIGH'
+                                ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                                : 'bg-slate-900 hover:bg-slate-800 text-white'
+                            }`}
+                          >
+                            {act.ctaLabel}
+                          </Link>
                         )}
-                        {item.statusLabel || STATUS_META[item.status].label}
-                      </span>
+                      </div>
                     </div>
                   ))}
                 </div>
               )}
             </div>
 
-            {/* Notification Feed */}
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                  <Bell className="w-4 h-4 text-blue-600" />
-                  <span>Thông báo từ Nhà trường &amp; GVCN</span>
-                  {unreadNotifCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-bold">
-                      {unreadNotifCount} mới
-                    </span>
+            {/* 2. ĐIỂM DANH HÔM NAY + LỜI NHẮN GVCN */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {/* Attendance Today */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-emerald-600" />
+                    Điểm danh hôm nay ({todayData?.date})
+                  </h3>
+                  <Link
+                    href="/parent/leave-requests"
+                    className="text-xs font-semibold text-blue-600 hover:underline"
+                  >
+                    Xin nghỉ học →
+                  </Link>
+                </div>
+
+                {attToday && todayMeta ? (
+                  <div className={`rounded-xl border p-4 ${todayMeta.boxClass}`}>
+                    <div className={`font-bold text-base ${todayMeta.textClass}`}>
+                      {todayMeta.headline}
+                    </div>
+                    <p className={`text-xs mt-1 ${todayMeta.subClass}`}>
+                      Ghi nhận bởi: {attToday.recordedBy} · Lúc{' '}
+                      {new Date(attToday.recordedAt).toLocaleTimeString('vi-VN', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </p>
+                    {attToday.reason && (
+                      <p className="text-xs text-slate-700 mt-1.5 italic">
+                        Ghi chú: {attToday.reason}
+                      </p>
+                    )}
+                    {attToday.needsLeaveRequest && (
+                      <Link
+                        href="/parent/leave-requests"
+                        className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        Gửi đơn xin phép bổ sung ngay
+                      </Link>
+                    )}
+                  </div>
+                ) : (
+                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-600">
+                    Giáo viên chưa chốt điểm danh hôm nay. Hệ thống sẽ báo ngay khi có cập nhật.
+                  </div>
+                )}
+
+                {/* Active medications preview */}
+                {todayData && todayData.activeMedications.length > 0 && (
+                  <div className="mt-4 pt-3 border-t border-slate-100">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <Pill className="w-3.5 h-3.5 text-rose-500" />
+                        Dặn thuốc đang hiệu lực
+                      </span>
+                      <Link href="/parent/medications" className="text-xs text-blue-600 hover:underline">
+                        Chi tiết
+                      </Link>
+                    </div>
+                    <div className="space-y-1.5">
+                      {todayData.activeMedications.map((m) => (
+                        <div
+                          key={m.id}
+                          className="text-xs bg-rose-50/50 border border-rose-100 rounded-lg px-3 py-2 flex items-center justify-between"
+                        >
+                          <span className="font-medium text-slate-800">
+                            {m.medicineName} ({m.dosage})
+                          </span>
+                          <span className="font-semibold text-rose-700">
+                            {m.status === 'PENDING_NURSE'
+                              ? 'Chờ Y tế duyệt'
+                              : `Đã uống ${m.givenTodayCount}/${m.scheduleCount} cữ hôm nay`}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Homeroom Messages */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                      <MessageSquare className="w-4 h-4 text-teal-600" />
+                      Lời nhắn gần đây của GVCN & Lớp
+                    </h3>
+                    <Link href="/chat" className="text-xs font-semibold text-blue-600 hover:underline">
+                      Mở khung Chat →
+                    </Link>
+                  </div>
+
+                  {todayData && todayData.recentHomeroomMessages.length > 0 ? (
+                    <div className="space-y-2.5">
+                      {todayData.recentHomeroomMessages.map((msg) => (
+                        <div
+                          key={msg.id}
+                          className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5"
+                        >
+                          <div className="flex items-center justify-between text-[11px] text-slate-500 mb-0.5">
+                            <span className="font-semibold text-slate-800">{msg.senderName}</span>
+                            <span>
+                              {new Date(msg.createdAt).toLocaleString('vi-VN', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                day: '2-digit',
+                                month: '2-digit',
+                              })}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-700 line-clamp-2">{msg.text}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs text-slate-500">
+                      Chưa có lời nhắn mới từ GVCN. Bạn có thể bấm &quot;Mở khung Chat&quot; để trao đổi trực tiếp.
+                    </div>
                   )}
                 </div>
-                <Link
-                  href="/parent/notifications"
-                  className="text-xs font-bold text-blue-600 hover:text-blue-700"
-                >
-                  Xem hộp thư →
-                </Link>
+
+                {activeChild?.homeroomTeacher && (
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+                    <span>
+                      GVCN: <strong className="text-slate-900">{activeChild.homeroomTeacher.fullName}</strong>
+                    </span>
+                    <span>SĐT: {activeChild.homeroomTeacher.phone}</span>
+                  </div>
+                )}
               </div>
-              {notifications.length === 0 ? (
-                <div className="text-xs text-slate-400 py-4 text-center">
-                  Chưa có thông báo mới.
+            </div>
+
+            {/* 3. BÀI TẬP SẮP HẾT HẠN + ĐIỂM MỚI + HỌC PHÍ ĐẾN HẠN */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              {/* Due Homeworks */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-amber-600" />
+                    Bài tập chưa hoàn thành
+                  </h3>
+                  <span className="inline-flex items-center whitespace-nowrap text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
+                    {todayData?.dueHomeworks.length ?? 0}
+                  </span>
                 </div>
-              ) : (
-                <div className="space-y-2.5">
-                  {notifications.slice(0, 3).map((n) => (
-                    <Link
-                      key={n.id}
-                      href="/parent/notifications"
-                      className={`block p-3.5 rounded-xl border transition ${
-                        n.isRead
-                          ? 'bg-slate-50 border-slate-200/70 hover:border-slate-300'
-                          : 'bg-blue-50/70 border-blue-200 hover:border-blue-300'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold text-blue-600">
-                          {n.priority === 'URGENT' ? 'KHẨN CẤP · ' : ''}
-                          {n.senderName}
-                        </span>
-                        <span className="text-[11px] text-slate-400">
-                          {new Date(n.createdAt).toLocaleDateString('vi-VN')}
+                {todayData && todayData.dueHomeworks.length > 0 ? (
+                  <div className="space-y-2">
+                    {todayData.dueHomeworks.map((hw) => (
+                      <div
+                        key={hw.id}
+                        className="rounded-xl border border-slate-200 p-3 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-blue-700">{hw.subjectName}</span>
+                          {hw.isOverdue ? (
+                            <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px]">
+                              Quá hạn
+                            </span>
+                          ) : hw.isDueSoon ? (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">
+                              Sắp hết hạn
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="font-medium text-slate-800 mt-1">{hw.title}</div>
+                        {hw.dueDate && (
+                          <div className="text-[11px] text-slate-500 mt-0.5">
+                            Hạn: {new Date(hw.dueDate).toLocaleDateString('vi-VN')}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500">Con đã hoàn thành hết bài tập được giao.</p>
+                )}
+              </div>
+
+              {/* Recent Grades */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-blue-600" />
+                    Điểm mới cập nhật
+                  </h3>
+                  <Link href="/parent/grades" className="text-xs font-semibold text-blue-600 hover:underline">
+                    Xem tất cả →
+                  </Link>
+                </div>
+                {todayData && todayData.recentGrades.length > 0 ? (
+                  <div className="space-y-2">
+                    {todayData.recentGrades.slice(0, 5).map((g) => (
+                      <div
+                        key={g.id}
+                        className="rounded-xl border border-slate-200 px-3 py-2.5 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-900 truncate">
+                            {g.subjectName} · {g.assessmentLabel}
+                          </div>
+                          {g.comment && (
+                            <div className="text-[11px] text-slate-500 truncate">{g.comment}</div>
+                          )}
+                        </div>
+                        <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold shrink-0">
+                          {g.score !== null ? g.score.toFixed(1) : '—'}
                         </span>
                       </div>
-                      <div className="text-sm font-semibold text-slate-900 mt-0.5">{n.title}</div>
-                      <div className="text-xs text-slate-500 mt-0.5 line-clamp-2">{n.content}</div>
-                    </Link>
-                  ))}
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500">Chưa có đầu điểm mới trong 14 ngày qua.</p>
+                )}
+              </div>
+
+              {/* Pending Tuition */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-emerald-600" />
+                    Khoản phí đến hạn
+                  </h3>
+                  <Link href="/parent/tuition" className="text-xs font-semibold text-blue-600 hover:underline">
+                    Chi tiết →
+                  </Link>
                 </div>
-              )}
+                {todayData && todayData.pendingInvoices.length > 0 ? (
+                  <div className="space-y-2">
+                    {todayData.pendingInvoices.map((inv) => (
+                      <Link
+                        key={inv.id}
+                        href="/parent/tuition"
+                        className="block rounded-xl border border-emerald-200 bg-emerald-50/40 hover:bg-emerald-50 p-3 text-xs transition"
+                      >
+                        <div className="font-semibold text-slate-900">{inv.title}</div>
+                        <div className="flex items-center justify-between mt-1">
+                          <span className="text-emerald-800 font-bold">
+                            {inv.remainingAmount.toLocaleString('vi-VN')}đ
+                          </span>
+                          <span className="text-[11px] text-slate-500">Hạn: {inv.dueDate}</span>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-emerald-700 bg-emerald-50 rounded-xl p-3">
+                    Không có khoản học phí nào chưa thanh toán.
+                  </p>
+                )}
+              </div>
             </div>
-            {/* Camera Lớp học của con (BGH mở theo khung giờ NĐ 13/2023) */}
-            <ParentClassroomCameraCard activeClassName={activeChild?.className} />
+
+            {/* 4. Camera lớp học & Trợ lý AI Classo */}
+            <ParentClassroomCameraCard />
+            <ClassoAiAssistant role="PARENT" />
           </>
         )}
       </div>
-      <ClassoAiAssistant role="PARENT" />
     </div>
   );
 }

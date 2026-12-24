@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsBoolean,
   IsEnum,
   IsInt,
   IsNotEmpty,
@@ -74,4 +75,12 @@ export class CreateNotificationDto {
   @IsOptional()
   @IsUUID()
   targetUserId?: string;
+
+  @ApiPropertyOptional({
+    default: false,
+    description: 'Bật yêu cầu Phụ huynh bấm "Đã đọc và xác nhận" cho thông báo quan trọng',
+  })
+  @IsOptional()
+  @IsBoolean()
+  requireAcknowledge?: boolean;
 }
