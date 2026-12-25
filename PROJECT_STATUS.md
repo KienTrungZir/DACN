@@ -410,3 +410,7 @@
    - Đồng bộ 100% số liệu mới nhất sau các commit `8f33def` & `39f22a1`: **34 bảng PostgreSQL Multi-tenant** (thêm `meal_cut_requests`, `student_dietary_profiles` vào ERD Hình 3.3 & Từ điển dữ liệu `Bảng 3.1.3.33`–`3.1.3.34`), **21 modules · 25 controllers · 135 REST endpoints**, **38 trang Web Next.js 14**, Flutter Mobile đồng bộ đầy đủ các phân hệ bán trú & `SCHOOL_NURSE`.
    - Xây dựng script `docs/report/generate_report_images.py` (Playwright + Edge + Mermaid v10) render tự động **07 sơ đồ kỹ thuật 2x PNG** (`diagram_01..07.png`) và chụp **20 ảnh giao diện thực tế** từ `http://localhost:3100` (`fig_3_6..fig_3_25.png`, gồm Live Wall YOLO11-pose, ảnh chụp đỉnh điểm đánh nhau, VietQR, Dặn thuốc, Cắt cơm, Mobile responsive).
    - Nâng cấp `docs/report/build_docx.py` nhúng trực tiếp toàn bộ **27 hình ảnh thật** (không còn khung trống giữ chỗ) và xuất thành công `docs/report/BaoCao_DoAnChuyenNganh_Classo_FINAL.docx` & `BaoCao_DoAnChuyenNganh_Classo.docx`.
+
+### 📅 Ngày 25/12/2026
+1. **Tạo bộ Quy chuẩn & Vai trò Kiểm định Báo cáo Đồ án Chuyên ngành HUTECH Khoa CNTT (`.agents/rules/hutech-report-checker.md`)**:
+   - Đóng gói đầy đủ 08 nhóm tiêu chí kiểm định chuẩn HUTECH Khoa CNTT (bố cục có Trang phụ bìa & Lời cam đoan, giới hạn 40–50 trang A4, lề `3/2/2/2.5 cm`, cỡ chữ từng cấp tiêu đề `16pt bold / 14pt bold / 14pt italic / 13pt underline`, cấm số La Mã & tiểu mục mồ côi, vị trí tiêu đề bảng/hình, phương trình lề phải, danh mục viết tắt A–Z, quy ước TLTK xếp từ điển, kiểm tra tác giả cá nhân & chống đạo văn ≤ 20%).
