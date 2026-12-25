@@ -1,6 +1,6 @@
 # TRẠNG THÁI HIỆN TẠI CỦA DỰ ÁN CLASSO (PROJECT STATUS & ROADMAP)
 
-> **Cập nhật lần cuối:** 24/12/2026  
+> **Cập nhật lần cuối:** 25/12/2026  
 > **Vai trò của AI:** Lead Fullstack Developer phụ trách toàn bộ hệ thống Classo (Web, Backend, Infra, Mobile Flutter & UI Figma).  
 > **🎨 Figma Design File:** [Classo — Web & Mobile UI Design System](https://www.figma.com/design/1WaGMz9J8fCIQ5k6dsoX5S) (`fileKey: 1WaGMz9J8fCIQ5k6dsoX5S`)  
 > **🌐 Cloudflare Tunnel (`testserver`):** Web `https://classo.localexplorerai.site` (`localhost:3100`) | API `https://api-classo.localexplorerai.site` (`localhost:4100`) | Adminer `localhost:8082`  
@@ -414,3 +414,12 @@
 ### 📅 Ngày 25/12/2026
 1. **Tạo bộ Quy chuẩn & Vai trò Kiểm định Báo cáo Đồ án Chuyên ngành HUTECH Khoa CNTT (`.agents/rules/hutech-report-checker.md`)**:
    - Đóng gói đầy đủ 08 nhóm tiêu chí kiểm định chuẩn HUTECH Khoa CNTT (bố cục có Trang phụ bìa & Lời cam đoan, giới hạn 40–50 trang A4, lề `3/2/2/2.5 cm`, cỡ chữ từng cấp tiêu đề `16pt bold / 14pt bold / 14pt italic / 13pt underline`, cấm số La Mã & tiểu mục mồ côi, vị trí tiêu đề bảng/hình, phương trình lề phải, danh mục viết tắt A–Z, quy ước TLTK xếp từ điển, kiểm tra tác giả cá nhân & chống đạo văn ≤ 20%).
+2. **Tích hợp Trang Bìa chính thức HUTECH (`[3]_Trang_bia_DACN.doc`) & Kiểm định – Sửa triệt để toàn bộ 14 lỗi bố cục/nội dung trong `BaoCao_DoAnChuyenNganh_Classo_FINAL.docx`**:
+   - **Trang bìa chính & Trang phụ bìa chuẩn HUTECH**: Trích xuất logo HUTECH chính thức (`docs/report/images/hutech_logo.png`) và khung viền đôi (`w:pgBorders` `thinThickSmallGap`/`thickThinSmallGap`) từ mẫu `[3]_Trang_bia_DACN.doc`, chỉ áp dụng cho Section 1 (Trang bìa chính + Trang phụ bìa), gỡ hoàn toàn viền khỏi Section 2 & 3.
+   - **Sửa triệt để toàn bộ 14 lỗi bố cục & nội dung**:
+     - Loại bỏ hoàn toàn tình trạng lặp đôi Chương 4 / lặp đôi Tài liệu tham khảo / chèn nhầm Phụ lục A vào giữa Chương 3; khôi phục thứ tự tuyến tính chuẩn HUTECH (`Bìa chính → Trang phụ bìa → Lời cam đoan → Lời cảm ơn → Nhận xét GVHD → Mục lục → Danh mục ký hiệu & chữ viết tắt A–Z → Danh mục các bảng → Danh mục các hình vẽ → Chương 1..4 → Tài liệu tham khảo A–Z → Phụ lục A`).
+     - Chuẩn hóa chính xác lề A4 (`Trái 3.0 cm, Phải 2.0 cm, Trên 2.0 cm, Dưới 2.5 cm`), cỡ chữ tiêu đề (`H1 16pt đậm, H2 14pt đậm, H3 14pt nghiêng, H4 13pt gạch chân`), đánh số trang chính giữa chân trang từ Chương 1.
+     - Dọn sạch **100% dấu backtick thừa** (`` ` `` ➔ `0` xuất hiện), sửa phương trình `(2.1)`–`(2.4)` vào bảng 2 cột không viền canh số sát lề phải, bổ sung Mục `2.6` (Lý thuyết Giám sát An toàn Thị giác máy tính 2 tầng YOLO11-pose + BoT-SORT + Face Blur NĐ 13 + Gemini Vision).
+     - Tách sơ đồ ERD 34 bảng thành **2 sơ đồ phân lớp sắc nét dễ đọc** (`Hình 3.3` 18 bảng Lõi & Học vụ + `Hình 3.4` 16 bảng Giao tiếp, AI RAG, Camera AI & Bán trú Y tế), render mới 8 sơ đồ Mermaid (`diagram_01..08.png`), chuyển Từ điển dữ liệu chi tiết **34 bảng** (`Bảng A.1`–`Bảng A.34`) chuẩn địa chỉ Trường Tiểu học Kim Đồng sang `docs/report/05-phu-luc.md` (giữ `Bảng 3.1` tóm tắt trong Chương 3).
+     - Chuẩn hóa lại 100% số hiệu hình (`Hình 2.1`, `Hình 3.1`–`Hình 3.27`), sửa chú thích `Hình 3.24` (`fig_3_22.png`) khớp thực tế màn hình Thực đơn/Cắt cơm – Phiếu đồng ý – Tóm tắt tuần, xóa sạch chú thích nháp `[cần bổ sung...]`, đồng bộ `Gemini 3.5 Flash Lite` & `Thông tư 27/2020/TT-BGDĐT`, sắp xếp 14 Tài liệu tham khảo đúng thứ tự A–Z.
+   - **Kiểm chứng trực quan bằng Microsoft Word COM + PDF**: Tự động cập nhật 100% `Mục lục`, `Danh mục các bảng`, `Danh mục các hình vẽ` bằng Word COM; xác nhận **0 trang trắng**, **nội dung chính Chương 1–4 đúng 50 trang A4** (Trang 1–50), **Tài liệu tham khảo gọn 1 trang** (Trang 51) và **Phụ lục A 11 trang** (Trang 52–62 << phần chính).

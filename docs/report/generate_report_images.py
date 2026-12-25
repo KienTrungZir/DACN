@@ -76,9 +76,10 @@ def render_mermaid_diagrams(browser):
       startOnLoad: false,
       theme: 'default',
       securityLevel: 'loose',
-      flowchart: {{ useMaxWidth: false, htmlLabels: true }},
-      sequence: {{ useMaxWidth: false, actorMargin: 45 }},
-      er: {{ useMaxWidth: false, layoutDirection: 'TB' }},
+      themeVariables: {{ fontSize: '15px', fontFamily: 'Segoe UI, Arial, sans-serif' }},
+      flowchart: {{ useMaxWidth: false, htmlLabels: true, nodeSpacing: 32, rankSpacing: 42 }},
+      sequence: {{ useMaxWidth: false, actorMargin: 28, messageMargin: 28, boxMargin: 8 }},
+      er: {{ useMaxWidth: false, layoutDirection: 'LR', entityPadding: 12, minEntityWidth: 90, fontSize: 13 }},
       class: {{ useMaxWidth: false }}
     }});
     const code = {safe_json};
@@ -268,11 +269,14 @@ def capture_ui_screenshots(browser):
 
 
 def main():
+    import sys
+    diagrams_only = "--diagrams-only" in sys.argv
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=EDGE_EXE, headless=True)
         try:
             render_mermaid_diagrams(browser)
-            capture_ui_screenshots(browser)
+            if not diagrams_only:
+                capture_ui_screenshots(browser)
         finally:
             browser.close()
     print("ALL REPORT IMAGES GENERATED SUCCESSFULLY!")

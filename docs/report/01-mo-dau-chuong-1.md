@@ -1,192 +1,117 @@
-# PHẦN MỞ ĐẦU & CHƯƠNG 1: TỔNG QUAN
+# CHƯƠNG 1. TỔNG QUAN
 
----
+## 1.1 Lý do chọn đề tài và Giới thiệu chung
 
-## TRANG BÌA
+Trong tiến trình chuyển đổi số ngành giáo dục tại Việt Nam, việc kết nối thông tin kịp thời, chính xác và minh bạch giữa Nhà trường, Giáo viên, Nhân viên y tế học đường, Phụ huynh và Học sinh đóng vai trò then chốt đối với chất lượng giảng dạy, chăm sóc bán trú và bảo vệ an toàn học sinh. Tuy nhiên, tại nhiều cơ sở giáo dục phổ thông – đặc biệt là các trường Tiểu học tổ chức học 2 buổi/ngày bán trú – các nghiệp vụ cốt lõi như quản lý hồ sơ lớp học, điểm danh hằng ngày, tiếp nhận đơn xin nghỉ học, báo cắt cơm bán trú, quản lý phiếu dặn uống thuốc, nhập sổ đánh giá và gửi thông báo vẫn diễn ra rời rạc giữa sổ giấy, bảng tính thủ công và các nhóm nhắn tin không chuyên biệt.
 
-**BỘ GIÁO DỤC VÀ ĐÀO TẠO**  
-**TRƯỜNG ĐẠI HỌC CÔNG NGHỆ TP. HỒ CHÍ MINH (HUTECH)**
+Thực trạng vận hành phân mảnh này làm phát sinh bốn hạn chế nghiêm trọng: thứ nhất là độ trễ cao trong việc báo vắng, phản hồi tình hình học tập – ăn ngủ bán trú và cảnh báo sự cố an toàn học đường đến phụ huynh và Ban Giám Hiệu; thứ hai là nguy cơ sai sót, thiếu minh bạch khi điều chỉnh điểm đánh giá định kỳ hoặc thất lạc thông tin xác nhận của phụ huynh trong các nhóm chat đại trà; thứ ba là rủi ro rò rỉ dữ liệu cá nhân nhạy cảm của trẻ em khi thiếu cơ chế phân quyền chặt chẽ, làm mờ khuôn mặt trên luồng camera và nhật ký kiểm toán truy vết theo Nghị định 13/2023/NĐ-CP của Chính phủ về bảo vệ dữ liệu cá nhân [3]; thứ tư là phụ huynh và giáo viên mất nhiều thời gian tra cứu các văn bản quy chế, thực đơn, lịch thi và hướng dẫn đánh giá Tiểu học theo Thông tư 27/2020/TT-BGDĐT [2] vốn nằm rải rác trong nhiều tập tin văn bản khác nhau.
 
-**BÁO CÁO ĐỒ ÁN CHUYÊN NGÀNH**
+Xuất phát từ nhu cầu thực tiễn đó, em lựa chọn thực hiện đề tài **“Classo – Nền tảng quản lý trường học và sổ liên lạc điện tử đa trường tích hợp AI RAG”**. Hệ thống được thiết kế theo mô hình phần mềm dạng dịch vụ đa trường (Multi-tenant SaaS), vận hành đồng bộ đa nền tảng (Web và Mobile), kết hợp giao tiếp thời gian thực, dịch vụ thị giác máy tính AI 2 tầng giám sát an toàn lớp học – sân chơi, cùng trợ lý hỏi đáp trí tuệ nhân tạo áp dụng kỹ thuật tăng cường truy xuất tạo sinh (Retrieval-Augmented Generation – RAG) có tiền lọc quyền truy cập và che giấu dữ liệu định danh cá nhân (Personally Identifiable Information – PII Masking). Toàn bộ hệ thống được kiểm chứng trên bộ dữ liệu mô phỏng thực tế của **Trường Tiểu học Kim Đồng (mã trường TH-KD, Khối 1–5)**.
 
-**CLASSO – NỀN TẢNG QUẢN LÝ TRƯỜNG HỌC VÀ SỔ LIÊN LẠC ĐIỆN TỬ ĐA TRƯỜNG TÍCH HỢP AI RAG**
+## 1.2 Tổng quan các nghiên cứu và giải pháp liên quan
 
-- **Ngành:** CÔNG NGHỆ THÔNG TIN
-- **Giảng viên hướng dẫn:** ThS. Nguyễn Huy Cường
-- **Sinh viên thực hiện:**
+Tại Việt Nam và quốc tế, các giải pháp số hóa quản lý giáo dục đã phát triển qua nhiều thế hệ nhưng vẫn tồn tại những khoảng trống kỹ thuật đáng kể khi áp dụng cho trường Tiểu học bán trú hiện đại:
 
-| Họ và tên | Lớp | MSSV |
-|---|---|---|
-| Lê Trung Kiên | 23DTHA6 | 2380601123 |
+- **Các nền tảng quản trị học vụ truyền thống (như vnEdu, SMAS, eNetViet):** Các hệ thống này đáp ứng tốt nhu cầu tổng hợp báo cáo theo biểu mẫu ngành giáo dục, tuy nhiên giao diện nhập liệu thường nặng nề, thiếu trải nghiệm nhập điểm nhanh bằng bàn phím cho giáo viên, thiếu sự đồng bộ tức thì hai chiều giữa đơn xin nghỉ học – sổ điểm danh – báo cắt cơm bán trú và chưa hỗ trợ đầy đủ các nghiệp vụ y tế học đường (phiếu dặn uống thuốc có duyệt của Y tế trường) hay quản trị camera lớp học phân quyền theo khung giờ.
+- **Các nhóm trao đổi trên ứng dụng nhắn tin đại trà (như Zalo, Messenger):** Dù có độ phổ cập cao, các công cụ này không tách biệt dữ liệu theo vai trò, dễ trôi thông báo quan trọng (không thống kê được phụ huynh nào đã đọc/xác nhận), không tạo lập được hồ sơ số học tập có cấu trúc và tiềm ẩn rủi ro lộ số điện thoại, hình ảnh trẻ em trái với yêu cầu bảo vệ dữ liệu cá nhân [3].
+- **Các hướng nghiên cứu ứng dụng AI và Thị giác máy tính trong giáo dục:** Kỹ thuật RAG [7] kết hợp tìm kiếm lai giữa ngữ nghĩa vector và từ khóa [4] đã chứng minh hiệu quả vượt trội trong việc giảm ảo giác (Hallucination) của mô hình ngôn ngữ lớn (LLM) trên tài liệu nội bộ, nhưng việc sử dụng chatbot công cộng trực tiếp lại tiềm ẩn nguy cơ lộ dữ liệu nhạy cảm nếu không có lớp tiền lọc phân quyền trong cơ sở dữ liệu (`pgvector` [9]) và cơ chế che giấu PII trước khi gọi API LLM [5]. Trong bài toán giám sát an toàn học đường qua camera CCTV, các mô hình ước lượng khung xương người thời gian thực như YOLO11-pose [13] kết hợp thuật toán theo dõi đa đối tượng BoT-SORT [1] mở ra khả năng phát hiện xô xát, té ngã theo luật động học chuẩn hóa ngay tại biên mà không cần nhận diện danh tính khuôn mặt học sinh.
 
-*TP. Hồ Chí Minh, 2026*
+Kế thừa các kết quả nghiên cứu trên, Classo kết hợp đồng bộ kiến trúc đa trường an toàn, bộ nghiệp vụ Tiểu học bán trú chuyên sâu, trợ lý AI RAG phân tầng theo vai trò có che giấu PII và dịch vụ AI Camera 2 tầng bảo vệ quyền riêng tư trẻ em trong cùng một kho mã nguồn thống nhất.
 
----
+## 1.3 Khảo sát hiện trạng
 
-## LỜI CẢM ƠN
+Qua khảo sát quy trình vận hành thực tế tại các trường Tiểu học dạy 2 buổi/ngày bán trú (mô phỏng theo cơ cấu **Trường Tiểu học Kim Đồng** với 05 khối lớp từ Khối 1 đến Khối 5, 06 lớp học `1A1`–`5A2`, Ban Giám Hiệu, Giáo viên chủ nhiệm, Giáo viên bộ môn chuyên biệt, Cán bộ Y tế trường học và Phụ huynh), có bốn nhóm điểm nghẽn nổi bật cần số hóa:
 
-Lời đầu tiên, em xin gửi lời cảm ơn chân thành và sâu sắc nhất đến ThS. Nguyễn Huy Cường, người đã trực tiếp hướng dẫn, góp ý và đồng hành cùng em trong suốt quá trình thực hiện Đồ án Chuyên ngành.
+1. **Quản trị học vụ và đánh giá theo Thông tư 27/2020/TT-BGDĐT còn thủ công:** Việc lập danh sách học sinh, phân công giáo viên chủ nhiệm – giáo viên bộ môn (Tiếng Anh, Tin học, Thể dục, Âm nhạc, Mỹ thuật), tổng hợp đánh giá thường xuyên – định kỳ (kết hợp nhận xét và điểm kiểm tra định kỳ thang 10) trên các bảng tính rời tốn nhiều thời gian, dễ sai lệch khi khóa sổ cuối kỳ và thiếu dấu vết kiểm toán khi chỉnh sửa điểm.
+2. **Đứt gãy thông tin giữa chuyên cần, đơn xin nghỉ và bếp ăn bán trú:** Phụ huynh thường nhắn tin xin nghỉ học qua ứng dụng chat cá nhân khiến giáo viên chủ nhiệm phải tự ghi chép lại vào sổ điểm danh và báo miệng sang bộ phận bếp ăn để cắt suất cơm. Nếu báo muộn sau 08:00 sáng hoặc bỏ sót hồ sơ dị ứng thực phẩm của học sinh, nhà trường dễ thất thoát suất ăn hoặc mất an toàn thực phẩm.
+3. **Thiếu kênh đối soát minh bạch cho thông báo, phiếu đồng ý, y tế và học phí:** Khi nhà trường tổ chức dã ngoại, khám sức khỏe định kỳ, thu tiền ăn bán trú hoặc nhận gửi thuốc uống buổi trưa cho học sinh, việc phát giấy ký tay và ghi sổ tay dễ thất lạc, khó thống kê nhanh danh sách phụ huynh chưa phản hồi và thiếu xác nhận của cán bộ Y tế trường học theo quy trình an toàn 3 Đúng.
+4. **Hạn chế trong giám sát an toàn không gian học đường và tra cứu quy chế:** Camera lớp học/sân chơi hiện nay chủ yếu chỉ lưu hình thụ động để xem lại sau khi sự cố đã xảy ra, chưa có cảnh báo sớm xô xát hay cơ chế chia sẻ có kiểm soát cho phụ huynh theo khung giờ học (tự ẩn giờ ngủ trưa). Đồng thời, phụ huynh phải hỏi lặp đi lặp lại giáo viên về nội quy, lịch thi, thực đơn và quy định bán trú.
 
-Nhờ những định hướng kịp thời về kiến trúc phần mềm, thiết kế cơ sở dữ liệu và quy trình phát triển ứng dụng thực tế từ Thầy, em đã từng bước giải quyết được các bài toán phức tạp về cách ly dữ liệu đa trường, bảo vệ dữ liệu học sinh, đồng bộ thời gian thực, giám sát an toàn AI thị giác máy tính và tích hợp trí tuệ nhân tạo có kiểm soát vào hệ thống giáo dục.
+## 1.4 Nhiệm vụ của đồ án
 
-Mặc dù em đã nỗ lực nghiên cứu, cài đặt và kiểm thử kỹ lưỡng, nhưng do giới hạn về thời gian và kinh nghiệm thực tiễn, đồ án khó tránh khỏi những thiếu sót nhất định. Em rất mong tiếp tục nhận được các ý kiến nhận xét, đóng góp quý báu từ quý Thầy Cô để sản phẩm ngày càng hoàn thiện hơn.
+Nhiệm vụ trọng tâm của đồ án là phân tích, thiết kế, cài đặt, kiểm thử và đóng gói hoàn chỉnh nền tảng **Classo** theo mô hình kho mã nguồn hợp nhất (Monorepo), giải quyết trọn vẹn từ cơ sở dữ liệu đa trường, dịch vụ hậu đài, dịch vụ thị giác máy tính đến ứng dụng Web và di động.
 
-Một lần nữa, em xin bày tỏ lòng biết ơn sâu sắc đến Thầy và quý Thầy Cô Khoa Công nghệ Thông tin – Trường Đại học Công nghệ TP. Hồ Chí Minh. Kính chúc quý Thầy Cô luôn dồi dào sức khỏe và đạt nhiều thành công trong sự nghiệp giảng dạy và nghiên cứu.
+### 1.4.1 Mục đích nghiên cứu
 
----
+Hệ thống Classo được xây dựng nhằm đạt bốn mục tiêu kỹ thuật và nghiệp vụ cụ thể:
 
-## NHẬN XÉT & ĐÁNH GIÁ CỦA GIẢNG VIÊN HƯỚNG DẪN
+- **Số hóa quản trị đa trường và bảo vệ dữ liệu trẻ em:** Thiết kế cơ sở dữ liệu PostgreSQL 16 gồm **34 bảng dữ liệu** áp dụng chiến lược cột phân tách đa trường (`school_id`) theo Nguyên tắc Mỏ neo; kết hợp xác thực JWT, băm mật khẩu Argon2, kiểm soát truy cập kép RBAC (06 vai trò gồm cả `SCHOOL_NURSE`) – ABAC, giới hạn tần suất yêu cầu và nhật ký kiểm toán (`audit_logs`) tuân thủ Nghị định 13/2023/NĐ-CP [3].
+- **Tối ưu hóa toàn diện nghiệp vụ Tiểu học bán trú và đánh giá:** Triển khai điểm danh 1-chạm kèm cảnh báo vắng mặt thời gian thực; phê duyệt đơn xin nghỉ học tự động đồng bộ sổ điểm danh; sổ điểm điện tử thao tác bàn phím tốc độ cao (Zero-Lag) chuẩn Thông tư 27/2020/TT-BGDĐT [2] có khóa sổ theo kỳ và bắt buộc nhập lý do sửa điểm; cùng các phân hệ chuyên sâu: **Camera Lớp học & AI An toàn 2 tầng**, **Xác nhận đã đọc thông báo**, **Phiếu đồng ý điện tử**, **Học phí đối soát VietQR**, **Phiếu dặn uống thuốc có Y tế trường duyệt** và **Báo cắt cơm trước 08:00 – Hồ sơ dị ứng thực phẩm**.
+- **Xây dựng giao tiếp thời gian thực và đồng bộ đa nền tảng:** Triển khai hộp thư thông báo phân cấp, bảng tin trường học, trò chuyện thời gian thực lớp học/1-1 qua WebSocket và đồng bộ đầy đủ giữa ứng dụng Web Next.js 14 (**38 trang**) với ứng dụng di động Flutter hỗ trợ lưu đệm ngoại tuyến và thông báo đẩy FCM.
+- **Tích hợp Trợ lý AI giáo dục có kiểm soát (Classo AI RAG):** Xây dựng kho tri thức vector (`pgvector`) gồm **18 bộ tài liệu phân tầng theo vai trò – khối – lớp**, cài đặt tìm kiếm lai có tiền lọc quyền trong SQL (Pre-Filtered Hybrid Search), che giấu thông tin cá nhân (PII Masking) trước khi gửi mô hình ngôn ngữ lớn và gọi **14 công cụ** tra cứu dữ liệu cấu trúc đúng phân quyền.
 
-Qua quá trình học tập và thực hiện đồ án, Giảng viên hướng dẫn có một số nhận xét, đánh giá như sau:
+### 1.4.2 Ý nghĩa khoa học và thực tiễn
 
-1. **Quá trình học tập và thực hiện đồ án:**
-   ....................................................................................................................................
-   ....................................................................................................................................
+- **Về mặt thực tiễn đối với Nhà trường và Giáo viên:** Tự động hóa các tác vụ lặp lại (nhập/xuất Excel hàng loạt qua BullMQ, điểm danh 1-chạm, tổng hợp suất ăn bán trú, đối soát học phí VietQR tự động), giảm thiểu sai sót hành chính và nâng cao năng lực phát hiện sớm sự cố an toàn học đường trên giao diện tập trung.
+- **Về mặt thực tiễn đối với Phụ huynh và Học sinh:** Cung cấp bức tranh tức thời và minh bạch về chuyên cần, kết quả học tập, thực đơn – dinh dưỡng, lịch uống thuốc, phiếu đồng ý và thời khóa biểu trên cả trình duyệt lẫn điện thoại; hỗ trợ hỏi đáp quy chế nhanh chóng qua Trợ lý AI mà vẫn đảm bảo tuyệt đối quyền riêng tư của trẻ em.
+- **Về mặt khoa học và đào tạo:** Đồ án minh chứng khả năng tích hợp thực tế các kỹ thuật phần mềm hiện đại (kiến trúc Multi-tenant, Event-driven WebSocket/BullMQ, Pre-Filtered Hybrid RAG kèm PII Masking, và AI Vision 2 tầng YOLO11-pose + VLM làm mờ mặt tại biên) trong một sản phẩm phần mềm hoàn chỉnh có kiểm thử tự động và sẵn sàng đóng gói triển khai.
 
-2. **Chất lượng báo cáo và sản phẩm phần mềm:**
-   ....................................................................................................................................
-   ....................................................................................................................................
+## 1.5 Đối tượng, phương pháp và phạm vi nghiên cứu
 
-3. **Đánh giá chung:**
-   ....................................................................................................................................
-   ....................................................................................................................................
+### 1.5.1 Đối tượng và khách thể nghiên cứu
 
-- **Kết quả đạt được:**
-- **Điểm đánh giá việc thực hiện báo cáo:** ........... / 10
+- **Đối tượng nghiên cứu:** Kiến trúc phần mềm, mô hình dữ liệu đa trường, giao thức thời gian thực, kỹ thuật AI RAG bảo vệ quyền riêng tư và quy trình thị giác máy tính 2 tầng trong hệ thống quản lý trường học và sổ liên lạc điện tử Classo.
+- **Khách thể nghiên cứu:** Các nhóm người dùng trực tiếp vận hành trong nhà trường (định nghĩa tại kiểu liệt kê `Role` trong `Classo-Backend/prisma/schema.prisma`):
+  - **Ban Giám Hiệu / Quản trị viên trường (`SCHOOL_ADMIN`):** Quản trị niên khóa, học kỳ, khối lớp, giáo viên, học sinh, phân công giảng dạy, thời khóa biểu, lịch thi, thông báo, khóa sổ điểm, nhật ký kiểm toán, kho tri thức AI RAG, trung tâm Camera AI, học phí VietQR và tổng hợp bán trú.
+  - **Giáo viên (`TEACHER` — GVCN và GV Bộ môn):** Điểm danh hằng ngày, duyệt đơn xin nghỉ học, nhập sổ điểm – nhận xét, giao bài tập, theo dõi phiếu đồng ý, chốt cắt cơm bán trú, ghi cữ uống thuốc, gửi thông báo và nhắn tin với phụ huynh.
+  - **Cán bộ Y tế trường học (`SCHOOL_NURSE`):** Tiếp nhận, thẩm định chuyên môn và phê duyệt phiếu dặn uống thuốc kèm đơn bác sĩ, ghi nhận nhật ký cho uống thuốc theo quy chuẩn 3 Đúng và theo dõi hồ sơ dị ứng thực phẩm.
+  - **Phụ huynh (`PARENT`):** Theo dõi chuyên cần, bảng điểm, tóm tắt tuần, nộp đơn nghỉ học, xác nhận thông báo, ký phiếu đồng ý điện tử, tra cứu/quét VietQR học phí, gửi phiếu dặn thuốc, báo cắt cơm trước 08:00, xem camera lớp học đúng khung giờ cho phép, trò chuyện với giáo viên và hỏi đáp Trợ lý AI.
+  - **Học sinh (`STUDENT`):** Tra cứu thời khóa biểu, bảng điểm riêng tư, đánh dấu hoàn thành bài tập về nhà, xem lịch thi, cập nhật bảng tin và sử dụng Trợ lý AI học tập.
+  - *(Hệ thống cũng dự phòng vai trò `SUPER_ADMIN` ở tầng cơ sở dữ liệu cho quản trị viên vận hành đa trường cấp nền tảng).*
 
-*TP. Hồ Chí Minh, ngày ... tháng ... năm 2026*  
-**GIẢNG VIÊN HƯỚNG DẪN**  
-*(Ký và ghi rõ họ tên)*  
+### 1.5.2 Phương pháp và phạm vi nghiên cứu
 
-**ThS. Nguyễn Huy Cường**
+- **Phương pháp nghiên cứu:**
+  - *Khảo sát nghiệp vụ và văn bản pháp quy:* Nghiên cứu quy trình trường Tiểu học bán trú, Thông tư 27/2020/TT-BGDĐT [2] về đánh giá học sinh tiểu học và Nghị định 13/2023/NĐ-CP [3] về bảo vệ dữ liệu cá nhân.
+  - *Phân tích thiết kế hướng đối tượng (UML):* Xây dựng biểu đồ Use Case, biểu đồ Lớp, sơ đồ thực thể liên kết (ERD), biểu đồ Hoạt động và biểu đồ Tuần tự cho các luồng nghiệp vụ trọng tâm.
+  - *Nghiên cứu công nghệ và thực nghiệm kiểm chứng:* Cài đặt toàn bộ hệ thống theo quy trình phát triển lặp (Sprint), kiểm chứng bằng kiểm thử đơn vị và cách ly đa trường (Jest), kiểm thử giao diện đầu cuối (Playwright), kiểm thử ứng dụng di động (Flutter Test) và thực nghiệm chạy suy luận GPU trên video CCTV thực tế.
+- **Phạm vi nghiên cứu:** Đề tài hoàn thiện trọn bộ 05 thành phần trong cùng một Monorepo:
+  1. **Dịch vụ hậu đài (`Classo-Backend`):** 21 module nghiệp vụ, 25 bộ điều khiển với 135 điểm cuối RESTful API (tiền tố `/api/v1`) và 01 cổng WebSocket `/realtime`.
+  2. **Ứng dụng Web (`Classo-Frontend`):** 38 trang giao diện Next.js 14 phân luồng riêng theo từng vai trò, tích hợp giao tiếp thời gian thực và Trợ lý AI RAG.
+  3. **Ứng dụng di động (`Classo-Mobile`):** Ứng dụng Flutter đa nền tảng (Android/iOS) đồng bộ dữ liệu, hỗ trợ lưu đệm ngoại tuyến và cấu hình thông báo đẩy FCM.
+  4. **Dịch vụ Thị giác máy tính (`Classo-Vision`):** Dịch vụ Python FastAPI 2 tầng (`YOLO11s-pose + BoT-SORT + Face Blur NĐ 13 + Gemini Vision`) kết nối webhook bảo mật về Backend.
+  5. **Hạ tầng đóng gói (`Classo-Infra`):** Cấu hình Docker Compose (phát triển và sản xuất) kèm PostgreSQL 16 (`pgvector`), Redis 7 và Nginx Reverse Proxy.
 
----
+Các tích hợp thương mại ngoài phạm vi đồ án như hợp đồng kết nối trực tiếp tài khoản ngân hàng thật, thiết bị định vị GPS xe buýt đưa đón và đồng bộ hai chiều API cơ sở dữ liệu ngành (EMIS/SMAS) được phân tích trong mục hướng phát triển ở Chương 4.
 
-## LỜI MỞ ĐẦU
+## 1.6 Tổng quan công nghệ và nền tảng sử dụng
 
-### 1. Lý do chọn đề tài
+### 1.6.1 Ngôn ngữ TypeScript và Framework NestJS (Backend)
 
-Trong tiến trình chuyển đổi số ngành giáo dục tại Việt Nam, việc kết nối thông tin kịp thời và minh bạch giữa Nhà trường, Giáo viên, Phụ huynh và Học sinh đóng vai trò then chốt đối với chất lượng giảng dạy và sự an toàn của học sinh. Tuy nhiên, tại nhiều cơ sở giáo dục phổ thông hiện nay, các nghiệp vụ cốt lõi như quản lý hồ sơ lớp học, điểm danh hằng ngày, tiếp nhận đơn xin nghỉ học, nhập sổ điểm và gửi thông báo vẫn diễn ra rời rạc giữa sổ giấy, bảng tính rời và các nhóm nhắn tin không chuyên biệt.
+TypeScript (phiên bản 5.4) bổ sung hệ thống kiểm tra kiểu tĩnh cho JavaScript, giúp phát hiện sớm lỗi không khớp hợp đồng dữ liệu trên các dự án quy mô lớn. **NestJS 10** [8] là framework phía máy chủ trên nền Node.js áp dụng kiến trúc phân tách theo module và cơ chế tiêm phụ thuộc (Dependency Injection). Trong Classo, `Classo-Backend` tổ chức **21 module nghiệp vụ độc lập**, sử dụng `class-validator` và `zod` kiểm tra tính hợp lệ dữ liệu đầu vào, `argon2` băm mật khẩu an toàn, `@nestjs/jwt` xác thực phiên, `exceljs` xử lý tập tin Excel và `@nestjs/swagger` tự động xuất tài liệu OpenAPI tại `/api/docs`.
 
-Thực trạng này làm phát sinh ba hạn chế lớn: thứ nhất là độ trễ cao trong việc báo vắng và phản hồi tình hình học tập của học sinh đến phụ huynh; thứ hai là nguy cơ sai sót, thiếu minh bạch khi sửa điểm hoặc thất lạc thông tin trong các nhóm chat đại trà; thứ ba là rủi ro rò rỉ dữ liệu cá nhân của trẻ em khi thiếu cơ chế phân quyền chặt chẽ và nhật ký truy vết theo Nghị định 13/2023/NĐ-CP của Chính phủ về bảo vệ dữ liệu cá nhân [1]. Bên cạnh đó, phụ huynh và học sinh thường gặp khó khăn khi tra cứu nhanh các văn bản quy chế nội bộ của nhà trường (quy định đánh giá, nội quy, học bổng, lịch thi) vốn nằm rải rác trong nhiều tập tin văn bản khác nhau.
+### 1.6.2 Framework Next.js 14, React 18 và Hệ sinh thái giao diện (Frontend Web)
 
-Xuất phát từ nhu cầu thực tiễn đó, em lựa chọn thực hiện đề tài **“Classo – Nền tảng quản lý trường học và sổ liên lạc điện tử đa trường tích hợp AI RAG”**. Hệ thống được định hướng xây dựng theo kiến trúc phần mềm dạng dịch vụ đa trường (Multi-tenant SaaS), hỗ trợ đồng bộ đa nền tảng (Web và Mobile), kết hợp giao tiếp thời gian thực và trợ lý hỏi đáp trí tuệ nhân tạo áp dụng kỹ thuật tăng cường truy xuất tạo sinh (Retrieval-Augmented Generation – RAG) có kiểm soát quyền truy cập và che giấu dữ liệu định danh cá nhân (Personally Identifiable Information – PII Masking).
+`Classo-Frontend` sử dụng **Next.js 14.2** (App Router) kết hợp **React 18.3** và **TypeScript** [14], tối ưu hóa phân luồng bố cục riêng biệt cho từng cổng (`/admin/*`, `/teacher/*`, `/parent/*`, `/student`, `/feed`, `/chat`). Giao diện được xây dựng với **Tailwind CSS 3.4**, bộ thành phần truy cập **Radix UI**, biểu tượng **Lucide React**, hiệu ứng **Framer Motion**, quản lý trạng thái máy chủ và bộ đệm bằng **TanStack Query 5** cùng **Zustand**, bảng dữ liệu **TanStack Table 8** và xác thực biểu mẫu **React Hook Form + Zod**.
 
-### 2. Mục đích nghiên cứu
+### 1.6.3 Ngôn ngữ Dart và Framework Flutter (Mobile App)
 
-Hệ thống Classo được xây dựng nhằm giải quyết các mục tiêu cụ thể sau:
+`Classo-Mobile` sử dụng ngôn ngữ **Dart** và framework **Flutter** [6] biên dịch giao diện gốc đa nền tảng Android và iOS từ một mã nguồn duy nhất. Ứng dụng áp dụng kiến trúc phân tầng (Domain – Data – UI), định tuyến khai báo bằng `go_router` với thanh điều hướng giữ trạng thái (`StatefulShellRoute.indexedStack`), gói `http` giao tiếp REST API, `intl` định dạng tiếng Việt và `shared_preferences` lưu trữ phiên và dữ liệu ngoại tuyến.
 
-- **Số hóa quản trị đa trường an toàn:** Xây dựng kiến trúc cơ sở dữ liệu đa trường (Multi-tenant) cho phép nhiều trường học cùng vận hành trên một hệ thống nhưng cô lập tuyệt đối dữ liệu theo mã định danh trường (`school_id`), đáp ứng nghiệp vụ quản lý niên khóa, học kỳ, khối lớp, môn học, giáo viên, học sinh và nhập/xuất danh sách Excel hàng loạt.
-- **Tối ưu hóa nghiệp vụ học tập, bán trú và đánh giá Tiểu học:** Cung cấp quy trình điểm danh 1-chạm kèm cảnh báo thời gian thực, luồng phê duyệt đơn xin nghỉ học trực tuyến tự động đồng bộ vào bảng điểm danh, sổ điểm điện tử thao tác nhanh bằng bàn phím (Zero-Lag) hỗ trợ đánh giá chuẩn Tiểu học theo Thông tư 27/2020/TT-BGDĐT [2] (kết hợp nhận xét định kỳ và điểm nguyên), khóa sổ điểm theo kỳ, nhật ký kiểm toán (Audit Trail), cùng các phân hệ đặc thù bán trú: **Camera Lớp học & AI Giám sát An toàn 2 tầng**, **Phiếu đồng ý điện tử**, **Học phí đối soát VietQR** và **Phiếu dặn uống thuốc có Y tế trường duyệt**.
-- **Xây dựng kênh giao tiếp thời gian thực và trải nghiệm đa nền tảng:** Triển khai hộp thư thông báo phân cấp (toàn trường, khối, lớp, cá nhân), bảng tin trường học, nhắn tin thời gian thực theo lớp và 1-1 giữa giáo viên với phụ huynh trên cả ứng dụng Web và ứng dụng di động Flutter hỗ trợ lưu đệm ngoại tuyến (Offline Cache) và thông báo đẩy (Push Notification).
-- **Tích hợp Trợ lý AI giáo dục có kiểm soát (Classo AI RAG):** Cho phép quản trị viên nạp tài liệu quy chế của từng trường vào kho tri thức vector (`pgvector`), hỗ trợ phụ huynh và học sinh hỏi đáp tự nhiên kèm trích dẫn nguồn, gọi công cụ tra cứu dữ liệu cá nhân đúng phân quyền (Role-Scoped Tool Calling) và che giấu thông tin cá nhân trước khi gửi tới mô hình ngôn ngữ lớn (Large Language Model – LLM).
+### 1.6.4 PostgreSQL 16 (`pgvector`), Prisma ORM và Redis 7 (BullMQ)
 
-### 3. Ý nghĩa của việc nghiên cứu
+- **PostgreSQL 16 tích hợp `pgvector` [9]:** Đảm bảo toàn vẹn giao dịch ACID, hỗ trợ trường bán cấu trúc `JSONB`, tìm kiếm toàn văn (`tsvector` + GIN) và lưu trữ vector 768 chiều kèm chỉ mục HNSW ngay trong cùng một cơ sở dữ liệu quan hệ mà không cần triển khai thêm hệ quản trị vector độc lập.
+- **Prisma ORM 5.14 [10]:** Khai báo tập trung lược đồ **34 bảng dữ liệu** tại `prisma/schema.prisma`, quản lý các phiên bản di trú (Migration) có kiểm soát và sinh kiểu dữ liệu TypeScript an toàn truy vấn.
+- **Redis 7 và BullMQ [12]:** Đảm nhiệm 04 hàng đợi tác vụ nền bất đồng bộ (nhập Excel hàng loạt, cảnh báo điểm danh, phân phối thông báo diện rộng và nạp/nhúng tài liệu AI RAG), giúp giải phóng luồng xử lý HTTP chính.
 
-- **Đối với Ban Giám Hiệu và Giáo viên:** Giảm đáng kể thời gian nhập liệu thủ công nhờ công cụ nhập/xuất Excel hàng loạt, điểm danh 1-chạm và bảng điểm thao tác phím như bảng tính; đồng thời nâng cao tính minh bạch quản trị thông qua cơ chế khóa sổ điểm theo học kỳ và nhật ký kiểm toán chi tiết mọi thao tác nhạy cảm.
-- **Đối với Phụ huynh và Học sinh:** Nắm bắt tức thì trạng thái chuyên cần, bảng điểm, nhận xét của giáo viên, thời khóa biểu, bài tập về nhà và lịch thi trên cả trình duyệt lẫn điện thoại di động; dễ dàng nộp đơn xin nghỉ học trực tuyến và tra cứu nhanh quy chế nhà trường thông qua trợ lý AI mà vẫn đảm bảo quyền riêng tư tuyệt đối.
-- **Đối với sinh viên thực hiện:** Đề tài là cơ hội vận dụng tổng hợp kiến thức chuyên ngành vào một hệ thống hoàn chỉnh theo mô hình kho mã nguồn hợp nhất (Monorepo), từ phân tích thiết kế cơ sở dữ liệu quan hệ kết hợp vector, xây dựng dịch vụ hậu đài (Backend) chuẩn phân tầng, phát triển giao diện Web/Mobile hiện đại, tích hợp AI RAG & AI Vision, viết kiểm thử tự động cho đến đóng gói triển khai bằng Docker.
+### 1.6.5 Giao tiếp thời gian thực Socket.io và Thông báo đẩy (FCM)
 
-### 4. Kết cấu đề tài
+Hệ thống sử dụng **Socket.io v4** [11] tạo kênh kết nối hai chiều độ trễ thấp trên không gian tên `/realtime` có xác thực JWT ngay tại pha bắt tay kết nối, phân tách phòng theo trường, lớp, người dùng và phòng trò chuyện. Đối với ứng dụng di động ở chế độ nền, Backend quản lý bảng mã thiết bị `device_tokens` và hỗ trợ gửi thông báo đẩy qua **Firebase Cloud Messaging (FCM)**.
 
-Ngoài phần Lời mở đầu, Danh mục và Tài liệu tham khảo, nội dung báo cáo được tổ chức thành 04 chương như sau:
+### 1.6.6 Google Gemini API và Bộ công cụ Thị giác máy tính (`YOLO11-pose`, `BoT-SORT`)
 
-- **Chương 1: TỔNG QUAN** — Trình bày khảo sát hiện trạng, nhiệm vụ nghiên cứu, đối tượng và khách thể, phương pháp và phạm vi nghiên cứu, cùng tổng quan các ngôn ngữ, nền tảng và công nghệ sử dụng trong hệ thống Classo.
-- **Chương 2: CƠ SỞ LÝ THUYẾT** — Trình bày các nền tảng lý thuyết và kỹ thuật cốt lõi được áp dụng trực tiếp trong mã nguồn gồm kiến trúc đa trường và bảo vệ dữ liệu trẻ em, kiến trúc RESTful API với NestJS/Prisma, xử lý hàng đợi bất đồng bộ BullMQ và WebSocket, kiến trúc Web Next.js và Mobile Flutter, cũng như kỹ thuật AI RAG kết hợp tìm kiếm lai (Hybrid Search) và che giấu PII.
-- **Chương 3: THIẾT KẾ HỆ THỐNG VÀ KẾT QUẢ THỰC NGHIỆM** — Trình bày chi tiết phân tích thiết kế hệ thống (biểu đồ Use Case, biểu đồ Lớp, sơ đồ ERD và từ điển dữ liệu **34 bảng**, biểu đồ Hoạt động/Tuần tự gồm cả luồng RAG phân tầng và AI Camera 2 tầng, thiết kế **135 điểm cuối API**), quy trình cài đặt – triển khai – kiểm thử tự động và giao diện thực nghiệm đầy đủ hình ảnh trên Web, Mobile và dịch vụ AI Vision.
-- **Chương 4: KẾT LUẬN VÀ KIẾN NGHỊ** — Tổng kết các kết quả đạt được, đánh giá trung thực những hạn chế còn tồn tại và đề xuất hướng phát triển tiếp theo cho hệ thống.
+- **Google Gemini API [5]:** Phục vụ ba tác vụ cốt lõi gồm tạo vector ngữ nghĩa 768 chiều cho tài liệu quy chế, sinh câu trả lời tiếng Việt kèm trích dẫn nguồn (mô hình **Gemini 3.5 Flash Lite** có cơ chế tự động thử lại/dự phòng) và phân tích lưới ảnh (Contact Sheet) ở Tầng 2 của phân hệ Camera AI.
+- **YOLO11s-pose [13] và BoT-SORT [1]:** Chạy trên Python 3.12 + PyTorch CUDA (GPU RTX 3050) trong dịch vụ `Classo-Vision` (FastAPI), thực hiện ước lượng 17 khớp xương cơ thể thời gian thực, giữ ổn định định danh đối tượng qua các khung hình, làm mờ khuôn mặt bằng 5 khớp đầu và phát hiện sớm hành vi xô xát, té ngã.
 
----
+### 1.6.7 Công cụ quản lý Monorepo, Đóng gói và Kiểm thử tự động
 
-# CHƯƠNG 1: TỔNG QUAN
+Hệ thống sử dụng `pnpm workspace` quản lý Monorepo, **Docker** và **Docker Compose** (đa tầng không dùng quyền `root`) kèm **Nginx Reverse Proxy** điều phối HTTP và WebSocket Upgrade. Chất lượng phần mềm được kiểm chứng đồng bộ bằng **Jest** (14 bộ kiểm thử Backend, 59 kịch bản), **Next.js Build** (38/38 trang) + **Playwright** (03 kịch bản E2E), **Flutter Test** (04 bộ kiểm thử, 06 kịch bản) và thực nghiệm chạy GPU trên bộ video CCTV thực tế.
 
-## 1.1 Khảo sát hiện trạng
+## 1.7 Cấu trúc đồ án
 
-Trong hoạt động vận hành của các trường phổ thông hiện nay, công tác quản lý học vụ và phối hợp giữa gia đình với nhà trường đang đối mặt với nhiều bất cập về quy trình và công cụ hỗ trợ:
+Ngoài phần mở đầu, các danh mục, tài liệu tham khảo và phụ lục, nội dung chính của báo cáo được tổ chức thành 04 chương như sau:
 
-Thứ nhất, **dữ liệu phân mảnh và thao tác thủ công lặp lại**. Nhiều trường học vẫn quản lý danh sách học sinh, phân công giảng dạy, lịch thi và sổ điểm trên các tập tin bảng tính rời rạc. Khi giáo viên chủ nhiệm hoặc cán bộ học vụ cần tổng hợp báo cáo chuyên cần hoặc học lực toàn trường, việc đối chiếu thủ công tốn nhiều thời gian và dễ phát sinh sai lệch số liệu.
-
-Thứ hai, **độ trễ thông tin chuyên cần và đơn xin nghỉ học**. Khi phụ huynh xin phép cho con nghỉ học qua tin nhắn cá nhân hoặc gọi điện cho giáo viên chủ nhiệm, thông tin không được liên kết tự động với sổ điểm danh ngày hôm đó. Ngược lại, nếu học sinh vắng mặt không phép hoặc đi muộn, phụ huynh thường chỉ biết muộn vào cuối buổi hoặc cuối ngày.
-
-Thứ ba, **thiếu cơ chế bảo mật dữ liệu trẻ em và kiểm toán thao tác**. Việc trao đổi bảng điểm, danh sách số điện thoại phụ huynh qua các nhóm nhắn tin phổ thông tiềm ẩn nguy cơ lộ lọt thông tin cá nhân của học sinh, không đáp ứng yêu cầu phân quyền nghiêm ngặt theo Nghị định 13/2023/NĐ-CP [1]. Đồng thời, khi điểm số bị chỉnh sửa sau khi đã công bố, nhiều hệ thống đơn giản không ghi nhận đầy đủ ai là người sửa, thời điểm sửa, giá trị cũ – mới và lý do chỉnh sửa.
-
-Thứ tư, **khó khăn trong việc tra cứu thông tin và quy chế nội bộ**. Phụ huynh và học sinh thường xuyên lặp lại các câu hỏi về lịch nghỉ lễ, quy định đồng phục, cách tính điểm trung bình, điều kiện học bổng hay lịch kiểm tra dù nhà trường đã ban hành văn bản. Việc sử dụng các chatbot trí tuệ nhân tạo công cộng lại không giải quyết được bài toán này vì chúng không có dữ liệu nội bộ của từng trường và có nguy cơ rò rỉ dữ liệu nhạy cảm nếu gửi trực tiếp thông tin học sinh ra bên ngoài.
-
-Từ thực trạng trên, việc xây dựng một nền tảng quản lý trường học và sổ liên lạc điện tử đa trường tập trung, bảo mật theo từng vai trò, phản hồi theo thời gian thực và tích hợp trợ lý AI RAG có kiểm soát quyền truy cập là yêu cầu cấp thiết và có tính ứng dụng cao.
-
-## 1.2 Nhiệm vụ của việc nghiên cứu
-
-Nhiệm vụ trọng tâm của đề tài là phân tích, thiết kế, cài đặt và kiểm thử hoàn chỉnh hệ thống **Classo** theo mô hình kho mã nguồn hợp nhất (Monorepo), giải quyết trọn vẹn từ hạ tầng cơ sở dữ liệu, dịch vụ hậu đài đến giao diện Web và Mobile. Cụ thể, đề tài thực hiện các nhóm nhiệm vụ chính sau:
-
-1. **Xây dựng nền tảng quản trị trường học đa trường (Trường Tiểu học Kim Đồng):** Thiết kế cơ sở dữ liệu **34 bảng** trên PostgreSQL gắn mã định danh trường (`school_id`), xây dựng cơ chế xác thực JSON Web Token (JWT) kết hợp băm mật khẩu Argon2, phân quyền kiểm soát truy cập theo vai trò (RBAC gồm 06 vai trò kể cả Y tế trường `SCHOOL_NURSE`) và thuộc tính (ABAC); phát triển đầy đủ các phân hệ quản trị học vụ, nhập/xuất Excel BullMQ, Camera lớp học & AI an toàn 2 tầng, Phiếu đồng ý điện tử, Học phí VietQR, Dặn uống thuốc bán trú và Cắt cơm – Dị ứng thực phẩm.
-2. **Xây dựng phân hệ nghiệp vụ học tập và đánh giá:** Phát triển chức năng điểm danh 1-chạm kèm cảnh báo vắng mặt thời gian thực; xây dựng quy trình nộp và phê duyệt đơn xin nghỉ học trực tuyến tự động cập nhật trạng thái nghỉ có phép sang bảng điểm danh; thiết kế sổ điểm điện tử hỗ trợ nhập liệu liên tục bằng bàn phím, tự động tính điểm trung bình có trọng số, bắt buộc nhập lý do khi sửa điểm đã lưu, cho phép Ban Giám Hiệu khóa/mở khóa sổ điểm theo kỳ và tra cứu nhật ký kiểm toán.
-3. **Xây dựng hệ sinh thái giao tiếp thời gian thực và hỗ trợ học tập:** Triển khai hộp thư thông báo phân cấp (toàn trường, khối, lớp, cá nhân), bảng tin trường học (School Feed), thời khóa biểu tuần, quản lý bài tập về nhà và lịch thi, cùng hệ thống nhắn tin thời gian thực (Chat lớp học và Chat 1-1 riêng tư giữa giáo viên với phụ huynh) qua WebSocket.
-4. **Phát triển ứng dụng di động Flutter và đóng gói triển khai:** Xây dựng ứng dụng di động đa nền tảng (`Classo-Mobile`) theo kiến trúc phân tầng, tách biệt giao diện cho cả 4 vai trò, hỗ trợ lưu đệm ngoại tuyến (`shared_preferences`) và đăng ký mã thiết bị nhận thông báo đẩy (FCM); đồng thời đóng gói toàn bộ hệ thống bằng Docker Compose và Nginx Reverse Proxy phục vụ triển khai thử nghiệm.
-5. **Nghiên cứu và tích hợp Classo AI RAG:** Xây dựng kho tri thức văn bản đa trường sử dụng `pgvector` trên PostgreSQL, cài đặt thuật toán tìm kiếm lai kết hợp lọc quyền truy cập trước khi tìm kiếm (Pre-Filtered Hybrid Search), bộ che giấu dữ liệu định danh cá nhân (PII Masking) và cơ chế gọi công cụ đúng phân quyền (Role-Scoped Tool Calling) cho các nhóm người dùng.
-
-## 1.3 Đối tượng và khách thể nghiên cứu
-
-- **Đối tượng nghiên cứu:** Kiến trúc và giải pháp kỹ thuật xây dựng nền tảng quản lý trường học và sổ liên lạc điện tử đa trường tích hợp AI RAG (hệ thống Classo), bao gồm cơ sở dữ liệu đa trường, dịch vụ RESTful API/WebSocket, ứng dụng Web, ứng dụng di động và hạ tầng triển khai container.
-- **Khách thể nghiên cứu:** Các nhóm người dùng trực tiếp tương tác với hệ thống trong môi trường trường học phổ thông (được định nghĩa trong kiểu liệt kê `Role` tại `Classo-Backend/prisma/schema.prisma`):
-  - **Ban Giám Hiệu / Quản trị viên trường (`SCHOOL_ADMIN`):** Quản trị toàn bộ cấu trúc trường học, niên khóa, học kỳ, khối lớp, giáo viên, học sinh, phân công giảng dạy, thời khóa biểu, lịch thi, phát thông báo, khóa sổ điểm, giám sát nhật ký kiểm toán và quản trị kho tri thức AI RAG của trường.
-  - **Giáo viên (`TEACHER` — gồm Giáo viên chủ nhiệm và Giáo viên bộ môn):** Thực hiện điểm danh hằng ngày, phê duyệt hoặc từ chối đơn xin nghỉ học của lớp chủ nhiệm, nhập và chỉnh sửa điểm số môn học được phân công, giao bài tập về nhà, nhận/gửi thông báo và trao đổi trực tiếp với phụ huynh.
-  - **Phụ huynh (`PARENT`):** Theo dõi tình hình chuyên cần tức thì của con em mình, xem bảng điểm và nhận xét của giáo viên, gửi đơn xin nghỉ học trực tuyến kèm minh chứng, xem thời khóa biểu, nhận thông báo, trao đổi với giáo viên và hỏi đáp với trợ lý AI về tình hình học tập của con cũng như quy chế nhà trường.
-  - **Học sinh (`STUDENT`):** Tra cứu thời khóa biểu cá nhân, xem bảng điểm riêng tư của bản thân, theo dõi và đánh dấu hoàn thành bài tập về nhà, xem lịch thi, cập nhật bảng tin/thông báo và sử dụng trợ lý AI hỗ trợ tra cứu lịch học và nội quy.
-  - *(Ngoài ra, hệ thống có định nghĩa vai trò `SUPER_ADMIN` ở tầng cơ sở dữ liệu nhằm dự phòng cho quản trị viên cấp nền tảng đa trường).*
-
-## 1.4 Phương pháp và phạm vi nghiên cứu
-
-### 1.4.1 Phương pháp nghiên cứu
-
-- **Phương pháp khảo sát và thu thập tài liệu:** Nghiên cứu quy trình nghiệp vụ thực tế tại trường Tiểu học dạy 2 buổi/ngày bán trú, các quy định về đánh giá học sinh theo Thông tư 27/2020/TT-BGDĐT [2] và yêu cầu pháp lý về bảo vệ dữ liệu cá nhân trẻ em theo Nghị định 13/2023/NĐ-CP [1].
-- **Phương pháp phân tích và thiết kế hướng đối tượng:** Sử dụng ngôn ngữ mô hình hóa thống nhất (Unified Modeling Language – UML) để xây dựng biểu đồ ca sử dụng (Use Case), biểu đồ lớp (Class Diagram), sơ đồ thực thể liên kết (Entity-Relationship Diagram – ERD), biểu đồ hoạt động (Activity Diagram) và biểu đồ tuần tự (Sequence Diagram).
-- **Phương pháp nghiên cứu công nghệ và thực nghiệm lập trình:** Tìm hiểu tài liệu kỹ thuật chính thức của NestJS, Next.js, Prisma, PostgreSQL (`pgvector`), Redis/BullMQ, Socket.io, Flutter và Google Gemini API; tiến hành cài đặt hoàn chỉnh mã nguồn theo từng chặng phát triển (Sprint) và kiểm chứng bằng kiểm thử đơn vị (Unit Test), kiểm thử cách ly đa trường (Tenant Isolation Test) và kiểm thử đầu cuối (End-to-End Test).
-
-### 1.4.2 Phạm vi nghiên cứu
-
-Đề tài tập trung xây dựng trọn bộ hệ thống **Classo** gồm 04 thành phần chính trong cùng một Monorepo:
-
-1. **Dịch vụ hậu đài (`Classo-Backend`) & AI Vision (`Classo-Vision`):** **21 module nghiệp vụ**, **25 bộ điều khiển (Controller)** với **135 điểm cuối (Endpoint) REST API** mang tiền tố `/api/v1`, **01 cổng WebSocket `/realtime`** và dịch vụ Python **AI Thị giác máy tính 2 tầng** (`YOLO11s-pose + BoT-SORT + Face Blur NĐ 13 + Gemini Vision`).
-2. **Ứng dụng Web (`Classo-Frontend`):** 23 trang giao diện phục vụ đầy đủ 04 nhóm người dùng (Ban Giám Hiệu, Giáo viên, Phụ huynh, Học sinh), tích hợp giao tiếp thời gian thực và trợ lý AI RAG.
-3. **Ứng dụng di động (`Classo-Mobile`):** 09 màn hình gốc (Native UI) viết bằng Flutter/Dart, hỗ trợ cả 04 vai trò (tối ưu trải nghiệm cho Phụ huynh và Học sinh), tích hợp lưu đệm ngoại tuyến và cấu hình thông báo đẩy.
-4. **Hạ tầng triển khai (`Classo-Infra`):** Bộ cấu hình Docker Compose cho môi trường phát triển (PostgreSQL 16 tích hợp `pgvector`, Redis 7, Adminer) và môi trường sản xuất (5 container kèm Nginx Reverse Proxy).
-
-Các phân hệ mở rộng mang tính thương mại ngoài phạm vi cốt lõi như cổng thanh toán học phí trực tuyến (VNPay/MoMo), định vị GPS xe buýt đưa đón, nhận diện khuôn mặt qua camera cổng trường và đồng bộ hai chiều với cơ sở dữ liệu ngành (EMIS/SMAS) được đưa vào danh mục phát triển tương lai tại Chương 4.
-
-## 1.5 Giới thiệu ngôn ngữ, framework, thư viện và nền tảng sử dụng
-
-### 1.5.1 Ngôn ngữ TypeScript và Framework NestJS (Backend)
-
-TypeScript (phiên bản 5.4 trong dự án) là ngôn ngữ mở rộng từ JavaScript có kiểm tra kiểu tĩnh (Static Typing), giúp phát hiện sớm lỗi không khớp dữ liệu và tăng khả năng bảo trì trên hệ thống lớn.
-
-NestJS (phiên bản 10.3) là framework phát triển ứng dụng phía máy chủ trên nền tảng Node.js, áp dụng mạnh mẽ lập trình hướng đối tượng, cơ chế tiêm phụ thuộc (Dependency Injection) và kiến trúc phân tách theo module [3]. Trong Classo, `Classo-Backend` sử dụng NestJS để tổ chức 15 module độc lập, kết hợp `class-validator` và `zod` kiểm tra dữ liệu đầu vào, `argon2` băm mật khẩu an toàn, `@nestjs/jwt` cùng `passport-jwt` xử lý xác thực, `exceljs` xử lý tập tin Excel và `@nestjs/swagger` tự động sinh tài liệu OpenAPI tại đường dẫn `/api/docs`.
-
-### 1.5.2 Framework Next.js 14, React 18 và Hệ sinh thái giao diện (Frontend Web)
-
-`Classo-Frontend` được xây dựng trên nền tảng **Next.js 14.2.3** (kiến trúc App Router) kết hợp **React 18.3** và **TypeScript** [4]. Next.js hỗ trợ kết hợp linh hoạt giữa thành phần phía máy chủ (Server Components) và thành phần phía máy khách (Client Components), giúp tối ưu tốc độ tải trang và tổ chức định tuyến rõ ràng theo từng phân hệ (`/admin/*`, `/teacher/*`, `/parent/*`, `/student`).
-
-Hệ sinh thái giao diện sử dụng **Tailwind CSS 3.4** theo hướng lớp tiện ích (Utility-first), bộ thành phần truy cập chuẩn **Radix UI** (`dialog`, `select`, `tabs`, `dropdown-menu`, `avatar`), bộ biểu tượng **Lucide React**, hiệu ứng chuyển động **Framer Motion**, quản lý trạng thái và bộ đệm dữ liệu máy chủ bằng **TanStack Query 5** và **Zustand**, hiển thị bảng dữ liệu chuyên sâu với **TanStack Table 8**, cùng xác thực biểu mẫu bằng **React Hook Form** kết hợp **Zod**.
-
-### 1.5.3 Ngôn ngữ Dart và Framework Flutter (Mobile App)
-
-`Classo-Mobile` sử dụng ngôn ngữ **Dart (`>=3.4.0`)** và framework **Flutter (`>=3.22.0`)** để biên dịch ứng dụng di động đa nền tảng Android và iOS từ một cơ sở mã nguồn duy nhất [7]. Ứng dụng sử dụng thư viện `go_router` cho định tuyến khai báo với thanh điều hướng giữ trạng thái (`StatefulShellRoute.indexedStack`), gói `http` giao tiếp trực tiếp với REST API của Backend, gói `intl` định dạng ngày giờ tiếng Việt và `shared_preferences` lưu trữ phiên đăng nhập cũng như dữ liệu ngoại tuyến.
-
-### 1.5.4 Hệ quản trị CSDL PostgreSQL 16 (`pgvector`), Prisma ORM và Redis 7 (BullMQ)
-
-- **PostgreSQL 16 (`pgvector/pgvector:pg16`):** Hệ quản trị cơ sở dữ liệu quan hệ mã nguồn mở mạnh mẽ, đảm bảo toàn vẹn giao dịch ACID, hỗ trợ kiểu dữ liệu bán cấu trúc `JSONB` (lưu cấu hình động của trường như học kỳ đã khóa sổ và thời khóa biểu), chỉ mục tìm kiếm toàn văn (`tsvector` + GIN) và phần mở rộng `pgvector` lưu trữ vector 768 chiều kèm chỉ mục HNSW cho bài toán AI RAG [6].
-- **Prisma ORM (phiên bản 5.14):** Công cụ ánh xạ đối tượng – quan hệ cho phép định nghĩa lược đồ **34 bảng dữ liệu** khai báo tại `prisma/schema.prisma`, quản lý 07 phiên bản di trú cơ sở dữ liệu (Migration) và tự động sinh kiểu dữ liệu TypeScript an toàn truy vấn [5].
-- **Redis 7 và BullMQ:** Redis (chạy ở chế độ lưu bền vững AOF) kết hợp thư viện **BullMQ (`@nestjs/bullmq`)** đảm nhiệm hàng đợi xử lý tác vụ nền bất đồng bộ [9], tránh làm nghẽn luồng HTTP chính khi nhập hàng trăm học sinh từ Excel, gửi thông báo diện rộng hoặc băm/nhúng tài liệu AI RAG.
-
-### 1.5.5 Giao tiếp thời gian thực Socket.io và Thông báo đẩy (FCM)
-
-Để đảm bảo cảnh báo vắng mặt, cập nhật đơn nghỉ học, bảng tin mới và tin nhắn trò chuyện đến người dùng tức thì, hệ thống sử dụng **Socket.io** (`@nestjs/platform-socket.io` ở Backend và `socket.io-client` ở Frontend) tạo kênh kết nối song công toàn phần (Full-duplex) trên không gian tên `/realtime` có xác thực JWT [8]. Đối với thiết bị di động khi ứng dụng ở chế độ nền, Backend lưu trữ mã thiết bị trong bảng `device_tokens` và tích hợp luồng gửi thông báo đẩy qua **Firebase Cloud Messaging (FCM)**.
-
-### 1.5.6 Google Gemini API cho phân hệ Classo AI RAG
-
-Phân hệ `RagModule` tích hợp **Google Gemini API** [12] cho hai tác vụ chuyên biệt: tạo vector biểu diễn ngữ nghĩa 768 chiều (Embedding) cho các đoạn tài liệu quy chế nhà trường (kèm cơ chế vector dự phòng cục bộ khi chưa cấu hình khóa API) và sinh câu trả lời ngôn ngữ tự nhiên bằng mô hình **Gemini 2.5 Flash** có ràng buộc trích dẫn nguồn `[1], [2]` và từ chối trả lời khi không đủ căn cứ.
-
-### 1.5.7 Các công cụ đóng gói, kiểm thử và môi trường phát triển
-
-- **Quản lý Monorepo:** `pnpm` workspace quản lý tập trung `Classo-Backend` và `Classo-Frontend`.
-- **Kiểm thử tự động:** **Jest** (`ts-jest`) cho **14 bộ kiểm thử đơn vị và cách ly đa trường ở Backend (59 kịch bản kiểm thử)**; **Next.js Build (38/38 trang)** + **Playwright** cho 03 bộ kiểm thử đầu cuối (E2E) ở Frontend; **Flutter Test** cho 04 tệp kiểm thử (6 kịch bản) ở Mobile; và thực nghiệm suy luận GPU RTX 3050 cho `Classo-Vision`.
-- **Đóng gói và triển khai:** **Docker** và **Docker Compose** (đa tầng – Multi-stage build với tài khoản không phải `root`), **Nginx 1.27** đóng vai trò máy chủ ủy quyền ngược (Reverse Proxy) điều phối cả lưu lượng REST API và WebSocket Upgrade, **Adminer** hỗ trợ quản trị cơ sở dữ liệu trong môi trường phát triển, và **Git/GitHub** quản lý phiên bản mã nguồn.
+- **Chương 1. TỔNG QUAN:** Trình bày lý do chọn đề tài, tổng quan các nghiên cứu và giải pháp liên quan, khảo sát hiện trạng trường Tiểu học bán trú, nhiệm vụ – mục tiêu – ý nghĩa nghiên cứu, đối tượng – phương pháp – phạm vi, các công nghệ sử dụng và cấu trúc đồ án.
+- **Chương 2. CƠ SỞ LÝ THUYẾT:** Trình bày các nền tảng lý thuyết cốt lõi được áp dụng trong hệ thống gồm kiến trúc đa trường và bảo vệ dữ liệu trẻ em theo Nghị định 13/2023/NĐ-CP, kiến trúc Monorepo NestJS/Prisma theo Nguyên tắc Mỏ neo, hàng đợi BullMQ và WebSocket, kiến trúc Web Next.js và Mobile Flutter, kỹ thuật AI RAG kết hợp tìm kiếm lai tiền lọc quyền và che giấu PII, cùng lý thuyết giám sát an toàn thị giác máy tính 2 tầng YOLO11-pose + BoT-SORT + VLM.
+- **Chương 3. KẾT QUẢ THỰC NGHIỆM:** Trình bày đầy đủ hồ sơ phân tích thiết kế hệ thống (biểu đồ Use Case, biểu đồ Lớp, sơ đồ ERD 34 bảng chia 2 phân lớp rõ nét, biểu đồ Hoạt động/Tuần tự, thiết kế 135 RESTful API và WebSocket), môi trường cài đặt – đóng gói Docker – kết quả kiểm thử tự động, và minh họa trực quan toàn bộ giao diện thực nghiệm trên Web, Mobile và AI Camera.
+- **Chương 4. KẾT LUẬN VÀ KIẾN NGHỊ:** Tổng kết các kết quả đã đạt được, đánh giá trung thực những hạn chế còn tồn tại và đề xuất các hướng mở rộng thực tiễn cho hệ thống trong tương lai.
